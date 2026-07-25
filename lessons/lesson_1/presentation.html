@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Урок 1 — git и GitHub</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --bg-2: #ffffff;
+    --fg: #1a2233;
+    --fg-soft: #52607a;
+    --accent: #f0603a;      /* оранжево-красный «git» */
+    --accent-2: #7c4dff;
+    --accent-soft: #ffe9e3;
+    --border: #dce2ee;
+    --shadow: 0 10px 40px rgba(30,50,120,.10);
+    --code-bg: #1e2233;
+    --ok: #22a06b;
+    --warn: #e8890c;
+    --pink: #e0457b;
+    --add: #22a06b;
+    --del: #e0457b;
+  }
+  html[data-theme="dark"] {
+    --bg: #0e1220;
+    --bg-2: #171d2e;
+    --fg: #e8ecf6;
+    --fg-soft: #9aa6be;
+    --accent: #ff7a5c;
+    --accent-2: #b18bff;
+    --accent-soft: #33221d;
+    --border: #2a3350;
+    --shadow: 0 10px 40px rgba(0,0,0,.45);
+    --code-bg: #0a0d18;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.65;
+    transition: background .3s, color .3s;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #progress {
+    position: fixed; top: 0; left: 0; height: 4px; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    z-index: 100; transition: width .15s ease;
+  }
+  #topbar {
+    position: fixed; top: 12px; right: 16px; z-index: 100;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .btn {
+    background: var(--bg-2); color: var(--fg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer;
+    box-shadow: var(--shadow); transition: transform .15s, background .2s;
+    user-select: none;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+
+  .deck { max-width: 980px; margin: 0 auto; padding: 0 20px 120px; }
+  .slide {
+    min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+    padding: 80px 0 40px;
+    opacity: 0; transform: translateY(30px);
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  .slide.visible { opacity: 1; transform: translateY(0); }
+  .kicker {
+    display: inline-block; font-size: 13px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 14px;
+  }
+  h1 { font-size: clamp(30px, 6vw, 56px); line-height: 1.1; margin-bottom: 18px; letter-spacing: -.02em; }
+  h2 { font-size: clamp(24px, 4.5vw, 38px); line-height: 1.15; margin-bottom: 20px; letter-spacing: -.01em; }
+  h3 { font-size: 20px; margin: 18px 0 8px; }
+  p { color: var(--fg-soft); margin-bottom: 14px; font-size: 17px; }
+  .lead { font-size: 20px; color: var(--fg); }
+  strong { color: var(--fg); }
+  ul { margin: 8px 0 14px 22px; color: var(--fg-soft); }
+  li { margin-bottom: 8px; }
+  code.inline {
+    background: var(--accent-soft); color: var(--accent); padding: 1px 7px;
+    border-radius: 6px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: .92em;
+  }
+
+  .card {
+    background: var(--bg-2); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px 24px; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 720px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .pill {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600;
+    margin: 0 6px 6px 0;
+  }
+  .emoji { font-size: 30px; display: block; margin-bottom: 8px; }
+
+  .analogy {
+    background: linear-gradient(135deg, var(--accent-soft), transparent);
+    border-left: 4px solid var(--accent-2); border-radius: 10px; padding: 12px 18px; margin: 12px 0;
+    font-style: italic; color: var(--fg);
+  }
+  .warnbox {
+    background: linear-gradient(135deg, rgba(232,137,12,.14), transparent);
+    border-left: 4px solid var(--warn); border-radius: 10px; padding: 12px 18px; margin: 12px 0;
+    color: var(--fg);
+  }
+
+  /* Accordion */
+  .accordion { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--bg-2); box-shadow: var(--shadow); }
+  .acc-item { border-bottom: 1px solid var(--border); }
+  .acc-item:last-child { border-bottom: none; }
+  .acc-head {
+    display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer;
+    font-weight: 600; font-size: 18px; transition: background .2s;
+  }
+  .acc-head:hover { background: var(--accent-soft); }
+  .acc-head .chev { margin-left: auto; transition: transform .3s; color: var(--accent); font-size: 20px; }
+  .acc-item.open .chev { transform: rotate(90deg); }
+  .acc-body { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
+  .acc-body-inner { padding: 0 20px 18px 52px; color: var(--fg-soft); }
+  .acc-icon { font-size: 24px; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; border-radius: 14px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+  table { border-collapse: collapse; width: 100%; background: var(--bg-2); font-size: 15px; min-width: 560px; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--accent-soft); color: var(--fg); font-weight: 700; }
+  tbody tr:hover { background: var(--accent-soft); }
+  td .lang { font-weight: 700; color: var(--accent); }
+
+  /* Code block */
+  pre {
+    background: var(--code-bg); color: #e6e9f2; border-radius: 14px; padding: 18px 20px;
+    overflow-x: auto; font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-size: 14px; line-height: 1.75; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .tok-cmd { color: #7db4ff; font-weight: 700; }
+  .tok-flag { color: #f5c451; }
+  .tok-str { color: #9ae88a; }
+  .tok-com { color: #6b7694; font-style: italic; }
+  .tok-punct { color: #ff7ab2; }
+
+  /* diff */
+  .diff { background: var(--code-bg); border-radius: 14px; padding: 14px 18px; box-shadow: var(--shadow);
+          font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 14px; overflow-x:auto; margin-bottom:14px; }
+  .diff .l { display:block; white-space: pre; }
+  .diff .add { color: var(--add); background: rgba(34,160,107,.14); }
+  .diff .del { color: var(--del); background: rgba(224,69,123,.14); }
+  .diff .ctx { color: #9aa6be; }
+
+  /* Zones interactive */
+  .zones { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: stretch; }
+  @media (max-width: 720px) { .zones { grid-template-columns: 1fr; } }
+  .zone {
+    background: var(--bg-2); border: 2px solid var(--border); border-radius: 14px; padding: 16px;
+    text-align: center; transition: all .3s; position: relative;
+  }
+  .zone.active { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); transform: translateY(-3px); }
+  .zone .zt { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+  .zone .zi { font-size: 30px; }
+  .zone .zd { font-size: 13px; color: var(--fg-soft); }
+  .zone .file-chip {
+    display:inline-block; margin-top:10px; padding:4px 10px; border-radius:8px;
+    background: var(--accent-soft); color: var(--accent); font-size:13px; font-weight:600;
+    opacity:0; transform: scale(.6); transition: all .35s;
+  }
+  .zone.has-file .file-chip { opacity:1; transform: scale(1); }
+  .zone-arrow { text-align:center; color: var(--accent); font-weight:700; font-size:13px; margin:6px 0; }
+  .stepper-ctrl { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:16px; }
+  .step-cmd { font-family:"SF Mono",Menlo,Consolas,monospace; background:var(--code-bg); color:#9ae88a;
+              padding:8px 14px; border-radius:10px; font-size:14px; min-height:38px; display:flex; align-items:center; flex:1 1 240px; }
+
+  /* Branch SVG wrap */
+  .svg-wrap { display:flex; justify-content:center; background:var(--bg-2); border:1px solid var(--border);
+              border-radius:16px; padding:16px; box-shadow:var(--shadow); overflow-x:auto; }
+  svg { max-width: 100%; height: auto; }
+
+  /* Terminal simulator */
+  .term {
+    background: #0c1020; border-radius: 14px; box-shadow: var(--shadow); overflow: hidden;
+    font-family: "SF Mono", Menlo, Consolas, monospace; margin-bottom: 14px;
+  }
+  .term-bar { background:#1a2036; padding:8px 14px; display:flex; align-items:center; gap:7px; }
+  .term-bar .dotr{width:12px;height:12px;border-radius:50%;background:#ff5f56;}
+  .term-bar .doty{width:12px;height:12px;border-radius:50%;background:#ffbd2e;}
+  .term-bar .dotg{width:12px;height:12px;border-radius:50%;background:#27c93f;}
+  .term-bar .tt{color:#8893b3;font-size:12px;margin-left:8px;}
+  .term-body { padding:16px 18px; min-height:190px; font-size:14px; line-height:1.75; color:#d8deee; }
+  .term-body .prompt { color:#7db4ff; }
+  .term-body .typed { color:#e6e9f2; }
+  .term-body .out { color:#9aa6be; }
+  .term-body .okc { color:#8ee89a; }
+
+  /* Quiz */
+  .quiz-opt {
+    display: block; width: 100%; text-align: left; padding: 14px 18px; margin-bottom: 10px;
+    background: var(--bg-2); border: 1.5px solid var(--border); border-radius: 12px;
+    cursor: pointer; font-size: 16px; color: var(--fg); transition: all .2s;
+  }
+  .quiz-opt:hover { border-color: var(--accent); }
+  .quiz-opt.correct { border-color: var(--ok); background: rgba(34,160,107,.12); }
+  .quiz-opt.wrong { border-color: var(--pink); background: rgba(224,69,123,.12); }
+  .quiz-fb { margin-top: 8px; font-weight: 600; min-height: 24px; }
+
+  .nav-dots { position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 90; display: flex; flex-direction: column; gap: 10px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--border); cursor: pointer; transition: all .2s; border: none; padding: 0; }
+  .dot.active { background: var(--accent); transform: scale(1.4); }
+  @media (max-width: 900px) { .nav-dots { display: none; } }
+
+  .hint { font-size: 14px; color: var(--fg-soft); text-align:center; margin-top: 30px; }
+  .footer-note { text-align:center; color: var(--fg-soft); font-size: 14px; padding: 20px; }
+
+  .messy-files { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color:var(--fg-soft); }
+  .messy-files .bad { color: var(--del); }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="topbar">
+  <button class="btn" id="themeBtn" title="Светлая / тёмная тема">🌙 Тема</button>
+</div>
+<div class="nav-dots" id="navDots"></div>
+
+<div class="deck">
+
+  <!-- 0. Title -->
+  <section class="slide" id="s0">
+    <span class="kicker">Урок 1 · Инструменты разработчика</span>
+    <h1>git и GitHub</h1>
+    <p class="lead">Как программисты хранят историю кода, ничего не теряют и работают над одним проектом целой командой — не мешая друг другу.</p>
+    <div>
+      <span class="pill">Контроль версий</span>
+      <span class="pill">Коммиты</span>
+      <span class="pill">Ветки</span>
+      <span class="pill">clone · push · pull</span>
+      <span class="pill">Pull request</span>
+    </div>
+    <p class="hint">↓ Листай колёсиком мыши или используй стрелки ← → на клавиатуре. Точки справа — быстрая навигация.</p>
+  </section>
+
+  <!-- 1. Roadmap -->
+  <section class="slide" id="s1">
+    <span class="kicker">О чём урок</span>
+    <h2>Карта занятия</h2>
+    <p>На прошлом уроке мы один раз нажали «Commit» на сайте, не разбираясь. Сегодня поймём, что за этим стоит, и научимся работать с кодом так, как это делают в настоящих командах.</p>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">🗂️</span><strong>Контроль версий</strong><p>Зачем и какую боль он лечит.</p></div>
+      <div class="card"><span class="emoji">⚖️</span><strong>git vs GitHub</strong><p>Программа против сайта.</p></div>
+      <div class="card"><span class="emoji">📸</span><strong>Коммиты и зоны</strong><p>add, commit и как git видит файлы.</p></div>
+      <div class="card"><span class="emoji">🌿</span><strong>Ветки</strong><p>Параллельная разработка без страха.</p></div>
+      <div class="card"><span class="emoji">🔄</span><strong>clone·push·pull</strong><p>Обмен с GitHub.</p></div>
+      <div class="card"><span class="emoji">🔀</span><strong>Pull request</strong><p>Проверка и слияние кода.</p></div>
+    </div>
+  </section>
+
+  <!-- 2. Why VCS -->
+  <section class="slide" id="s2">
+    <span class="kicker">Проблема</span>
+    <h2>Знакомая картина?</h2>
+    <p>Так выглядит папка того, кто ведёт версии «вручную». Непонятно, что где, нельзя вернуться к нужному состоянию, а вдвоём над этим работать вообще невозможно.</p>
+    <div class="card messy-files">
+      📄 курсовая.docx<br>
+      📄 курсовая_финал.docx<br>
+      📄 <span class="bad">курсовая_финал_ИСПРАВЛЕНО.docx</span><br>
+      📄 <span class="bad">курсовая_финал_ИСПРАВЛЕНО_точно_последняя.docx</span><br>
+      📄 <span class="bad">курсовая_финал_версия_для_печати(2).docx</span>
+    </div>
+    <p><strong>Система контроля версий (VCS)</strong> — программа, которая ведёт историю изменений проекта: кто, когда и что поменял. Позволяет вернуться к любой прошлой версии, увидеть разницу и работать командой без затирания правок.</p>
+    <div class="analogy">🎮 Контроль версий — это «сохранения» в игре. Только сохраняешься когда хочешь, и вернуться можешь к <strong>любому</strong> из тысяч сохранений, а не только к последнему.</div>
+    <p class="hint"><strong>git</strong> создал в 2005 году Линус Торвальдс (автор Linux). Сегодня им пользуются все — от студентов до Google и NASA.</p>
+  </section>
+
+  <!-- 3. git vs GitHub -->
+  <section class="slide" id="s3">
+    <span class="kicker">Главное различие</span>
+    <h2>git — это не GitHub</h2>
+    <p>Новички почти всегда их путают. Запомни разницу сразу — дальше всё встанет на места.</p>
+    <div class="analogy">🎬 <strong>git</strong> — как камера в телефоне: снимает и хранит ролики прямо на устройстве, интернет не нужен. <strong>GitHub</strong> — как YouTube: место в сети, куда ты <strong>выгружаешь</strong> отснятое, чтобы хранить копию и работать вместе.</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>git</th><th>GitHub</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Что это</strong></td><td>программа (инструмент)</td><td>сайт (сервис)</td></tr>
+          <tr><td><strong>Где работает</strong></td><td>на твоём компьютере</td><td>в интернете</td></tr>
+          <tr><td><strong>Нужен интернет</strong></td><td>нет</td><td>да</td></tr>
+          <tr><td><strong>Задача</strong></td><td>вести историю локально</td><td>хранить репо в облаке, командная работа</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>git можно использовать <strong>без</strong> GitHub. А аналоги GitHub — <span class="lang">GitLab</span> и <span class="lang">Bitbucket</span> — устроены так же.</p>
+  </section>
+
+  <!-- 4. Three zones interactive -->
+  <section class="slide" id="s4">
+    <span class="kicker">Модель git · интерактив</span>
+    <h2>Три зоны и коммит</h2>
+    <p>Файл проходит путь из трёх зон. Нажимай «Дальше», чтобы увидеть, как файл движется по этому пути.</p>
+    <div class="zones">
+      <div class="zone" id="z1">
+        <div class="zi">✍️</div>
+        <div class="zt">Рабочая директория</div>
+        <div class="zd">Файлы, которые ты редактируешь в редакторе</div>
+        <div class="file-chip">📄 my-file.md</div>
+      </div>
+      <div class="zone" id="z2">
+        <div class="zi">📦</div>
+        <div class="zt">Staging (индекс)</div>
+        <div class="zd">«Черновик» будущего коммита</div>
+        <div class="file-chip">📄 my-file.md</div>
+      </div>
+      <div class="zone" id="z3">
+        <div class="zi">🗄️</div>
+        <div class="zt">Репозиторий</div>
+        <div class="zd">Постоянная история коммитов</div>
+        <div class="file-chip">📄 my-file.md</div>
+      </div>
+    </div>
+    <div class="stepper-ctrl">
+      <div class="step-cmd" id="stepCmd">Нажми «Дальше» →</div>
+      <button class="btn" id="stepNext">Дальше ▶</button>
+      <button class="btn" id="stepReset">↺ Сброс</button>
+    </div>
+    <div class="analogy" style="margin-top:16px;">📦 Аналогия с посылкой: правишь файлы = разбросал вещи в комнате; <code class="inline">git add</code> = сложил выбранное в коробку; <code class="inline">git commit</code> = заклеил коробку, подписал и поставил на полку истории — навсегда.</div>
+  </section>
+
+  <!-- 5. Commit anatomy + diff -->
+  <section class="slide" id="s5">
+    <span class="kicker">Коммит крупным планом</span>
+    <h2>Что внутри коммита</h2>
+    <div class="grid grid-2">
+      <div>
+        <p>Коммит — это снимок изменений с описанием. В нём хранятся:</p>
+        <ul>
+          <li><strong>изменения</strong> (что добавлено / удалено);</li>
+          <li><strong>сообщение</strong> — зачем это сделано;</li>
+          <li><strong>автор</strong> и <strong>дата</strong>;</li>
+          <li>уникальный <strong>хеш</strong> — как <code class="inline">a3f5e9c…</code></li>
+        </ul>
+        <h3>Сообщение коммита</h3>
+        <p>❌ <code class="inline">fix</code>, <code class="inline">123</code>, <code class="inline">asdf</code><br>
+           ✅ <code class="inline">Добавил проверку email в форме</code></p>
+      </div>
+      <div>
+        <h3>Так git показывает разницу (diff)</h3>
+        <div class="diff">
+          <span class="l ctx">  # Мой проект</span>
+          <span class="l ctx">  Описание.</span>
+          <span class="l del">- Устаревшая строка</span>
+          <span class="l add">+ Новая, исправленная строка</span>
+          <span class="l add">+ И ещё одна добавленная</span>
+        </div>
+        <p class="hint">Зелёным — добавлено, красным — удалено. Именно это видят коллеги при проверке.</p>
+      </div>
+    </div>
+    <p>Коммиты выстраиваются в цепочку — так и рождается история:</p>
+    <pre><span class="tok-com">A ──▶ B ──▶ C ──▶ D ──▶ E</span>
+первый · заголовок · стили · опечатка · последний</pre>
+  </section>
+
+  <!-- 6. Branches -->
+  <section class="slide" id="s6">
+    <span class="kicker">Суперсила git</span>
+    <h2>Ветки: параллельные линии</h2>
+    <p>Ветка — отдельная линия разработки. Ты «ответвляешься» от <code class="inline">main</code>, спокойно работаешь, ничего не ломая, а готовое вливаешь обратно (<strong>merge</strong>).</p>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 720 260" role="img" aria-label="Схема ветвления git">
+        <defs>
+          <marker id="arw" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+            <path d="M0,0 L7,3 L0,6 Z" fill="var(--accent)"/>
+          </marker>
+        </defs>
+        <!-- main line -->
+        <line x1="40" y1="180" x2="680" y2="180" stroke="var(--fg-soft)" stroke-width="3"/>
+        <text x="40" y="215" font-size="13" font-weight="700" fill="var(--fg)">main</text>
+        <!-- main commits -->
+        <circle cx="110" cy="180" r="11" fill="var(--fg-soft)"/><text x="110" y="185" text-anchor="middle" font-size="11" fill="#fff">A</text>
+        <circle cx="230" cy="180" r="11" fill="var(--fg-soft)"/><text x="230" y="185" text-anchor="middle" font-size="11" fill="#fff">B</text>
+        <circle cx="350" cy="180" r="13" fill="var(--accent-2)"/><text x="350" y="185" text-anchor="middle" font-size="11" fill="#fff">C</text>
+        <circle cx="600" cy="180" r="13" fill="var(--accent-2)"/><text x="600" y="185" text-anchor="middle" font-size="11" fill="#fff">D</text>
+        <text x="350" y="222" text-anchor="middle" font-size="11" fill="var(--accent)">отбранчевался</text>
+        <text x="600" y="222" text-anchor="middle" font-size="11" fill="var(--accent)">merge</text>
+        <!-- branch up -->
+        <path d="M350,180 C400,120 420,80 470,80" fill="none" stroke="var(--accent)" stroke-width="3"/>
+        <line x1="470" y1="80" x2="560" y2="80" stroke="var(--accent)" stroke-width="3"/>
+        <path d="M560,80 C610,80 590,140 600,167" fill="none" stroke="var(--accent)" stroke-width="3" marker-end="url(#arw)"/>
+        <circle cx="470" cy="80" r="11" fill="var(--accent)"/><text x="470" y="85" text-anchor="middle" font-size="11" fill="#fff">1</text>
+        <circle cx="560" cy="80" r="11" fill="var(--accent)"/><text x="560" y="85" text-anchor="middle" font-size="11" fill="#fff">2</text>
+        <text x="515" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">ветка feature-form</text>
+      </svg>
+    </div>
+    <div class="grid grid-2" style="margin-top:6px;">
+      <div class="card"><strong>main</strong><p>Главная, стабильная версия. Правило команд: <strong>в main не пишут напрямую</strong> — сначала ветка, потом слияние.</p></div>
+      <div class="card"><strong>Имя ветки = задача</strong><p><code class="inline">feature-login</code>, <code class="inline">fix-header</code>, <code class="inline">add-homework</code>. Латиница, слова через дефис.</p></div>
+    </div>
+  </section>
+
+  <!-- 7. Remote: clone push pull -->
+  <section class="slide" id="s7">
+    <span class="kicker">Связь с GitHub</span>
+    <h2>clone · push · pull</h2>
+    <p>Всё, что было раньше, — <strong>локально</strong>. Теперь три команды связывают твой компьютер и GitHub (его имя по умолчанию — <code class="inline">origin</code>).</p>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">⬇️</span><strong>clone</strong><p>Скопировать проект с GitHub к себе — со всей историей. Делается один раз в начале.</p></div>
+      <div class="card"><span class="emoji">⬆️</span><strong>push</strong><p>Отправить свои коммиты на GitHub. Пока не сделал push — их никто не видит.</p></div>
+      <div class="card"><span class="emoji">🔄</span><strong>pull</strong><p>Забрать чужие коммиты с GitHub к себе. Делают перед началом работы.</p></div>
+    </div>
+    <div class="svg-wrap" style="margin-top:8px;">
+      <svg viewBox="0 0 700 200" role="img" aria-label="Обмен между компьютером и GitHub">
+        <rect x="20" y="50" width="260" height="110" rx="14" fill="var(--bg-2)" stroke="var(--border)" stroke-width="2"/>
+        <text x="150" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="var(--fg)">💻 Твой компьютер</text>
+        <text x="150" y="105" text-anchor="middle" font-size="12" fill="var(--fg-soft)">рабочая папка · staging</text>
+        <text x="150" y="125" text-anchor="middle" font-size="12" fill="var(--fg-soft)">локальная история</text>
+        <rect x="420" y="50" width="260" height="110" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="550" y="85" text-anchor="middle" font-size="15" font-weight="700" fill="var(--fg)">🐙 GitHub (origin)</text>
+        <text x="550" y="112" text-anchor="middle" font-size="12" fill="var(--fg-soft)">удалённая история</text>
+        <!-- push arrow -->
+        <line x1="285" y1="88" x2="415" y2="88" stroke="var(--accent)" stroke-width="3" marker-end="url(#arw)"/>
+        <text x="350" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">push ▶</text>
+        <!-- pull arrow -->
+        <line x1="415" y1="128" x2="285" y2="128" stroke="var(--accent-2)" stroke-width="3" marker-end="url(#arw)"/>
+        <text x="350" y="148" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent-2)">◀ pull</text>
+      </svg>
+    </div>
+    <p class="hint"><code class="inline">git clone</code> — самый первый раз копирует всё справа налево.</p>
+  </section>
+
+  <!-- 8. Terminal simulator: full workflow -->
+  <section class="slide" id="s8">
+    <span class="kicker">Полный цикл · живой терминал</span>
+    <h2>Как это выглядит на практике</h2>
+    <p>Нажимай «Выполнить», чтобы шаг за шагом пройти весь путь домашнего задания. Это ровно те команды, которые ты введёшь сам(а).</p>
+    <div class="term">
+      <div class="term-bar"><span class="dotr"></span><span class="doty"></span><span class="dotg"></span><span class="tt">bash — проект</span></div>
+      <div class="term-body" id="termBody">
+        <div class="out">Терминал готов. Жми «Выполнить ▶»</div>
+      </div>
+    </div>
+    <div class="stepper-ctrl">
+      <button class="btn" id="termNext">Выполнить ▶</button>
+      <button class="btn" id="termReset">↺ Сброс</button>
+      <span class="hint" id="termStep" style="margin:0;">шаг 0 из 8</span>
+    </div>
+  </section>
+
+  <!-- 9. Pull request -->
+  <section class="slide" id="s9">
+    <span class="kicker">Командная работа</span>
+    <h2>Pull request и code review</h2>
+    <p><strong>Pull request (PR)</strong> — предложение влить твою ветку в <code class="inline">main</code>. Это место, где коллеги <strong>проверяют код</strong> (code review) до того, как он попадёт в проект.</p>
+    <div class="warnbox">⚠️ Pull request — функция <strong>GitHub</strong>, а не самого git. В «чистом» git есть только <code class="inline">merge</code>. PR добавляет сверху обсуждение и проверку.</div>
+    <div class="accordion" id="prAcc">
+      <div class="acc-item">
+        <div class="acc-head"><span class="acc-icon">👀</span> Что делают на code review <span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          Коллеги видят <strong>diff</strong> (зелёное/красное), оставляют комментарии к конкретным строкам («тут опечатка», «а если список пустой?»), просят поправить или <strong>одобряют (Approve)</strong>. Так ошибки ловят до попадания в рабочий продукт.
+        </div></div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-head"><span class="acc-icon">🔁</span> А если попросили исправить? <span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          Просто делаешь новые коммиты в <strong>той же ветке</strong> и снова <code class="inline">git push</code>. Pull request обновляется <strong>сам</strong> — создавать новый не нужно.
+        </div></div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-head"><span class="acc-icon">✅</span> Финал: merge <span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          Когда всё хорошо — нажимают <strong>Merge pull request</strong>, ветка вливается в <code class="inline">main</code>. После слияния рабочую ветку обычно удаляют — её история уже в main.
+        </div></div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-head"><span class="acc-icon">🤔</span> Почему «pull»? <span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          Ты <strong>просишь</strong> владельцев проекта «втянуть» (pull) твои изменения к себе в main. В GitLab то же самое называют честнее — <em>merge request</em>.
+        </div></div>
+      </div>
+    </div>
+    <pre><span class="tok-com">Ветка + push ──▶ открыл PR ──▶ ревью ──▶ Merge ──▶ изменения в main</span></pre>
+  </section>
+
+  <!-- 10. Common mistakes -->
+  <section class="slide" id="s10">
+    <span class="kicker">Разбор ошибок</span>
+    <h2>Грабли новичка</h2>
+    <div class="grid grid-2">
+      <div class="card"><strong>🔀 Путают git и GitHub</strong><p>git — программа, GitHub — сайт.</p></div>
+      <div class="card"><strong>📦 Забыли <code class="inline">git add</code></strong><p>Коммит сохранит только то, что в staging.</p></div>
+      <div class="card"><strong>⬆️ Забыли <code class="inline">git push</code></strong><p>«На GitHub пусто!» — коммит остался локально.</p></div>
+      <div class="card"><strong>📝 Плохие сообщения</strong><p><code class="inline">fix</code>, <code class="inline">.</code> — через неделю история нечитаема.</p></div>
+      <div class="card"><strong>🌿 Работают в main</strong><p>Под каждую задачу — отдельная ветка.</p></div>
+      <div class="card"><strong>🔍 Пропускают <code class="inline">git status</code></strong><p>Твой лучший друг: всегда подскажет, что и где.</p></div>
+    </div>
+  </section>
+
+  <!-- 11. Quiz -->
+  <section class="slide" id="s11">
+    <span class="kicker">Проверь себя</span>
+    <h2>Мини-викторина</h2>
+    <div class="card">
+      <p style="color:var(--fg);font-weight:600;font-size:18px;">В чём разница между git и GitHub?</p>
+      <button class="quiz-opt" data-correct="false">Это два названия одной программы</button>
+      <button class="quiz-opt" data-correct="true">git — программа на компьютере, GitHub — сайт для хранения репозиториев</button>
+      <button class="quiz-opt" data-correct="false">git — для Windows, GitHub — для Mac</button>
+      <div class="quiz-fb"></div>
+    </div>
+    <div class="card">
+      <p style="color:var(--fg);font-weight:600;font-size:18px;">Ты сделал <code class="inline">git commit</code>, но забыл <code class="inline">git push</code>. Что произошло?</p>
+      <button class="quiz-opt" data-correct="false">Изменения появились на GitHub</button>
+      <button class="quiz-opt" data-correct="false">Изменения потерялись</button>
+      <button class="quiz-opt" data-correct="true">Коммит сохранён локально, но на GitHub его пока нет</button>
+      <div class="quiz-fb"></div>
+    </div>
+    <div class="card">
+      <p style="color:var(--fg);font-weight:600;font-size:18px;">Зачем нужен pull request?</p>
+      <button class="quiz-opt" data-correct="true">Предложить влить свою ветку в main и дать коллегам проверить код</button>
+      <button class="quiz-opt" data-correct="false">Чтобы скачать проект с GitHub</button>
+      <button class="quiz-opt" data-correct="false">Чтобы создать новую ветку</button>
+      <div class="quiz-fb"></div>
+    </div>
+  </section>
+
+  <!-- 12. Homework -->
+  <section class="slide" id="s12">
+    <span class="kicker">Что дальше</span>
+    <h2>Домашнее задание</h2>
+    <p>Пройди полный цикл своими руками — тот самый, что мы видели в терминале.</p>
+    <div class="grid grid-2">
+      <div class="card"><span class="emoji">⬇️</span><strong>1. Клонировать</strong><p><code class="inline">git clone</code> проект с GitHub.</p></div>
+      <div class="card"><span class="emoji">🌿</span><strong>2. Отбранчеваться</strong><p>Создать ветку от <code class="inline">main</code>.</p></div>
+      <div class="card"><span class="emoji">📄</span><strong>3. Создать файл</strong><p>Новый файл + пара строк текста.</p></div>
+      <div class="card"><span class="emoji">⬆️</span><strong>4. Commit + push</strong><p>Сохранить и отправить на GitHub.</p></div>
+      <div class="card" style="grid-column:1 / -1;"><span class="emoji">🔀</span><strong>5. Pull request</strong><p>Открыть PR из своей ветки в main и прислать ссылку преподавателю.</p></div>
+    </div>
+    <p class="hint">Полностью установка git, все команды и создание PR по шагам — в файлах <strong>home_work.md</strong> и <strong>instruction.md</strong> рядом с презентацией.</p>
+    <div class="footer-note">Урок 1 · git и GitHub · Курс по программированию</div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+
+  /* Theme */
+  var themeBtn = document.getElementById('themeBtn');
+  var html = document.documentElement;
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    html.setAttribute('data-theme', 'dark');
+  }
+  function syncThemeLabel() {
+    var dark = html.getAttribute('data-theme') === 'dark';
+    themeBtn.textContent = dark ? '☀️ Тема' : '🌙 Тема';
+  }
+  syncThemeLabel();
+  themeBtn.addEventListener('click', function () {
+    var dark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', dark ? 'light' : 'dark');
+    syncThemeLabel();
+  });
+
+  /* Reveal + progress */
+  var progress = document.getElementById('progress');
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.15 });
+  slides.forEach(function (s) { observer.observe(s); });
+
+  /* Nav dots */
+  var dotsWrap = document.getElementById('navDots');
+  var dots = slides.map(function (s, i) {
+    var b = document.createElement('button');
+    b.className = 'dot';
+    b.title = 'Слайд ' + (i + 1);
+    b.addEventListener('click', function () { s.scrollIntoView({ behavior: 'smooth' }); });
+    dotsWrap.appendChild(b);
+    return b;
+  });
+  function onScroll() {
+    var h = document.documentElement;
+    var scrolled = h.scrollTop / (h.scrollHeight - h.clientHeight);
+    progress.style.width = (scrolled * 100) + '%';
+    var center = h.scrollTop + window.innerHeight / 2;
+    var best = 0, bestDist = Infinity;
+    slides.forEach(function (s, i) {
+      var mid = s.offsetTop + s.offsetHeight / 2;
+      var d = Math.abs(mid - center);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    dots.forEach(function (d, i) { d.classList.toggle('active', i === best); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* Keyboard */
+  function currentIndex() {
+    var center = document.documentElement.scrollTop + window.innerHeight / 2;
+    var best = 0, bestDist = Infinity;
+    slides.forEach(function (s, i) {
+      var mid = s.offsetTop + s.offsetHeight / 2;
+      var d = Math.abs(mid - center);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    return best;
+  }
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea') return;
+    var i = currentIndex();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') {
+      e.preventDefault();
+      if (i < slides.length - 1) slides[i + 1].scrollIntoView({ behavior: 'smooth' });
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+      e.preventDefault();
+      if (i > 0) slides[i - 1].scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+
+  /* Accordion */
+  document.querySelectorAll('.acc-head').forEach(function (head) {
+    head.addEventListener('click', function () {
+      var item = head.parentElement;
+      var body = head.nextElementSibling;
+      var isOpen = item.classList.contains('open');
+      item.parentElement.querySelectorAll('.acc-item').forEach(function (it) {
+        it.classList.remove('open');
+        it.querySelector('.acc-body').style.maxHeight = null;
+      });
+      if (!isOpen) {
+        item.classList.add('open');
+        body.style.maxHeight = body.scrollHeight + 'px';
+      }
+    });
+  });
+
+  /* Quiz */
+  document.querySelectorAll('.card').forEach(function (card) {
+    var opts = card.querySelectorAll('.quiz-opt');
+    if (!opts.length) return;
+    var fb = card.querySelector('.quiz-fb');
+    opts.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        if (card.dataset.answered) return;
+        card.dataset.answered = '1';
+        var correct = opt.getAttribute('data-correct') === 'true';
+        if (correct) {
+          opt.classList.add('correct');
+          fb.textContent = '✅ Верно!';
+          fb.style.color = 'var(--ok)';
+        } else {
+          opt.classList.add('wrong');
+          fb.textContent = '❌ Не совсем. Правильный вариант подсвечен зелёным.';
+          fb.style.color = 'var(--pink)';
+          opts.forEach(function (o) {
+            if (o.getAttribute('data-correct') === 'true') o.classList.add('correct');
+          });
+        }
+      });
+    });
+  });
+
+  /* Zones stepper */
+  var z1 = document.getElementById('z1'), z2 = document.getElementById('z2'), z3 = document.getElementById('z3');
+  var stepCmd = document.getElementById('stepCmd');
+  var zoneStep = 0;
+  var zoneStates = [
+    { cmd: 'Ты изменил файл в редакторе', a: z1, files: [z1] },
+    { cmd: 'git add my-file.md', a: z2, files: [z1, z2] },
+    { cmd: 'git commit -m "..."', a: z3, files: [z3] },
+    { cmd: '✅ Коммит в истории! Файл сохранён навсегда', a: null, files: [z3] }
+  ];
+  function renderZones() {
+    var st = zoneStates[zoneStep];
+    [z1, z2, z3].forEach(function (z) { z.classList.remove('active', 'has-file'); });
+    st.files.forEach(function (z) { z.classList.add('has-file'); });
+    if (st.a) st.a.classList.add('active');
+    stepCmd.textContent = st.cmd;
+  }
+  document.getElementById('stepNext').addEventListener('click', function () {
+    zoneStep = (zoneStep + 1) % zoneStates.length;
+    renderZones();
+  });
+  document.getElementById('stepReset').addEventListener('click', function () {
+    zoneStep = 0; renderZones();
+  });
+
+  /* Terminal simulator */
+  var termStepsData = [
+    { c: 'git clone https://github.com/user/project.git', o: ['Cloning into \'project\'...', 'done. ✅'] },
+    { c: 'cd project', o: [] },
+    { c: 'git switch main', o: ['Switched to branch \'main\''] },
+    { c: 'git checkout -b homework-ivan', o: ['Switched to a new branch \'homework-ivan\' 🌿'] },
+    { c: 'echo "# Привет!" > my-file.md', o: [] },
+    { c: 'git add my-file.md', o: [] },
+    { c: 'git commit -m "Добавил my-file.md"', o: ['[homework-ivan a3f5e9c] Добавил my-file.md', ' 1 file changed, 1 insertion(+)'] },
+    { c: 'git push origin homework-ivan', o: ['To github.com:user/project.git', ' * [new branch] homework-ivan → homework-ivan ⬆️', '👉 Теперь открой Pull request на GitHub!'] }
+  ];
+  var termBody = document.getElementById('termBody');
+  var termStepLabel = document.getElementById('termStep');
+  var termIdx = 0, termLines = [];
+  function renderTerm() {
+    termBody.innerHTML = termLines.length ? termLines.join('') :
+      '<div class="out">Терминал готов. Жми «Выполнить ▶»</div>';
+    termStepLabel.textContent = 'шаг ' + termIdx + ' из ' + termStepsData.length;
+    termBody.scrollTop = termBody.scrollHeight;
+  }
+  document.getElementById('termNext').addEventListener('click', function () {
+    if (termIdx >= termStepsData.length) return;
+    var s = termStepsData[termIdx];
+    termLines.push('<div><span class="prompt">$ </span><span class="typed">' + s.c + '</span></div>');
+    s.o.forEach(function (line) {
+      var cls = (line.indexOf('✅') > -1 || line.indexOf('👉') > -1 || line.indexOf('⬆️') > -1 || line.indexOf('🌿') > -1) ? 'okc' : 'out';
+      termLines.push('<div class="' + cls + '">' + line + '</div>');
+    });
+    termIdx++;
+    renderTerm();
+  });
+  document.getElementById('termReset').addEventListener('click', function () {
+    termIdx = 0; termLines = []; renderTerm();
+  });
+})();
+</script>
+</body>
+</html>

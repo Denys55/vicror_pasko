@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Урок 0 — Введение в IT</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --bg-2: #ffffff;
+    --fg: #1a2233;
+    --fg-soft: #52607a;
+    --accent: #4f6df5;
+    --accent-2: #7c4dff;
+    --accent-soft: #e8ecff;
+    --border: #dce2ee;
+    --shadow: 0 10px 40px rgba(30,50,120,.10);
+    --code-bg: #1e2233;
+    --ok: #22a06b;
+    --warn: #e8890c;
+    --pink: #e0457b;
+  }
+  html[data-theme="dark"] {
+    --bg: #0e1220;
+    --bg-2: #171d2e;
+    --fg: #e8ecf6;
+    --fg-soft: #9aa6be;
+    --accent: #7d92ff;
+    --accent-2: #b18bff;
+    --accent-soft: #232a44;
+    --border: #2a3350;
+    --shadow: 0 10px 40px rgba(0,0,0,.45);
+    --code-bg: #0a0d18;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.65;
+    transition: background .3s, color .3s;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Progress bar & top bar ---------- */
+  #progress {
+    position: fixed; top: 0; left: 0; height: 4px; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    z-index: 100; transition: width .15s ease;
+  }
+  #topbar {
+    position: fixed; top: 12px; right: 16px; z-index: 100;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .btn {
+    background: var(--bg-2); color: var(--fg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer;
+    box-shadow: var(--shadow); transition: transform .15s, background .2s;
+    user-select: none;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+
+  /* ---------- Slides ---------- */
+  .deck { max-width: 960px; margin: 0 auto; padding: 0 20px 120px; }
+  .slide {
+    min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+    padding: 80px 0 40px; scroll-margin-top: 0;
+    opacity: 0; transform: translateY(30px);
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  .slide.visible { opacity: 1; transform: translateY(0); }
+  .kicker {
+    display: inline-block; font-size: 13px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 14px;
+  }
+  h1 { font-size: clamp(30px, 6vw, 56px); line-height: 1.1; margin-bottom: 18px; letter-spacing: -.02em; }
+  h2 { font-size: clamp(24px, 4.5vw, 38px); line-height: 1.15; margin-bottom: 20px; letter-spacing: -.01em; }
+  h3 { font-size: 20px; margin: 18px 0 8px; }
+  p { color: var(--fg-soft); margin-bottom: 14px; font-size: 17px; }
+  .lead { font-size: 20px; color: var(--fg); }
+  strong { color: var(--fg); }
+  ul { margin: 8px 0 14px 22px; color: var(--fg-soft); }
+  li { margin-bottom: 8px; }
+
+  .card {
+    background: var(--bg-2); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px 24px; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 720px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .pill {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600;
+    margin: 0 6px 6px 0;
+  }
+  .emoji { font-size: 30px; display: block; margin-bottom: 8px; }
+
+  /* ---------- Interactive accordion (roles) ---------- */
+  .accordion { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--bg-2); box-shadow: var(--shadow); }
+  .acc-item { border-bottom: 1px solid var(--border); }
+  .acc-item:last-child { border-bottom: none; }
+  .acc-head {
+    display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer;
+    font-weight: 600; font-size: 18px; transition: background .2s;
+  }
+  .acc-head:hover { background: var(--accent-soft); }
+  .acc-head .chev { margin-left: auto; transition: transform .3s; color: var(--accent); font-size: 20px; }
+  .acc-item.open .chev { transform: rotate(90deg); }
+  .acc-body { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
+  .acc-body-inner { padding: 0 20px 18px 52px; color: var(--fg-soft); }
+  .acc-icon { font-size: 24px; }
+
+  /* ---------- Table ---------- */
+  .table-wrap { overflow-x: auto; border-radius: 14px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+  table { border-collapse: collapse; width: 100%; background: var(--bg-2); font-size: 15px; min-width: 640px; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--accent-soft); color: var(--fg); font-weight: 700; position: sticky; top: 0; }
+  tbody tr:hover { background: var(--accent-soft); }
+  td .lang { font-weight: 700; color: var(--accent); }
+
+  /* ---------- SDLC flow ---------- */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; justify-content: center; }
+  .flow-step {
+    flex: 1 1 130px; min-width: 130px; background: var(--bg-2); border: 2px solid var(--border);
+    border-radius: 14px; padding: 16px 12px; text-align: center; position: relative;
+    transition: transform .2s, border-color .2s; cursor: default;
+  }
+  .flow-step:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .flow-step .num {
+    width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,var(--accent),var(--accent-2));
+    color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700;
+    margin: 0 auto 8px; font-size: 15px;
+  }
+  .flow-step .st-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  .flow-step .st-who { font-size: 12px; color: var(--accent); }
+  .flow-arrow { display: flex; align-items: center; color: var(--accent); font-size: 22px; }
+  @media (max-width: 720px) { .flow-arrow { transform: rotate(90deg); width: 100%; justify-content: center; } }
+
+  /* ---------- Code block ---------- */
+  pre {
+    background: var(--code-bg); color: #e6e9f2; border-radius: 14px; padding: 18px 20px;
+    overflow-x: auto; font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-size: 14px; line-height: 1.7; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .tok-key { color: #ff7ab2; }
+  .tok-str { color: #9ae88a; }
+  .tok-com { color: #6b7694; font-style: italic; }
+  .tok-fn  { color: #7db4ff; }
+  .tok-num { color: #f5c451; }
+
+  /* ---------- Scrum diagram ---------- */
+  .scrum-wrap { display:flex; justify-content:center; }
+  svg { max-width: 100%; height: auto; }
+
+  /* ---------- AI ladder ---------- */
+  .ladder-step {
+    background: var(--bg-2); border: 1px solid var(--border); border-left: 5px solid var(--accent);
+    border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .ladder-step h3 { margin-top: 0; color: var(--accent); }
+
+  /* ---------- Quiz ---------- */
+  .quiz-opt {
+    display: block; width: 100%; text-align: left; padding: 14px 18px; margin-bottom: 10px;
+    background: var(--bg-2); border: 1.5px solid var(--border); border-radius: 12px;
+    cursor: pointer; font-size: 16px; color: var(--fg); transition: all .2s;
+  }
+  .quiz-opt:hover { border-color: var(--accent); }
+  .quiz-opt.correct { border-color: var(--ok); background: rgba(34,160,107,.12); }
+  .quiz-opt.wrong { border-color: var(--pink); background: rgba(224,69,123,.12); }
+  .quiz-fb { margin-top: 8px; font-weight: 600; min-height: 24px; }
+
+  .nav-dots { position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 90; display: flex; flex-direction: column; gap: 10px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--border); cursor: pointer; transition: all .2s; border: none; padding: 0; }
+  .dot.active { background: var(--accent); transform: scale(1.4); }
+  @media (max-width: 900px) { .nav-dots { display: none; } }
+
+  .hint { font-size: 14px; color: var(--fg-soft); text-align:center; margin-top: 30px; }
+  .analogy {
+    background: linear-gradient(135deg, var(--accent-soft), transparent);
+    border-left: 4px solid var(--accent-2); border-radius: 10px; padding: 12px 18px; margin: 12px 0;
+    font-style: italic; color: var(--fg);
+  }
+  .footer-note { text-align:center; color: var(--fg-soft); font-size: 14px; padding: 20px; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="topbar">
+  <button class="btn" id="themeBtn" title="Светлая / тёмная тема">🌙 Тема</button>
+</div>
+<div class="nav-dots" id="navDots"></div>
+
+<div class="deck">
+
+  <!-- 0. Title -->
+  <section class="slide" id="s0">
+    <span class="kicker">Урок 0 · Вводное занятие</span>
+    <h1>Введение в мир IT</h1>
+    <p class="lead">Профессии, языки программирования, жизненный цикл продукта, командная работа и искусственный интеллект в разработке.</p>
+    <div>
+      <span class="pill">Профессии</span>
+      <span class="pill">Языки</span>
+      <span class="pill">SDLC</span>
+      <span class="pill">Agile / Scrum</span>
+      <span class="pill">ИИ и MCP</span>
+    </div>
+    <p class="hint">↓ Листай колёсиком мыши или используй стрелки ← → на клавиатуре. Точки справа — быстрая навигация.</p>
+  </section>
+
+  <!-- 1. Roadmap -->
+  <section class="slide" id="s1">
+    <span class="kicker">О чём урок</span>
+    <h2>Карта сегодняшнего занятия</h2>
+    <p>Это обзорный урок. Мы не пишем код — мы смотрим на IT сверху, как на карту города, чтобы понять, кто здесь живёт и по каким правилам.</p>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">👥</span><strong>Профессии</strong><p>Кто и что делает в команде разработки.</p></div>
+      <div class="card"><span class="emoji">💬</span><strong>Языки</strong><p>Почему их так много и как выбрать.</p></div>
+      <div class="card"><span class="emoji">🔄</span><strong>SDLC</strong><p>Путь продукта от идеи до пользователя.</p></div>
+      <div class="card"><span class="emoji">🏃</span><strong>Scrum</strong><p>Как команды работают короткими рывками.</p></div>
+      <div class="card"><span class="emoji">🤖</span><strong>ИИ</strong><p>Copilot, Cursor, Claude Code, MCP.</p></div>
+      <div class="card"><span class="emoji">🎯</span><strong>Итог</strong><p>Домашнее задание и мини-викторина.</p></div>
+    </div>
+  </section>
+
+  <!-- 2. Professions intro -->
+  <section class="slide" id="s2">
+    <span class="kicker">Профессии в IT · 1 из 2</span>
+    <h2>Продукт — это ресторан</h2>
+    <p>Клиент видит только зал, меню и официанта. Но за витриной есть кухня, склад, поставщики и контроль качества. В IT так же: одни делают «зал», другие — невидимую «кухню».</p>
+    <div class="analogy">🍽️ Сломается невидимый холодильник на кухне — гость всё равно почувствует: блюдо не принесут. Нажми на роли ниже, чтобы узнать, кто за что отвечает.</div>
+    <div class="accordion" id="rolesAcc">
+      <div class="acc-item">
+        <div class="acc-head"><span class="acc-icon">🧩</span> Backend-разработчик <span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          «Кухня и склад». Всё, что происходит на сервере после нажатия кнопки. Три кита: <strong>архитектура</strong> (план системы: монолит или микросервисы), <strong>базы данных</strong> (SQL / NoSQL — где и как хранятся данные) и <strong>интеграции</strong> (общение с чужими сервисами через API — «розетки»). Определяет скорость, надёжность и безопасность продукта.
+        </div></div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-head"><span class="acc-icon">🎨</span> Frontend-разработчик <span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          «Зал ресторана». Всё, что пользователь видит и трогает. Инструменты: <strong>HTML</strong> (скелет), <strong>CSS</strong> (внешний вид), <strong>JavaScript</strong> (поведение). Думает не только «красиво», но и «удобно»: адаптивность под телефон, доступность для всех.
+        </div></div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-head"><span class="acc-icon">🔍</span> QA-инженер <span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          «Контроль качества». Находит ошибки раньше пользователя. Девиз: «А что, если?..». Тестирование <strong>ручное</strong> (по чек-листам) и <strong>автоматизированное</strong> (роботы-тесты). Ошибка до релиза стоит копейки, после — репутации.
+        </div></div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-head"><span class="acc-icon">⚙️</span> DevOps-инженер <span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          «Инженер здания и дорог». Строит конвейер доставки кода на серверы: <strong>CI/CD</strong> (автоматические сборка и выкладка), облака и серверы, <strong>контейнеры</strong> (Docker/Kubernetes) и мониторинг.
+        </div></div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-head"><span class="acc-icon">📋</span> Project / Product Manager <span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          «Менеджер смены и шеф-повар». <strong>Project Manager</strong> отвечает за процесс: сроки, бюджет, задачи. <strong>Product Owner</strong> — за продукт: что делать и зачем. Переводчик между бизнесом и командой.
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Languages -->
+  <section class="slide" id="s3">
+    <span class="kicker">Языки программирования</span>
+    <h2>Почему нельзя писать всё на одном языке?</h2>
+    <p>Языки — как транспорт: велосипед, легковушка, грузовик и самолёт не конкурируют, а решают разные задачи. Между скоростью работы и скоростью разработки всегда есть <strong>компромисс</strong>.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Язык</th><th>Скорость работы</th><th>Простота</th><th>Где применяется</th></tr></thead>
+        <tbody>
+          <tr><td><span class="lang">Python</span></td><td>средняя</td><td>★★★★★</td><td>ИИ, анализ данных, автоматизация, backend</td></tr>
+          <tr><td><span class="lang">JS / TypeScript</span></td><td>средняя</td><td>★★★★☆</td><td>сайты, backend (Node.js), моб. приложения</td></tr>
+          <tr><td><span class="lang">Java / C#</span></td><td>высокая</td><td>★★★☆☆</td><td>банки, корп. системы, Android, игры (Unity)</td></tr>
+          <tr><td><span class="lang">C / C++</span></td><td>максимальная</td><td>★★☆☆☆</td><td>ОС, игровые движки, драйверы</td></tr>
+          <tr><td><span class="lang">Go / Rust</span></td><td>очень высокая</td><td>★★★☆☆</td><td>нагруженные серверы, облака, DevOps</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="analogy">🐍 Python читается почти как английский — язык №1 для новичков и для ИИ. Одна и та же команда часто использует <strong>несколько языков сразу</strong>.</div>
+  </section>
+
+  <!-- 4. Code sample -->
+  <section class="slide" id="s4">
+    <span class="kicker">Как выглядит код</span>
+    <h2>Одна задача — разные языки</h2>
+    <p>«Поздороваться с миром» — классическая первая программа. Обрати внимание: смысл один, а форма разная.</p>
+    <div class="grid grid-2">
+      <div>
+        <h3>🐍 Python</h3>
+        <pre><span class="tok-com"># коротко и просто</span>
+<span class="tok-fn">print</span>(<span class="tok-str">"Привет, мир!"</span>)</pre>
+      </div>
+      <div>
+        <h3>🟨 JavaScript</h3>
+        <pre><span class="tok-com">// язык браузера</span>
+<span class="tok-fn">console</span>.<span class="tok-fn">log</span>(<span class="tok-str">"Привет, мир!"</span>);</pre>
+      </div>
+      <div>
+        <h3>☕ Java</h3>
+        <pre><span class="tok-key">class</span> <span class="tok-fn">Main</span> {
+  <span class="tok-key">public static void</span> <span class="tok-fn">main</span>(String[] a) {
+    System.out.<span class="tok-fn">println</span>(<span class="tok-str">"Привет, мир!"</span>);
+  }
+}</pre>
+      </div>
+      <div>
+        <h3>🦀 Rust</h3>
+        <pre><span class="tok-key">fn</span> <span class="tok-fn">main</span>() {
+  <span class="tok-fn">println!</span>(<span class="tok-str">"Привет, мир!"</span>);
+}</pre>
+      </div>
+    </div>
+    <p class="hint">Чем «ближе к железу» язык, тем больше слов нужно для одного и того же действия — но тем быстрее работает результат.</p>
+  </section>
+
+  <!-- 5. SDLC -->
+  <section class="slide" id="s5">
+    <span class="kicker">Жизненный цикл ПО · SDLC</span>
+    <h2>Путь продукта от идеи до пользователя</h2>
+    <p>Как у дома: проект → стройка → приёмка → заселение → обслуживание. Пропустишь этап — получишь дом без канализации. Наведи курсор на этап, чтобы увидеть, кто в нём участвует.</p>
+    <div class="flow">
+      <div class="flow-step"><div class="num">1</div><div class="st-title">Требования</div><div class="st-who">PM · Аналитик</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="num">2</div><div class="st-title">Проектирование</div><div class="st-who">Дизайнер · Архитектор</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="num">3</div><div class="st-title">Разработка</div><div class="st-who">Front · Back · DevOps</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="num">4</div><div class="st-title">Тестирование</div><div class="st-who">QA</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="num">5</div><div class="st-title">Деплой</div><div class="st-who">DevOps</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="num">6</div><div class="st-title">Поддержка</div><div class="st-who">Вся команда</div></div>
+    </div>
+    <div class="analogy" style="margin-top:24px;">🔄 Стрелка возвращается в начало неспроста: разработка — это не прямая, а <strong>цикл</strong>. Продукт постоянно улучшается новыми витками.</div>
+  </section>
+
+  <!-- 6. Scrum diagram -->
+  <section class="slide" id="s6">
+    <span class="kicker">Командная работа · Agile / Scrum</span>
+    <h2>Scrum: работа короткими рывками</h2>
+    <p><strong>Agile</strong> — это философия («делай маленькими шагами, часто показывай результат»). <strong>Scrum</strong> — самый популярный способ её воплотить. Ниже — цикл одного спринта.</p>
+    <div class="scrum-wrap">
+      <svg viewBox="0 0 720 360" role="img" aria-label="Схема цикла Scrum">
+        <defs>
+          <marker id="arw" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+            <path d="M0,0 L7,3 L0,6 Z" fill="var(--accent)"/>
+          </marker>
+        </defs>
+        <!-- Backlog -->
+        <rect x="20" y="150" width="150" height="60" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="95" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="var(--fg)">Бэклог</text>
+        <text x="95" y="196" text-anchor="middle" font-size="11" fill="var(--fg-soft)">Product Owner</text>
+        <!-- Planning -->
+        <line x1="170" y1="180" x2="230" y2="180" stroke="var(--accent)" stroke-width="2" marker-end="url(#arw)"/>
+        <text x="200" y="170" text-anchor="middle" font-size="10" fill="var(--fg-soft)">план</text>
+        <!-- Sprint circle -->
+        <circle cx="380" cy="180" r="110" fill="none" stroke="var(--accent-2)" stroke-width="3" stroke-dasharray="6 6"/>
+        <text x="380" y="150" text-anchor="middle" font-size="16" font-weight="700" fill="var(--fg)">СПРИНТ</text>
+        <text x="380" y="172" text-anchor="middle" font-size="12" fill="var(--fg-soft)">1–2 недели</text>
+        <!-- daily dots on circle -->
+        <g fill="var(--accent)">
+          <circle cx="380" cy="70" r="7"/><circle cx="460" cy="105" r="7"/>
+          <circle cx="490" cy="180" r="7"/><circle cx="460" cy="255" r="7"/>
+          <circle cx="380" cy="290" r="7"/>
+        </g>
+        <text x="380" y="215" text-anchor="middle" font-size="11" fill="var(--fg-soft)">точки = дейли (каждый день)</text>
+        <!-- outputs -->
+        <line x1="490" y1="180" x2="560" y2="120" stroke="var(--accent)" stroke-width="2" marker-end="url(#arw)"/>
+        <rect x="560" y="90" width="140" height="55" rx="12" fill="var(--bg-2)" stroke="var(--border)" stroke-width="2"/>
+        <text x="630" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="var(--fg)">Обзор (демо)</text>
+        <text x="630" y="130" text-anchor="middle" font-size="10" fill="var(--fg-soft)">что получилось</text>
+        <line x1="490" y1="180" x2="560" y2="240" stroke="var(--accent)" stroke-width="2" marker-end="url(#arw)"/>
+        <rect x="560" y="215" width="140" height="55" rx="12" fill="var(--bg-2)" stroke="var(--border)" stroke-width="2"/>
+        <text x="630" y="237" text-anchor="middle" font-size="13" font-weight="700" fill="var(--fg)">Ретроспектива</text>
+        <text x="630" y="255" text-anchor="middle" font-size="10" fill="var(--fg-soft)">как улучшить</text>
+        <!-- loop back -->
+        <path d="M630,270 Q400,350 95,215" fill="none" stroke="var(--accent-2)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arw)"/>
+        <text x="360" y="340" text-anchor="middle" font-size="11" fill="var(--fg-soft)">новый спринт — круг повторяется</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 7. Scrum roles -->
+  <section class="slide" id="s7">
+    <span class="kicker">Scrum · роли и ритуалы</span>
+    <h2>Кто есть кто и что за встречи</h2>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">🎯</span><strong>Product Owner</strong><p>Решает, <em>что</em> делать и в каком порядке. Ведёт бэклог. Голос заказчика.</p></div>
+      <div class="card"><span class="emoji">🛡️</span><strong>Scrum Master</strong><p>Помогает процессу, убирает препятствия. Тренер, а не начальник.</p></div>
+      <div class="card"><span class="emoji">🛠️</span><strong>Команда</strong><p>Делает продукт и сама решает <em>как</em>. Самоорганизуется.</p></div>
+    </div>
+    <h3 style="margin-top:20px;">Основные церемонии</h3>
+    <div class="grid grid-2">
+      <div class="card"><strong>📅 Планирование</strong><p>Берём задачи из бэклога в спринт.</p></div>
+      <div class="card"><strong>☀️ Дейли (15 мин)</strong><p>Что сделал / буду делать / что мешает.</p></div>
+      <div class="card"><strong>🧹 Груминг бэклога</strong><p>Уточняем и дробим будущие задачи.</p></div>
+      <div class="card"><strong>🔁 Обзор + Ретро</strong><p>Показали результат и улучшили процесс.</p></div>
+    </div>
+  </section>
+
+  <!-- 8. AI ladder -->
+  <section class="slide" id="s8">
+    <span class="kicker">ИИ в разработке · 1 из 2</span>
+    <h2>От чата к агентам: три ступени</h2>
+    <div class="ladder-step">
+      <h3>1 · Простой чат — «умный собеседник»</h3>
+      <p>Спрашиваешь ИИ в отдельном окне, копируешь код туда-обратно вручную. ИИ не знает твоего проекта.</p>
+    </div>
+    <div class="ladder-step">
+      <h3>2 · Автодополнение — «подсказчик»</h3>
+      <p><strong>GitHub Copilot</strong> дописывает код прямо в редакторе, как умный Т9. <strong>Cursor</strong> — редактор, видящий весь проект и правящий несколько файлов по команде.</p>
+    </div>
+    <div class="ladder-step">
+      <h3>3 · Агентная инженерия — «умный исполнитель»</h3>
+      <p><strong>Claude Code</strong> берёт задачу целиком: читает файлы, пишет код, запускает тесты, видит ошибки и сам исправляет. Разработчик становится <strong>архитектором-прорабом</strong>, а не каменщиком.</p>
+    </div>
+  </section>
+
+  <!-- 9. MCP -->
+  <section class="slide" id="s9">
+    <span class="kicker">ИИ в разработке · 2 из 2</span>
+    <h2>MCP — «USB-C для искусственного интеллекта»</h2>
+    <p><strong>Model Context Protocol</strong> — открытый стандарт, который даёт ИИ-агенту «руки»: единый способ подключаться к базам данных, трекерам задач, документации и внешним сервисам.</p>
+    <div class="analogy">🔌 Раньше у каждого телефона был свой разъём зарядки — хаос. Появился единый USB-C — одна зарядка ко всему. <strong>MCP — это USB-C для ИИ-агентов.</strong></div>
+    <div class="grid grid-3">
+      <div class="card" style="text-align:center;"><span class="emoji">🧠</span><strong>Агент</strong><p>Claude Code рассуждает и действует</p></div>
+      <div class="card" style="text-align:center;"><span class="emoji">🔌</span><strong>MCP</strong><p>единый безопасный «разъём»</p></div>
+      <div class="card" style="text-align:center;"><span class="emoji">🗄️</span><strong>Мир</strong><p>БД · задачи · документы · API</p></div>
+    </div>
+    <p class="hint">Разработчик сегодня — <strong>дирижёр умных инструментов</strong>. Поэтому фундамент (языки, БД, команды) становится важнее, а не менее важным.</p>
+  </section>
+
+  <!-- 10. Quiz -->
+  <section class="slide" id="s10">
+    <span class="kicker">Проверь себя</span>
+    <h2>Мини-викторина</h2>
+    <div class="card">
+      <p style="color:var(--fg);font-weight:600;font-size:18px;">Кто отвечает за базы данных, серверную логику и интеграции с чужими сервисами?</p>
+      <button class="quiz-opt" data-correct="false">Frontend-разработчик</button>
+      <button class="quiz-opt" data-correct="true">Backend-разработчик</button>
+      <button class="quiz-opt" data-correct="false">QA-инженер</button>
+      <div class="quiz-fb"></div>
+    </div>
+    <div class="card">
+      <p style="color:var(--fg);font-weight:600;font-size:18px;">Что такое MCP простыми словами?</p>
+      <button class="quiz-opt" data-correct="false">Язык программирования для ИИ</button>
+      <button class="quiz-opt" data-correct="false">Название нейросети</button>
+      <button class="quiz-opt" data-correct="true">Стандарт-«разъём», подключающий ИИ к внешним данным</button>
+      <div class="quiz-fb"></div>
+    </div>
+  </section>
+
+  <!-- 11. Homework -->
+  <section class="slide" id="s11">
+    <span class="kicker">Что дальше</span>
+    <h2>Домашнее задание</h2>
+    <div class="grid grid-2">
+      <div class="card"><span class="emoji">✍️</span><strong>1. Эссе о профессии</strong><p>Выбери одну IT-роль и напиши 2–3 абзаца, почему она интересна именно тебе.</p></div>
+      <div class="card"><span class="emoji">🐙</span><strong>2. Аккаунт GitHub</strong><p>Зарегистрируйся на github.com и подтверди почту.</p></div>
+      <div class="card"><span class="emoji">💻</span><strong>3. Установи VS Code</strong><p>Скачай редактор с официального сайта для своей ОС.</p></div>
+      <div class="card"><span class="emoji">📦</span><strong>4. Первый репозиторий</strong><p>Создай репозиторий <code>homeworks</code> и загрузи туда эссе.</p></div>
+    </div>
+    <p class="hint">Подробные шаги — в файлах <strong>home_work.md</strong> и <strong>instruction.md</strong> рядом с этой презентацией.</p>
+    <div class="footer-note">Урок 0 · Введение в IT · Курс по программированию</div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+
+  /* ---- Theme toggle (persist in memory only, offline-safe) ---- */
+  var themeBtn = document.getElementById('themeBtn');
+  var html = document.documentElement;
+  // respect OS preference initially
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    html.setAttribute('data-theme', 'dark');
+  }
+  function syncThemeLabel() {
+    var dark = html.getAttribute('data-theme') === 'dark';
+    themeBtn.textContent = dark ? '☀️ Тема' : '🌙 Тема';
+  }
+  syncThemeLabel();
+  themeBtn.addEventListener('click', function () {
+    var dark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', dark ? 'light' : 'dark');
+    syncThemeLabel();
+  });
+
+  /* ---- Reveal on scroll + progress + active dot ---- */
+  var progress = document.getElementById('progress');
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.15 });
+  slides.forEach(function (s) { observer.observe(s); });
+
+  /* ---- Nav dots ---- */
+  var dotsWrap = document.getElementById('navDots');
+  var dots = slides.map(function (s, i) {
+    var b = document.createElement('button');
+    b.className = 'dot';
+    b.title = 'Слайд ' + (i + 1);
+    b.addEventListener('click', function () { s.scrollIntoView({ behavior: 'smooth' }); });
+    dotsWrap.appendChild(b);
+    return b;
+  });
+
+  function onScroll() {
+    var h = document.documentElement;
+    var scrolled = h.scrollTop / (h.scrollHeight - h.clientHeight);
+    progress.style.width = (scrolled * 100) + '%';
+    // active dot = slide nearest to viewport center
+    var center = h.scrollTop + window.innerHeight / 2;
+    var best = 0, bestDist = Infinity;
+    slides.forEach(function (s, i) {
+      var mid = s.offsetTop + s.offsetHeight / 2;
+      var d = Math.abs(mid - center);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    dots.forEach(function (d, i) { d.classList.toggle('active', i === best); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ---- Keyboard arrows ---- */
+  function currentIndex() {
+    var center = document.documentElement.scrollTop + window.innerHeight / 2;
+    var best = 0, bestDist = Infinity;
+    slides.forEach(function (s, i) {
+      var mid = s.offsetTop + s.offsetHeight / 2;
+      var d = Math.abs(mid - center);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    return best;
+  }
+  document.addEventListener('keydown', function (e) {
+    var i = currentIndex();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') {
+      e.preventDefault();
+      if (i < slides.length - 1) slides[i + 1].scrollIntoView({ behavior: 'smooth' });
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+      e.preventDefault();
+      if (i > 0) slides[i - 1].scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+
+  /* ---- Accordion ---- */
+  var accHeads = document.querySelectorAll('.acc-head');
+  accHeads.forEach(function (head) {
+    head.addEventListener('click', function () {
+      var item = head.parentElement;
+      var body = head.nextElementSibling;
+      var isOpen = item.classList.contains('open');
+      // close siblings
+      item.parentElement.querySelectorAll('.acc-item').forEach(function (it) {
+        it.classList.remove('open');
+        it.querySelector('.acc-body').style.maxHeight = null;
+      });
+      if (!isOpen) {
+        item.classList.add('open');
+        body.style.maxHeight = body.scrollHeight + 'px';
+      }
+    });
+  });
+
+  /* ---- Quiz ---- */
+  document.querySelectorAll('.card').forEach(function (card) {
+    var opts = card.querySelectorAll('.quiz-opt');
+    if (!opts.length) return;
+    var fb = card.querySelector('.quiz-fb');
+    opts.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        if (card.dataset.answered) return;
+        card.dataset.answered = '1';
+        var correct = opt.getAttribute('data-correct') === 'true';
+        if (correct) {
+          opt.classList.add('correct');
+          fb.textContent = '✅ Верно!';
+          fb.style.color = 'var(--ok)';
+        } else {
+          opt.classList.add('wrong');
+          fb.textContent = '❌ Не совсем. Правильный вариант подсвечен зелёным.';
+          fb.style.color = 'var(--pink)';
+          opts.forEach(function (o) {
+            if (o.getAttribute('data-correct') === 'true') o.classList.add('correct');
+          });
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
