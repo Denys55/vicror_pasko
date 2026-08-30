@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Урок 2 — Первая программа на Java</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --bg-2: #ffffff;
+    --fg: #16203a;
+    --fg-soft: #55627e;
+    --accent: #e8622a;        /* «кофейно-оранжевый» Java */
+    --accent-2: #2f6fed;
+    --accent-soft: #ffece2;
+    --border: #dbe2ef;
+    --shadow: 0 10px 40px rgba(25,45,110,.10);
+    --code-bg: #1b2135;
+    --ok: #1c9c68;
+    --warn: #e08a0c;
+    --err: #dc3f6b;
+  }
+  html[data-theme="dark"] {
+    --bg: #0d1120;
+    --bg-2: #161c2e;
+    --fg: #e9edf7;
+    --fg-soft: #9ba7bf;
+    --accent: #ff8054;
+    --accent-2: #7fa8ff;
+    --accent-soft: #33211a;
+    --border: #29314c;
+    --shadow: 0 10px 40px rgba(0,0,0,.5);
+    --code-bg: #090d18;
+    --ok: #35c98c;
+    --warn: #f0a92c;
+    --err: #ff6b93;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--fg); line-height: 1.65;
+    transition: background .3s, color .3s; -webkit-font-smoothing: antialiased;
+  }
+
+  #progress { position: fixed; top:0; left:0; height:4px; width:0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2)); z-index:120; transition: width .15s ease; }
+  #topbar { position: fixed; top:12px; right:14px; z-index:120; display:flex; gap:8px; }
+  .btn { background: var(--bg-2); color: var(--fg); border:1px solid var(--border); border-radius:10px;
+    padding:8px 12px; font-size:14px; cursor:pointer; box-shadow: var(--shadow);
+    transition: transform .15s, background .2s; user-select:none; font-family:inherit; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { background: var(--accent); color:#fff; border-color: var(--accent); font-weight:600; }
+  .btn.ghost { background: transparent; }
+
+  .deck { max-width: 1000px; margin: 0 auto; padding: 0 18px 140px; }
+  .slide { min-height: 100vh; display:flex; flex-direction:column; justify-content:center;
+    padding: 76px 0 40px; opacity:0; transform: translateY(28px);
+    transition: opacity .6s ease, transform .6s ease; }
+  .slide.visible { opacity:1; transform: translateY(0); }
+  .kicker { display:inline-block; font-size:12.5px; letter-spacing:.13em; text-transform:uppercase;
+    color: var(--accent); font-weight:700; margin-bottom:12px; }
+  h1 { font-size: clamp(28px, 6vw, 54px); line-height:1.08; margin-bottom:16px; letter-spacing:-.02em; }
+  h2 { font-size: clamp(22px, 4.6vw, 37px); line-height:1.15; margin-bottom:18px; letter-spacing:-.01em; }
+  h3 { font-size: clamp(17px, 2.6vw, 20px); margin: 16px 0 8px; }
+  p { color: var(--fg-soft); margin-bottom:13px; font-size: clamp(15px, 2.1vw, 17px); }
+  .lead { font-size: clamp(17px, 2.6vw, 20px); color: var(--fg); }
+  strong { color: var(--fg); }
+  ul, ol { margin: 8px 0 14px 22px; color: var(--fg-soft); font-size: clamp(15px,2.1vw,17px); }
+  li { margin-bottom: 7px; }
+  code.inline { background: var(--accent-soft); color: var(--accent); padding:1px 6px; border-radius:6px;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size:.9em; word-break: break-word; }
+
+  .card { background: var(--bg-2); border:1px solid var(--border); border-radius:16px;
+    padding:20px 22px; box-shadow: var(--shadow); margin-bottom:14px; }
+  .grid { display:grid; gap:14px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 820px) { .grid-3, .grid-4 { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 620px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .pill { display:inline-block; padding:4px 12px; border-radius:999px; background: var(--accent-soft);
+    color: var(--accent); font-size:13px; font-weight:600; margin:0 6px 6px 0; }
+  .emoji { font-size:28px; display:block; margin-bottom:6px; }
+
+  .analogy { background: linear-gradient(135deg, var(--accent-soft), transparent);
+    border-left:4px solid var(--accent-2); border-radius:10px; padding:12px 16px; margin:12px 0;
+    font-style: italic; color: var(--fg); font-size: clamp(14.5px,2.1vw,17px); }
+  .warnbox { background: linear-gradient(135deg, rgba(224,138,12,.16), transparent);
+    border-left:4px solid var(--warn); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+  .okbox { background: linear-gradient(135deg, rgba(28,156,104,.14), transparent);
+    border-left:4px solid var(--ok); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+
+  /* Код */
+  pre { background: var(--code-bg); color:#e6e9f2; border-radius:14px; padding:16px 18px;
+    overflow-x:auto; -webkit-overflow-scrolling: touch;
+    font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-size: clamp(12.5px, 1.7vw, 14px); line-height:1.75; box-shadow: var(--shadow); margin-bottom:14px; }
+  pre code { font-family: inherit; }
+  .tok-kw   { color:#ff8bbd; font-weight:600; }
+  .tok-type { color:#7fd1ff; }
+  .tok-str  { color:#9ae88a; }
+  .tok-num  { color:#f5c451; }
+  .tok-com  { color:#6f7a99; font-style:italic; }
+  .tok-mth  { color:#c9a2ff; }
+
+  /* Кликабельный код */
+  .codeexp { background: var(--code-bg); border-radius:14px; padding:16px 18px; overflow-x:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14.5px);
+    line-height:2.1; box-shadow: var(--shadow); color:#e6e9f2; margin-bottom:12px; }
+  .cx { border-radius:6px; padding:2px 4px; cursor:pointer; transition: background .2s, outline .2s;
+    outline: 2px dashed transparent; outline-offset:2px; }
+  .cx:hover { background: rgba(255,255,255,.13); }
+  .cx.sel { background: rgba(255,255,255,.2); outline-color: var(--accent); }
+  .exp-panel { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--accent);
+    border-radius:12px; padding:14px 16px; min-height:96px; box-shadow: var(--shadow); }
+  .exp-panel .et { font-weight:700; margin-bottom:4px; font-family:"SF Mono",Menlo,Consolas,monospace;
+    color: var(--accent); font-size:15px; }
+  .exp-panel .ed { color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .tap-hint { font-size:13px; color:var(--fg-soft); margin-bottom:10px; }
+
+  /* Консоль */
+  .term { background:#0b0f1c; border-radius:14px; box-shadow: var(--shadow); overflow:hidden; margin-bottom:12px; }
+  .term-bar { background:#191f33; padding:8px 13px; display:flex; align-items:center; gap:7px; }
+  .term-bar i { width:11px; height:11px; border-radius:50%; display:block; }
+  .term-bar .r{background:#ff5f56;} .term-bar .y{background:#ffbd2e;} .term-bar .g{background:#27c93f;}
+  .term-bar .tt { color:#8893b3; font-size:12px; margin-left:6px;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .term-body { padding:14px 16px; min-height:110px; color:#d8deee;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14px); line-height:1.8;
+    white-space: pre-wrap; word-break: break-word; }
+  .term-body .out { color:#9ae88a; }
+  .term-body .errl { color:#ff7ea6; }
+  .term-body .dim { color:#6f7a99; }
+
+  /* Конвейер компиляции */
+  .pipe { display:flex; align-items:stretch; gap:8px; overflow-x:auto; padding:4px 2px 10px; }
+  .stage { flex:1 0 128px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    padding:12px 10px; text-align:center; transition: all .35s; position:relative; }
+  .stage.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); transform: translateY(-4px); }
+  .stage.fail { border-color: var(--err); box-shadow:0 0 0 4px rgba(220,63,107,.18); }
+  .stage .si { font-size:24px; display:block; margin-bottom:4px; }
+  .stage .sn { font-weight:700; font-size:14px; }
+  .stage .sd { font-size:12px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .pipe-arrow { align-self:center; color: var(--accent); font-weight:700; flex:0 0 auto; }
+  .ctrls { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+
+  /* Переменная-коробка */
+  .boxview { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .varbox { width:150px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    text-align:center; padding:12px; transition: all .3s; }
+  .varbox.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .varbox .vname { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--accent-2);
+    font-weight:700; }
+  .varbox .vtype { font-size:11.5px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .varbox .vval { font-size:30px; font-weight:800; margin-top:6px; min-height:42px;
+    display:flex; align-items:center; justify-content:center; }
+  .varbox .vval.empty { color: var(--fg-soft); font-size:15px; font-weight:500; font-style:italic; }
+  .stepline { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#9ae88a;
+    padding:10px 14px; border-radius:10px; font-size: clamp(13px,1.8vw,14.5px); flex:1 1 220px;
+    display:flex; align-items:center; min-height:44px; }
+  .stepnote { color: var(--fg-soft); font-size: clamp(14px,2vw,16px); margin-top:10px; min-height:48px; }
+
+  /* Переключатель типов */
+  .tabs { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab { background: var(--bg-2); border:1.5px solid var(--border); border-radius:10px; padding:8px 14px;
+    cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--fg);
+    transition: all .2s; font-weight:600; }
+  .tab:hover { border-color: var(--accent); }
+  .tab.on { background: var(--accent); color:#fff; border-color: var(--accent); }
+  .typegrid { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  @media (max-width: 620px) { .typegrid { grid-template-columns: 1fr; } }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:7px 0;
+    border-bottom:1px dashed var(--border); font-size: clamp(14px,2vw,15.5px); }
+  .kv:last-child { border-bottom:none; }
+  .kv .k { color: var(--fg-soft); }
+  .kv .v { font-family:"SF Mono",Menlo,Consolas,monospace; text-align:right; word-break:break-word; }
+
+  /* Демо-кнопки выражений */
+  .exprlist { display:grid; gap:9px; }
+  .expr { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; padding:11px 14px;
+    cursor:pointer; transition: all .2s; }
+  .expr:hover { border-color: var(--accent); }
+  .expr .code { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px);
+    flex:1 1 190px; color: var(--fg); }
+  .expr .res { font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:700; font-size:15px;
+    padding:3px 11px; border-radius:8px; background: var(--border); color: var(--fg-soft);
+    min-width:74px; text-align:center; transition: all .25s; }
+  .expr.shown .res { background: rgba(28,156,104,.16); color: var(--ok); }
+  .expr.shown.bad .res { background: rgba(220,63,107,.16); color: var(--err); }
+  .expr .why { flex-basis:100%; font-size:13.5px; color: var(--fg-soft); display:none; }
+  .expr.shown .why { display:block; }
+
+  /* Проверка имён */
+  .namelist { display:grid; gap:9px; }
+  .nm { display:flex; align-items:center; gap:11px; flex-wrap:wrap; background: var(--bg-2);
+    border:1.5px solid var(--border); border-radius:12px; padding:10px 14px; cursor:pointer; transition:all .2s; }
+  .nm:hover { border-color: var(--accent); }
+  .nm .n { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; flex:1 1 150px; }
+  .nm .verdict { font-size:20px; opacity:0; transition:opacity .25s; }
+  .nm.shown .verdict { opacity:1; }
+  .nm .rsn { flex-basis:100%; font-size:13.5px; color:var(--fg-soft); display:none; }
+  .nm.shown .rsn { display:block; }
+
+  /* Аккордеон */
+  .accordion { border:1px solid var(--border); border-radius:14px; overflow:hidden;
+    background: var(--bg-2); box-shadow: var(--shadow); }
+  .acc-item { border-bottom:1px solid var(--border); }
+  .acc-item:last-child { border-bottom:none; }
+  .acc-head { display:flex; align-items:center; gap:11px; padding:14px 16px; cursor:pointer;
+    font-weight:600; font-size: clamp(15px,2.1vw,17px); transition: background .2s; }
+  .acc-head:hover { background: var(--accent-soft); }
+  .acc-head .chev { margin-left:auto; transition: transform .3s; color: var(--accent); font-size:19px; }
+  .acc-item.open .chev { transform: rotate(90deg); }
+  .acc-body { max-height:0; overflow:hidden; transition: max-height .35s ease; }
+  .acc-body-inner { padding: 0 16px 16px; color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .acc-body-inner pre { margin-top:10px; }
+  .acc-icon { font-size:21px; }
+
+  /* Таблица */
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:14px;
+    box-shadow: var(--shadow); border:1px solid var(--border); margin-bottom:14px; }
+  table { border-collapse: collapse; width:100%; background: var(--bg-2);
+    font-size: clamp(13.5px,1.9vw,15px); min-width: 520px; }
+  th, td { padding:11px 13px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { background: var(--accent-soft); color: var(--fg); font-weight:700; }
+  td code, th code { font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  /* Квиз */
+  .quiz-opt { display:block; width:100%; text-align:left; padding:13px 16px; margin-bottom:9px;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; cursor:pointer;
+    font-size: clamp(14.5px,2vw,16px); color: var(--fg); transition: all .2s; font-family:inherit; }
+  .quiz-opt:hover { border-color: var(--accent); }
+  .quiz-opt.correct { border-color: var(--ok); background: rgba(28,156,104,.13); }
+  .quiz-opt.wrong { border-color: var(--err); background: rgba(220,63,107,.13); }
+  .quiz-fb { margin-top:6px; font-weight:600; min-height:24px; font-size:15px; }
+  .qcode { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#e6e9f2;
+    padding:12px 14px; border-radius:10px; margin-bottom:12px; overflow-x:auto;
+    font-size: clamp(13px,1.8vw,14.5px); }
+
+  /* SVG */
+  .svg-wrap { display:flex; justify-content:center; background: var(--bg-2); border:1px solid var(--border);
+    border-radius:16px; padding:14px; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:14px; }
+  svg { max-width:100%; height:auto; }
+
+  /* Навигация */
+  .nav-dots { position: fixed; right:14px; top:50%; transform: translateY(-50%); z-index:110;
+    display:flex; flex-direction:column; gap:9px; }
+  .dot { width:10px; height:10px; border-radius:50%; background: var(--border); cursor:pointer;
+    transition: all .2s; border:none; padding:0; }
+  .dot.active { background: var(--accent); transform: scale(1.45); }
+  @media (max-width: 1100px) { .nav-dots { display:none; } }
+
+  #bottomnav { position: fixed; bottom:0; left:0; right:0; z-index:115;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    padding:9px 12px; background: var(--bg-2);
+    background: color-mix(in srgb, var(--bg-2) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-top:1px solid var(--border); }
+  #bottomnav .btn { padding:9px 16px; font-size:15px; }
+  #slidecount { font-size:13px; color: var(--fg-soft); min-width:62px; text-align:center;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  .hint { font-size:13.5px; color: var(--fg-soft); text-align:center; margin-top:26px; }
+  .foot { text-align:center; color: var(--fg-soft); font-size:14px; padding:22px 10px 6px; }
+  .split { display:grid; grid-template-columns: 1fr 1fr; gap:14px; align-items:start; }
+  @media (max-width: 780px) { .split { grid-template-columns: 1fr; } }
+  .mini { font-size:13.5px; }
+  .center { text-align:center; }
+  @media (max-width: 620px) {
+    .slide { min-height: auto; padding: 66px 0 34px; }
+    .deck { padding-bottom: 110px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="topbar">
+  <button class="btn" id="themeBtn" title="Светлая / тёмная тема">🌙 Тема</button>
+</div>
+<div class="nav-dots" id="navDots"></div>
+
+<div class="deck">
+
+  <!-- 0 · Титул -->
+  <section class="slide">
+    <span class="kicker">Урок 2 · Основы программирования</span>
+    <h1>Первая программа на Java</h1>
+    <p class="lead">Сегодня ты соберёшь настоящее рабочее место разработчика и напишешь код, который по-настоящему запустится. Разберём его до последнего символа — включая ту самую страшную строку <code class="inline">public static void main</code> — и научимся хранить данные в переменных.</p>
+    <div>
+      <span class="pill">Рабочее место: JDK · IDEA · git</span>
+      <span class="pill">Что такое программа</span>
+      <span class="pill">Hello, World!</span>
+      <span class="pill">javac и JVM</span>
+      <span class="pill">Переменные</span>
+      <span class="pill">Типы данных</span>
+      <span class="pill">7 / 2 = 3 ⚠️</span>
+    </div>
+    <p class="hint">↓ Листай вниз, жми стрелки ← → или кнопки внизу экрана. Всё, что подсвечено — можно нажимать.</p>
+  </section>
+
+  <!-- 1 · Карта -->
+  <section class="slide">
+    <span class="kicker">О чём урок</span>
+    <h2>Карта занятия</h2>
+    <p>На уроке 1 мы научились хранить код в git и GitHub. Но собственного кода у нас ещё не было — сегодня он появится. И появится по-взрослому: на своём компьютере, со своим компилятором.</p>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">🎯</span><strong>Запустим код</strong><p class="mini">На своём компьютере: JDK, IntelliJ IDEA, свой компилятор.</p></div>
+      <div class="card"><span class="emoji">🔍</span><strong>Разберём построчно</strong><p class="mini">Ни одного символа «просто так».</p></div>
+      <div class="card"><span class="emoji">⚙️</span><strong>Поймём, как это работает</strong><p class="mini">javac, байт-код, JVM.</p></div>
+      <div class="card"><span class="emoji">📦</span><strong>Переменные</strong><p class="mini">Как программа запоминает данные.</p></div>
+      <div class="card"><span class="emoji">🔢</span><strong>Типы данных</strong><p class="mini">int, double, boolean, char, String.</p></div>
+      <div class="card"><span class="emoji">🪤</span><strong>Ловушки новичка</strong><p class="mini">Почему 7 / 2 — это 3, а «5» + 5 — это 55.</p></div>
+    </div>
+    <div class="okbox"><strong>Цель урока:</strong> к последнему слайду ты понимаешь каждый символ своей программы и можешь написать её с нуля сам.</div>
+  </section>
+
+  <!-- 2 · Что такое программа -->
+  <section class="slide">
+    <span class="kicker">Понятие 1</span>
+    <h2>Что такое программа</h2>
+    <p class="lead"><strong>Программа</strong> — это точная последовательность инструкций, которую выполняет компьютер. Ключевое слово — <strong>точная</strong>.</p>
+    <div class="split">
+      <div class="card">
+        <h3>👤 Человеку скажешь</h3>
+        <p class="mini">«Свари кофе»</p>
+        <p class="mini">И он догадается: возьмёт чашку, найдёт ложку, не нальёт кипяток мимо. Человек достраивает смысл сам.</p>
+      </div>
+      <div class="card">
+        <h3>💻 Компьютеру нужно</h3>
+        <p class="mini">«Возьми чашку. Положи 2 ложки кофе. Налей 200 мл воды 95 °C. Подожди 180 секунд.»</p>
+        <p class="mini">Компьютер не достраивает ничего. Совсем.</p>
+      </div>
+    </div>
+    <div class="warnbox"><strong>Главная мысль урока.</strong> Компьютер абсолютно точен и абсолютно глуп. Он делает ровно то, что <em>написано</em>, а не то, что ты <em>имел в виду</em>. Почти все ошибки новичка растут из этого разрыва.</div>
+    <p><strong>Алгоритм</strong> — это замысел, последовательность точных шагов («как посчитать средний балл»). <strong>Программа</strong> — тот же алгоритм, записанный на языке, понятном компьютеру. Одну мысль можно сказать по-русски и по-английски; один алгоритм — записать на Java и на Python.</p>
+  </section>
+
+  <!-- 3 · Рабочее место -->
+  <section class="slide">
+    <span class="kicker">Практика · подготовка</span>
+    <h2>Твоё рабочее место</h2>
+    <p class="lead">У тебя появился компьютер — значит, собираем <strong>настоящее рабочее место разработчика</strong>. Три инструмента, у каждого своя роль, и путать их нельзя.</p>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">☕</span><strong>JDK</strong><p class="mini">Компилятор <code class="inline">javac</code> + виртуальная машина <code class="inline">java</code>. <strong>Сердце всего.</strong> Без него твой код — просто текст.</p></div>
+      <div class="card"><span class="emoji">🧠</span><strong>IntelliJ IDEA</strong><p class="mini">Среда разработки: подсветка, автодополнение, кнопка ▶. Ловит опечатки <em>до</em> компиляции и экономит часы.</p></div>
+      <div class="card"><span class="emoji">🌿</span><strong>git</strong><p class="mini">Контроль версий с урока 1 — теперь по-настоящему: ветка, коммит, <code class="inline">push</code>, pull request.</p></div>
+    </div>
+    <div class="warnbox"><strong>Не перепутай роли.</strong> IDEA — это удобная оболочка. Компилирует всё равно <code class="inline">javac</code> из JDK. Зелёная кнопка ▶ не делает ничего волшебного: она вызывает две команды за тебя. Поэтому первый раз мы запускаем программу руками — в терминале.</div>
+    <p class="tap-hint">👆 Нажми «Выполнить» и посмотри, что происходит на самом деле.</p>
+    <div class="term">
+      <div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Терминал</span></div>
+      <div class="term-body" id="setupTerm"><span class="dim">Нажми «▶ Выполнить» — увидишь оба шага</span></div>
+    </div>
+    <div class="ctrls">
+      <button class="btn primary" id="setupRun">▶ Выполнить</button>
+      <button class="btn ghost" id="setupReset">Сбросить</button>
+    </div>
+    <div class="split">
+      <div class="card">
+        <h3>Две команды, две роли</h3>
+        <p class="mini"><code class="inline">javac Hello.java</code> — <strong>с расширением</strong>: компилятору отдаём файл. Молчит — значит, всё хорошо.</p>
+        <p class="mini"><code class="inline">java Hello</code> — <strong>без расширения</strong>: машине отдаём имя класса.</p>
+      </div>
+      <div class="card">
+        <h3>Проверка, что всё стоит</h3>
+        <pre><code class="java">java -version    // должна быть 21
+javac -version   // обязана работать тоже!</code></pre>
+        <p class="mini">Если <code class="inline">java</code> отвечает, а <code class="inline">javac</code> — нет, установлен JRE вместо JDK.</p>
+      </div>
+    </div>
+    <div class="okbox"><strong>Пошаговая установка</strong> — JDK, IntelliJ IDEA, git, SSH-ключ для GitHub — в файле <code class="inline">instruction.md</code>. Настройка делается один раз в жизни, дальше ты просто работаешь.</div>
+  </section>
+
+  <!-- 4 · Первый запуск -->
+  <section class="slide">
+    <span class="kicker">Практика · прямо сейчас</span>
+    <h2>Твоя первая программа</h2>
+    <p>Никакой теории до первого результата. Открой <strong>IntelliJ IDEA</strong>, создай в папке <code class="inline">src</code> класс с именем <code class="inline">Main</code> и набери это:</p>
+    <pre><code class="java">public class Main {
+    public static void main(String[] args) {
+        System.out.println("Привет, мир!");
+    }
+}</code></pre>
+    <p>Нажми <strong>зелёный треугольник ▶</strong> слева от строки с классом (или <code class="inline">Ctrl + R</code>) — и вот что появится в панели <strong>Run</strong>:</p>
+    <div class="term">
+      <div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Output</span></div>
+      <div class="term-body" id="helloTerm"><span class="dim">Нажми «▶ Run» — и увидишь результат</span></div>
+    </div>
+    <div class="ctrls">
+      <button class="btn primary" id="helloRun">▶ Run</button>
+      <button class="btn ghost" id="helloReset">Сбросить</button>
+    </div>
+    <div class="okbox"><strong>Всё, ты программист.</strong> Программа маленькая, но абсолютно настоящая: тот же компилятор и тот же механизм, что в банковских системах. Теперь поменяй текст в кавычках на своё имя и запусти снова — цикл «поменял → запустил → увидел» и есть работа программиста.</div>
+    <p class="mini">📌 Обрати внимание на имя файла в дереве слева: <code class="inline">Main.java</code>. Класс <code class="inline">Main</code> — файл <code class="inline">Main.java</code>. Это не совпадение, а обязательное правило Java.</p>
+  </section>
+
+  <!-- 5 · Кликабельный разбор -->
+  <section class="slide">
+    <span class="kicker">Разбор</span>
+    <h2>Что здесь написано?</h2>
+    <p class="tap-hint">👆 <strong>Нажимай на любую часть кода</strong> — объяснение появится ниже.</p>
+    <div class="codeexp" id="cxCode">
+<span class="cx" data-t="public" data-d="Модификатор доступа: «этот класс/метод виден всем извне». Пока просто пишем — по-настоящему разберём в теме объектно-ориентированного программирования.">public</span> <span class="cx" data-t="class" data-d="Ключевое слово «объявляю класс». Класс — это контейнер для кода. В Java любой код обязан лежать внутри какого-нибудь класса: «просто команд без обёртки» здесь не бывает.">class</span> <span class="cx" data-t="Main" data-d="Имя класса — придумали мы сами. Имена классов пишут с большой буквы. ВАЖНО: имя класса обязано совпадать с именем файла (Main.java). Назвать класс можно как угодно — лишь бы файл назывался так же. В IDEA переименование через Shift+F6 меняет и класс, и файл сразу.">Main</span> <span class="cx" data-t="{ }" data-d="Фигурные скобки — границы блока. Всё между этой { и парной } принадлежит классу Main. Каждая открытая скобка обязана быть закрыта.">{</span>
+    <span class="cx" data-t="public" data-d="Метод виден извне — виртуальная машина имеет право его вызвать. Если убрать, программа не запустится.">public</span> <span class="cx" data-t="static" data-d="Метод принадлежит классу, а не отдельному объекту, — поэтому его можно вызвать, ничего предварительно не создавая. Детали — в теме ООП.">static</span> <span class="cx" data-t="void" data-d="Метод ничего не возвращает в ответ: он просто делает работу. «void» по-английски — «пустота».">void</span> <span class="cx" data-t="main" data-d="⭐ САМОЕ ВАЖНОЕ СЛОВО. main — точка входа. Нажав ▶, Java ищет метод с именем main и начинает выполнять инструкции строго с него, сверху вниз. Нет main — программа не запустится: машина не знает, откуда начинать.">main</span><span class="cx" data-t="(String[] args)" data-d="Сюда попадают параметры, переданные программе при запуске. Нам они не нужны, но убрать нельзя — иначе это будет уже другой метод, и Java не признает его точкой входа. Разберём в темах массивов и методов.">(String[] args)</span> <span class="cx" data-t="{ }" data-d="Границы метода main. Всё внутри этих скобок — то, что программа реально делает.">{</span>
+        <span class="cx" data-t="System" data-d="Встроенный в Java класс, отвечающий за общение с «системой»: экраном, клавиатурой, окружением. Пишется с большой буквы, потому что это класс.">System</span><span class="cx" data-t="." data-d="Точка читается как «внутри». System.out = «возьми System, внутри него найди out».">.</span><span class="cx" data-t="out" data-d="Поток вывода на экран (консоль). «out» — выход.">out</span><span class="cx" data-t="." data-d="Снова «внутри»: у out вызови метод println.">.</span><span class="cx" data-t="println" data-d="Метод «напечатай и перейди на новую строку» (print line). Регистр важен: Println с большой буквы — ошибка cannot find symbol. Есть родственник print — печатает без перехода на новую строку.">println</span><span class="cx" data-t="(...)" data-d="В круглых скобках — аргумент: то, ЧТО надо напечатать.">(</span><span class="cx" data-t="&quot;Привет, мир!&quot;" data-d="Строковый литерал — буквально те символы, которые надо напечатать. Кавычки обязательны и должны быть двойными. Кавычки — это граница между «текстом» и «вычислением»: println(&quot;2 + 2&quot;) печатает 2 + 2, а println(2 + 2) печатает 4.">"Привет, мир!"</span><span class="cx" data-t="(...)" data-d="Закрывающая круглая скобка — аргумент закончился.">)</span><span class="cx" data-t=";" data-d="Точка с запятой — конец инструкции. Java не смотрит на переводы строк: для неё код — один длинный поток, и «;» расставляет в нём границы. Забыл — получишь ошибку ';' expected. Это ошибка №1 у всех новичков.">;</span>
+    <span class="cx" data-t="}" data-d="Конец метода main.">}</span>
+<span class="cx" data-t="}" data-d="Конец класса Main. Скобок закрыто столько же, сколько открыто, — программа корректна.">}</span>
+    </div>
+    <div class="exp-panel" id="cxPanel">
+      <div class="et">Нажми на код выше</div>
+      <div class="ed">Начни с самого важного — со слова <strong>main</strong>.</div>
+    </div>
+  </section>
+
+  <!-- 6 · Кавычки: текст или вычисление -->
+  <section class="slide">
+    <span class="kicker">Деталь, которая всё меняет</span>
+    <h2>Кавычки: текст или вычисление?</h2>
+    <p>Внутри <code class="inline">println</code> можно передать и текст, и вычисление. Кавычки — граница между ними.</p>
+    <p class="tap-hint">👆 Нажимай на строки, чтобы увидеть результат.</p>
+    <div class="exprlist" id="quotesDemo">
+      <div class="expr" data-res="2 + 2" data-why="В кавычках — текст. Java не считает, а печатает символы как есть.">
+        <span class="code">System.out.println("2 + 2");</span><span class="res">?</span>
+      </div>
+      <div class="expr" data-res="4" data-why="Без кавычек Java видит два числа и складывает их, а печатает уже результат.">
+        <span class="code">System.out.println(2 + 2);</span><span class="res">?</span>
+      </div>
+      <div class="expr" data-res="Привет, мир!" data-why="Обычный вывод текста.">
+        <span class="code">System.out.println("Привет, мир!");</span><span class="res">?</span>
+      </div>
+      <div class="expr bad" data-res="ошибка" data-why="cannot find symbol — без кавычек Java считает Привет именем переменной, а такой переменной нет.">
+        <span class="code">System.out.println(Привет);</span><span class="res">?</span>
+      </div>
+    </div>
+    <div class="split" style="margin-top:14px">
+      <div class="card">
+        <h3><code class="inline">println</code> — с переходом</h3>
+        <pre><code class="java">System.out.println("Привет, ");
+System.out.println("мир!");</code></pre>
+        <p class="mini">Вывод в две строки:<br><code class="inline">Привет,</code><br><code class="inline">мир!</code></p>
+      </div>
+      <div class="card">
+        <h3><code class="inline">print</code> — без перехода</h3>
+        <pre><code class="java">System.out.print("Привет, ");
+System.out.print("мир!");</code></pre>
+        <p class="mini">Вывод в одну строку:<br><code class="inline">Привет, мир!</code></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · Скобки, точка с запятой, комментарии -->
+  <section class="slide">
+    <span class="kicker">Синтаксис</span>
+    <h2>Скобки, точка с запятой, комментарии</h2>
+    <div class="split">
+      <div class="card">
+        <h3>{ } — границы блока</h3>
+        <p class="mini">Фигурные скобки выделяют <strong>блок</strong> — группу инструкций, принадлежащих чему-то. В нашей программе их две пары, вложенные друг в друга.</p>
+        <div class="analogy">Как папки на компьютере: внешняя «класс Main», внутри неё «метод main», внутри — инструкции. Каждая открытая скобка обязана быть закрыта.</div>
+        <p class="mini">Отступы Java <strong>не требует</strong>, но пиши их всегда: каждый уровень вложенности — сдвиг на 4 пробела. Без них структуру не видно глазом.</p>
+      </div>
+      <div class="card">
+        <h3>; — конец инструкции</h3>
+        <p class="mini"><strong>Инструкция</strong> (statement) — одно законченное действие. Java не смотрит на переводы строк: для неё код — один поток, и <code class="inline">;</code> расставляет границы.</p>
+        <p class="mini">Формально можно так — и это сработает:</p>
+        <pre><code class="java">int a=1;int b=2;System.out.println(a+b);</code></pre>
+        <p class="mini">Работает, но читать невозможно. Пиши по одной инструкции на строку.</p>
+      </div>
+    </div>
+    <h3>Комментарии — текст для людей, который Java игнорирует</h3>
+    <pre><code class="java">// Комментарий до конца строки
+
+/*
+   Комментарий
+   на несколько строк
+*/
+
+int age = 20; // можно и после инструкции — поясняя её</code></pre>
+    <p>Комментарии объясняют <strong>зачем</strong> написан код (что он делает — обычно и так видно). Пока учишься — комментируй активно: это способ проговорить себе каждый шаг. Заодно ими удобно «выключать» код: закомментировал строку — она не выполняется, но и не потеряна.</p>
+  </section>
+
+  <!-- 8 · Порядок выполнения -->
+  <section class="slide">
+    <span class="kicker">Как это работает</span>
+    <h2>Инструкции выполняются сверху вниз</h2>
+    <p>Программа — не набор правил, а <strong>последовательность шагов во времени</strong>. По одной инструкции, строго по порядку.</p>
+    <p class="tap-hint">👆 Жми «Шаг» — увидишь, как машина идёт по строкам.</p>
+    <div class="codeexp" id="orderCode"><span data-l="0">public class Main {</span>
+<span data-l="1">    public static void main(String[] args) {</span>
+<span data-l="2">        System.out.println("Первая строка");</span>
+<span data-l="3">        System.out.println("Вторая строка");</span>
+<span data-l="4">        System.out.println("Третья строка");</span>
+<span data-l="5">    }</span>
+<span data-l="6">}</span></div>
+    <div class="term">
+      <div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Output</span></div>
+      <div class="term-body" id="orderTerm"><span class="dim">Вывод появится по шагам</span></div>
+    </div>
+    <div class="ctrls">
+      <button class="btn primary" id="orderStep">Шаг ▶</button>
+      <button class="btn ghost" id="orderReset">Сбросить</button>
+      <span id="orderNote" class="mini" style="align-self:center;color:var(--fg-soft)"></span>
+    </div>
+    <p>Поменяешь строки местами — изменится и вывод. <strong>Порядок инструкций и есть порядок действий.</strong></p>
+  </section>
+
+  <!-- 9 · Конвейер компиляции -->
+  <section class="slide">
+    <span class="kicker">Под капотом</span>
+    <h2>Что произошло, когда ты нажал Run</h2>
+    <p>Ты написал текст. Текст сам по себе ничего не делает. Между твоим текстом и результатом на экране — цепочка превращений.</p>
+    <div class="pipe" id="pipe">
+      <div class="stage" data-s="0"><span class="si">📄</span><span class="sn">Исходный код</span><span class="sd">Main.java</span></div>
+      <span class="pipe-arrow">▶</span>
+      <div class="stage" data-s="1"><span class="si">⚙️</span><span class="sn">Компилятор</span><span class="sd">javac</span></div>
+      <span class="pipe-arrow">▶</span>
+      <div class="stage" data-s="2"><span class="si">🧩</span><span class="sn">Байт-код</span><span class="sd">Main.class</span></div>
+      <span class="pipe-arrow">▶</span>
+      <div class="stage" data-s="3"><span class="si">🖥️</span><span class="sn">JVM</span><span class="sd">java Main</span></div>
+      <span class="pipe-arrow">▶</span>
+      <div class="stage" data-s="4"><span class="si">✅</span><span class="sn">Результат</span><span class="sd">Output</span></div>
+    </div>
+    <div class="term">
+      <div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Терминал</span></div>
+      <div class="term-body" id="pipeTerm"><span class="dim">Выбери сценарий ниже</span></div>
+    </div>
+    <div class="ctrls">
+      <button class="btn primary" id="pipeOk">▶ Правильный код</button>
+      <button class="btn" id="pipeBad">💥 Код с ошибкой</button>
+      <button class="btn ghost" id="pipeReset">Сбросить</button>
+    </div>
+    <div class="grid grid-2">
+      <div class="card"><strong>⚙️ Компиляция</strong><p class="mini"><code class="inline">javac</code> переводит твой текст в <strong>байт-код</strong>. Именно здесь ловятся опечатки: забыл <code class="inline">;</code> — компилятор откажется работать, и программа даже не запустится. Это <strong>ошибка компиляции</strong>.</p></div>
+      <div class="card"><strong>🖥️ Выполнение</strong><p class="mini"><strong>JVM</strong> (Java Virtual Machine) читает байт-код и выполняет его на конкретном компьютере. Это она печатает текст в консоль.</p></div>
+    </div>
+    <div class="okbox"><strong>Хорошая новость про строгость Java:</strong> ошибка найдена <em>до</em> запуска, а не в момент, когда программой уже пользуются люди. IntelliJ IDEA делает оба шага за тебя одной кнопкой ▶ — но это ровно те же <code class="inline">javac</code> и <code class="inline">java</code>, которые ты набирал в терминале руками.</div>
+  </section>
+
+  <!-- 10 · Зачем JVM + JDK/JRE/JVM -->
+  <section class="slide">
+    <span class="kicker">Под капотом</span>
+    <h2>Зачем нужна прослойка JVM</h2>
+    <p>Почему не переводить сразу в инструкции процессора? Ответ — в главном обещании Java: <strong>«написано один раз — работает везде»</strong> (write once, run anywhere).</p>
+    <p>Процессоры и операционные системы разные: Windows на ноутбуке, Linux на сервере, Android в телефоне. Java делает <strong>один байт-код для всех</strong>, а под каждую платформу написана своя JVM.</p>
+    <div class="analogy">Байт-код — текст на едином языке. JVM — переводчик-синхронист, свой в каждой стране. Автор пишет один текст и не думает про страны; в каждой стране местный переводчик озвучивает его на родном языке.</div>
+    <h3>JDK, JRE, JVM — три сокращения, которые все путают</h3>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 460 260" role="img" aria-label="Схема вложенности JDK, JRE и JVM">
+        <rect x="6" y="6" width="448" height="248" rx="18" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="2"/>
+        <text x="24" y="34" font-size="17" font-weight="700" fill="currentColor">JDK — комплект разработчика</text>
+        <text x="24" y="54" font-size="12.5" fill="currentColor" fill-opacity=".65">нужен программисту: здесь есть компилятор javac</text>
+        <rect x="26" y="70" width="408" height="166" rx="15" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/>
+        <text x="44" y="96" font-size="16" font-weight="700" fill="currentColor">JRE — среда выполнения</text>
+        <text x="44" y="115" font-size="12.5" fill="currentColor" fill-opacity=".65">нужна пользователю: JVM + библиотека классов</text>
+        <rect x="46" y="130" width="368" height="88" rx="13" fill="currentColor" fill-opacity=".09" stroke="currentColor" stroke-opacity=".4" stroke-width="2"/>
+        <text x="64" y="158" font-size="16" font-weight="700" fill="currentColor">JVM — виртуальная машина</text>
+        <text x="64" y="177" font-size="12.5" fill="currentColor" fill-opacity=".65">выполняет байт-код на конкретной платформе</text>
+        <text x="64" y="200" font-size="12.5" fill="currentColor" fill-opacity=".65">это она печатает «Привет, мир!» на экран</text>
+      </svg>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><strong>JVM</strong><p class="mini">Выполняет байт-код. Нужна, чтобы <strong>запускать</strong> Java-программы.</p></div>
+      <div class="card"><strong>JRE</strong><p class="mini">JVM + стандартная библиотека готовых классов. Нужна <strong>пользователю</strong>.</p></div>
+      <div class="card"><strong>JDK</strong><p class="mini">JRE + инструменты, главный — <code class="inline">javac</code>. Нужен <strong>программисту</strong>.</p></div>
+    </div>
+    <div class="okbox"><strong>Вывод:</strong> программисту нужно ставить <strong>JDK</strong> — в нём есть всё. Именно его ты и установил. Отсюда же понятно, почему при установке важно было выбрать <strong>JDK</strong>, а не JRE: с JRE команда <code class="inline">java</code> работала бы, а <code class="inline">javac</code> — нет, компилятора там просто нет.</div>
+  </section>
+
+  <!-- 11 · Переменные -->
+  <section class="slide">
+    <span class="kicker">Понятие 2</span>
+    <h2>Переменные: как программа запоминает данные</h2>
+    <p><strong>Переменная</strong> — именованное место в памяти, куда можно положить значение, потом прочитать и при необходимости заменить.</p>
+    <div class="analogy">Переменная — как подписанная коробка на складе. На коробке имя (<code class="inline">score</code>), внутри значение (<code class="inline">10</code>). И — в отличие от обычной коробки — заранее объявлено, <strong>что за вещи в ней хранятся</strong>: в коробку для чисел нельзя положить текст.</div>
+    <p class="tap-hint">👆 Жми «Шаг» — посмотри, что происходит с коробкой на каждой строке.</p>
+    <div class="boxview">
+      <div class="varbox" id="vbox">
+        <div class="vtype">int</div>
+        <div class="vname">score</div>
+        <div class="vval empty" id="vboxVal">пусто</div>
+      </div>
+      <div style="flex:1 1 220px">
+        <div class="stepline" id="vStep">Жми «Шаг ▶»</div>
+        <div class="stepnote" id="vNote"></div>
+      </div>
+    </div>
+    <div class="ctrls">
+      <button class="btn primary" id="vNext">Шаг ▶</button>
+      <button class="btn ghost" id="vReset">Сбросить</button>
+    </div>
+    <div class="term">
+      <div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Output</span></div>
+      <div class="term-body" id="vTerm"><span class="dim">Пока ничего не выведено</span></div>
+    </div>
+  </section>
+
+  <!-- 12 · Анатомия объявления -->
+  <section class="slide">
+    <span class="kicker">Синтаксис</span>
+    <h2>Анатомия объявления переменной</h2>
+    <pre><code class="java">int age = 20;</code></pre>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Часть</th><th>Название</th><th>Смысл</th></tr></thead>
+        <tbody>
+          <tr><td><code>int</code></td><td><strong>тип</strong></td><td>какого рода данные тут хранятся — целое число</td></tr>
+          <tr><td><code>age</code></td><td><strong>имя</strong></td><td>как мы будем обращаться к этой ячейке</td></tr>
+          <tr><td><code>=</code></td><td><strong>присваивание</strong></td><td>приказ «положи значение справа в переменную слева»</td></tr>
+          <tr><td><code>20</code></td><td><strong>значение</strong></td><td>что именно положить (литерал)</td></tr>
+          <tr><td><code>;</code></td><td>—</td><td>конец инструкции</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="warnbox"><strong><code class="inline">=</code> — это не «равно» из математики!</strong> Это <strong>приказ</strong>: «возьми значение справа и положи в переменную слева». Читай <code class="inline">age = 20</code> как «пусть age станет равно 20».</div>
+    <div class="split">
+      <div class="card">
+        <h3>Можно раздельно</h3>
+        <pre><code class="java">int age;      // объявление
+age = 20;     // присваивание</code></pre>
+        <p class="mini"><strong>Объявление</strong> — создали коробку. <strong>Инициализация</strong> — первое присваивание значения.</p>
+      </div>
+      <div class="card">
+        <h3>Тип — только один раз</h3>
+        <pre><code class="java">int score = 0;   // объявили
+score = 10;      // заменили — без слова int!
+int score = 30;  // ❌ already defined</code></pre>
+      </div>
+    </div>
+    <h3>Переменная может считаться от самой себя</h3>
+    <pre><code class="java">int score = 10;
+score = score + 5;   // сначала вычисляется 10 + 5, потом результат кладётся в score
+System.out.println(score);   // 15</code></pre>
+    <p>Если читать <code class="inline">=</code> как «равно» — бессмыслица. Если как приказ — всё логично: <strong>правая часть считается первой</strong>, потом результат записывается в левую. Короткие формы: <code class="inline">score += 5</code>, <code class="inline">score -= 3</code>, <code class="inline">score++</code> (увеличить на 1), <code class="inline">score--</code>.</p>
+  </section>
+
+  <!-- 13 · Имена -->
+  <section class="slide">
+    <span class="kicker">Культура кода</span>
+    <h2>Как называть переменные</h2>
+    <p class="tap-hint">👆 Нажми на имя — узнай, годится ли оно.</p>
+    <div class="namelist" id="nameList">
+      <div class="nm" data-v="ok" data-r="Идеально: латиница, camelCase, смысл понятен сразу.">
+        <span class="n">userName</span><span class="verdict">✅</span></div>
+      <div class="nm" data-v="ok" data-r="Отлично. Для boolean-переменных принято начинать с is / has — читается как вопрос.">
+        <span class="n">isStudent</span><span class="verdict">✅</span></div>
+      <div class="nm" data-v="err" data-r="Ошибка компиляции: имя не может начинаться с цифры. Исправь на secondNumber.">
+        <span class="n">2ndNumber</span><span class="verdict">❌</span></div>
+      <div class="nm" data-v="err" data-r="Ошибка: пробелы в именах запрещены. Java увидит здесь два отдельных слова.">
+        <span class="n">user name</span><span class="verdict">❌</span></div>
+      <div class="nm" data-v="err" data-r="Ошибка: class — ключевое слово языка, оно зарезервировано. Так же нельзя int, public, if, for.">
+        <span class="n">class</span><span class="verdict">❌</span></div>
+      <div class="nm" data-v="err" data-r="Ошибка: дефис — это минус, знак операции. Java прочитает это как «total минус price».">
+        <span class="n">total-price</span><span class="verdict">❌</span></div>
+      <div class="nm" data-v="warn" data-r="Скомпилируется, но так не пишут: кириллица в именах ломается при переносе между системами и создаёт коварные ошибки с буквами-двойниками. Только латиница!">
+        <span class="n">цена</span><span class="verdict">⚠️</span></div>
+      <div class="nm" data-v="warn" data-r="Работает, но через неделю никто не поймёт, что это. Длинное понятное имя лучше короткого загадочного: monthlyPrice.">
+        <span class="n">a</span><span class="verdict">⚠️</span></div>
+      <div class="nm" data-v="warn" data-r="Формально допустимо (имя может начинаться с _ или $), но в Java так почти не пишут. Начинай с буквы.">
+        <span class="n">_temp</span><span class="verdict">⚠️</span></div>
+    </div>
+    <div class="split" style="margin-top:12px">
+      <div class="card"><h3>Жёсткие правила</h3>
+        <ul class="mini">
+          <li>не начинается с цифры;</li>
+          <li>без пробелов и знаков (<code class="inline">-</code>, <code class="inline">+</code>, <code class="inline">.</code>);</li>
+          <li>не ключевое слово языка;</li>
+          <li><strong>регистр важен:</strong> <code class="inline">age</code>, <code class="inline">Age</code> и <code class="inline">AGE</code> — три разные переменные.</li>
+        </ul>
+      </div>
+      <div class="card"><h3>Договорённости сообщества</h3>
+        <ul class="mini">
+          <li>только <strong>латиница</strong>;</li>
+          <li><strong>camelCase</strong>: <code class="inline">totalPrice</code>, <code class="inline">isStudent</code>;</li>
+          <li>имя <strong>объясняет смысл</strong>;</li>
+          <li>классы — с большой буквы: <code class="inline">Main</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 · Типы данных -->
+  <section class="slide">
+    <span class="kicker">Понятие 3</span>
+    <h2>Типы данных</h2>
+    <p>Java — язык со <strong>статической типизацией</strong>: тип каждой переменной объявляется заранее и не меняется. Положить текст в переменную для чисел нельзя.</p>
+    <p class="tap-hint">👆 Выбери тип — посмотри подробности.</p>
+    <div class="tabs" id="typeTabs">
+      <button class="tab on" data-t="int">int</button>
+      <button class="tab" data-t="double">double</button>
+      <button class="tab" data-t="boolean">boolean</button>
+      <button class="tab" data-t="char">char</button>
+      <button class="tab" data-t="String">String</button>
+    </div>
+    <div class="typegrid">
+      <div class="card">
+        <h3 id="tName">int</h3>
+        <div id="tKv"></div>
+      </div>
+      <div class="card">
+        <h3>Пример</h3>
+        <pre style="margin-bottom:10px"><code class="java" id="tCode">int age = 20;</code></pre>
+        <p class="mini" id="tUse"></p>
+        <div id="tWarn"></div>
+      </div>
+    </div>
+    <div class="warnbox"><strong>Три вещи, которые надо запомнить сразу.</strong>
+      <ul class="mini" style="margin-bottom:0">
+        <li>Дробная часть — через <strong>точку</strong>: <code class="inline">19.99</code>, а не <code class="inline">19,99</code>.</li>
+        <li><code class="inline">char</code> — <strong>одинарные</strong> кавычки (<code class="inline">'A'</code>), <code class="inline">String</code> — <strong>двойные</strong> (<code class="inline">"A"</code>).</li>
+        <li><code class="inline">String</code> — с большой буквы, потому что это <strong>класс</strong>, а не примитивный тип.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 15 · Размеры и пределы -->
+  <section class="slide">
+    <span class="kicker">Детали</span>
+    <h2>Почему у чисел есть границы</h2>
+    <p>Переменная занимает конкретное место в памяти — значит, влезает в неё не что угодно. <code class="inline">int</code> занимает 4 байта, и его предел — примерно ±2,1 миллиарда.</p>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 470 220" role="img" aria-label="Диаграмма размеров числовых типов в байтах">
+        <text x="10" y="18" font-size="12.5" fill="currentColor" fill-opacity=".7">Размер в памяти, байт</text>
+        <g font-size="13" fill="currentColor">
+          <text x="10" y="44">byte</text>
+          <rect x="82" y="32" width="34" height="17" rx="4" fill="#2f6fed" fill-opacity=".8"/>
+          <text x="126" y="45" font-size="12" fill-opacity=".7">1 · от −128 до 127</text>
+
+          <text x="10" y="74">short</text>
+          <rect x="82" y="62" width="68" height="17" rx="4" fill="#2f6fed" fill-opacity=".8"/>
+          <text x="160" y="75" font-size="12" fill-opacity=".7">2 · ±32 тысячи</text>
+
+          <text x="10" y="104">int</text>
+          <rect x="82" y="92" width="136" height="17" rx="4" fill="#e8622a"/>
+          <text x="228" y="105" font-size="12" fill-opacity=".85">4 · ±2,1 млрд ← рабочая лошадка</text>
+
+          <text x="10" y="134">long</text>
+          <rect x="82" y="122" width="272" height="17" rx="4" fill="#2f6fed" fill-opacity=".8"/>
+          <text x="362" y="135" font-size="12" fill-opacity=".7">8 · ±9,2·10¹⁸</text>
+
+          <text x="10" y="164">float</text>
+          <rect x="82" y="152" width="136" height="17" rx="4" fill="#1c9c68" fill-opacity=".75"/>
+          <text x="228" y="165" font-size="12" fill-opacity=".7">4 · дробное, малая точность</text>
+
+          <text x="10" y="194">double</text>
+          <rect x="82" y="182" width="272" height="17" rx="4" fill="#1c9c68"/>
+          <text x="362" y="195" font-size="12" fill-opacity=".85">8 · дробное ← лошадка</text>
+        </g>
+      </svg>
+    </div>
+    <div class="split">
+      <div class="card">
+        <h3>⚠️ Переполнение</h3>
+        <p class="mini">Если результат вылезет за границу <code class="inline">int</code>, программа <strong>не упадёт и не предупредит</strong> — число тихо «перевернётся» и станет отрицательным. Для больших целых есть <code class="inline">long</code>:</p>
+        <pre><code class="java">long population = 8100000000L; // L обязательна</code></pre>
+      </div>
+      <div class="card">
+        <h3>На практике</h3>
+        <p class="mini">Для целых берут <code class="inline">int</code>, для дробных — <code class="inline">double</code>. Остальные типы — по особой надобности. Заучивать таблицу не нужно, достаточно понимать <em>почему</em> границы существуют.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 · Арифметика и 7/2 -->
+  <section class="slide">
+    <span class="kicker">Ловушка №1</span>
+    <h2>Почему <code class="inline">7 / 2</code> — это 3</h2>
+    <p>Операторы почти как в школе: <code class="inline">+</code>, <code class="inline">-</code>, <code class="inline">*</code>, <code class="inline">/</code> и <code class="inline">%</code> (остаток от деления). Приоритет обычный, скобки его меняют. Но с делением есть подвох.</p>
+    <p class="tap-hint">👆 Нажимай на строки — угадай результат до того, как откроешь.</p>
+    <div class="exprlist" id="divDemo">
+      <div class="expr bad" data-res="3" data-why="Оба числа целые → целочисленное деление: дробная часть ОТБРАСЫВАЕТСЯ (не округляется!). Результат целого деления обязан быть целым.">
+        <span class="code">System.out.println(7 / 2);</span><span class="res">?</span></div>
+      <div class="expr" data-res="3.5" data-why="Одно число сделали дробным — Java считает по правилам дробной арифметики.">
+        <span class="code">System.out.println(7.0 / 2);</span><span class="res">?</span></div>
+      <div class="expr" data-res="3.5" data-why="Приведение типа: «считай эту семёрку дробной». Подробно разберём на уроке 3.">
+        <span class="code">System.out.println((double) 7 / 2);</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="3.0" data-why="⚠️ САМОЕ КОВАРНОЕ. Java сначала полностью вычисляет правую часть: 7 / 2 — два целых, значит 3. И только потом кладёт 3 в double, превращая в 3.0. Дробная часть потеряна ДО присваивания. Тип переменной слева на вычисление справа не влияет!">
+        <span class="code">double r = 7 / 2; System.out.println(r);</span><span class="res">?</span></div>
+      <div class="expr" data-res="1" data-why="Оператор % даёт остаток: 10 = 3·3 + 1. Применяется постоянно: проверить чётность (n % 2 == 0), «каждый третий элемент», перевести секунды в минуты.">
+        <span class="code">System.out.println(10 % 3);</span><span class="res">?</span></div>
+      <div class="expr" data-res="14" data-why="Сначала умножение, потом сложение — приоритет как в математике.">
+        <span class="code">System.out.println(2 + 3 * 4);</span><span class="res">?</span></div>
+      <div class="expr" data-res="20" data-why="Скобки меняют порядок: сначала 2 + 3.">
+        <span class="code">System.out.println((2 + 3) * 4);</span><span class="res">?</span></div>
+    </div>
+    <div class="warnbox"><strong>Правило:</strong> если <strong>оба</strong> числа целые, Java делит нацело и отбрасывает остаток. Нужна дробь — сделай дробным <strong>хотя бы одно</strong> из чисел.</div>
+    <div class="card"><h3>Бонус: дробные числа считают неточно</h3>
+      <pre><code class="java">System.out.println(0.1 + 0.2);   // 0.30000000000000004</code></pre>
+      <p class="mini">Это не баг Java: так работают дробные числа во всех языках — они хранятся в двоичном виде, и часть десятичных дробей в него точно не переводится (как <code class="inline">1/3</code> не записать точно в десятичном виде). Вывод: <code class="inline">double</code> хорош для роста и средних значений, но <strong>не для денег</strong>. Для денег есть <code class="inline">BigDecimal</code> — до него дойдём позже.</p>
+    </div>
+  </section>
+
+  <!-- 17 · Двойная роль плюса -->
+  <section class="slide">
+    <span class="kicker">Ловушка №2</span>
+    <h2>Двойная роль плюса</h2>
+    <p>Оператор <code class="inline">+</code> делает два разных дела: <strong>складывает</strong> числа и <strong>склеивает</strong> строки (это называется <strong>конкатенация</strong>).</p>
+    <p class="tap-hint">👆 Проверь себя: угадай результат, потом нажми.</p>
+    <div class="exprlist" id="plusDemo">
+      <div class="expr" data-res="10" data-why="Два числа → сложение.">
+        <span class="code">System.out.println(5 + 5);</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="55" data-why="Слева строка → склейка. Число автоматически превращается в текст.">
+        <span class="code">System.out.println("5" + 5);</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="55" data-why="Две строки → склейка.">
+        <span class="code">System.out.println("5" + "5");</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="Сумма: 23" data-why="⚠️ Java читает слева направо: сначала «Сумма: » + 2 = «Сумма: 2», потом «Сумма: 2» + 3 = «Сумма: 23». Оба раза склейка!">
+        <span class="code">System.out.println("Сумма: " + 2 + 3);</span><span class="res">?</span></div>
+      <div class="expr" data-res="Сумма: 5" data-why="✅ Скобки заставляют сначала сложить числа. Вот как надо писать всегда.">
+        <span class="code">System.out.println("Сумма: " + (2 + 3));</span><span class="res">?</span></div>
+      <div class="expr" data-res="5 — это сумма" data-why="Здесь повезло: слева направо сначала 2 + 3 = 5 (два числа!), и только потом склейка с текстом.">
+        <span class="code">System.out.println(2 + 3 + " — это сумма");</span><span class="res">?</span></div>
+    </div>
+    <div class="okbox"><strong>Практический вывод:</strong> если внутри <code class="inline">println</code> есть и текст, и вычисление — <strong>всегда бери вычисление в круглые скобки</strong>. Дешёвая привычка, которая убирает целый класс ошибок.</div>
+    <h3>Как выводить переменные с подписями</h3>
+    <pre><code class="java">String name = "Виктор";
+int age = 20;
+
+System.out.println("Имя: " + name);
+System.out.println("Привет, " + name + "! Тебе " + age + " лет.");</code></pre>
+    <p class="mini">Пробелы должны быть <strong>внутри кавычек</strong>: забудешь — получишь <code class="inline">Имя:Виктор</code>. Java печатает ровно то, что написано.</p>
+  </section>
+
+  <!-- 18 · Полный пример -->
+  <section class="slide">
+    <span class="kicker">Всё вместе</span>
+    <h2>Программа целиком</h2>
+    <p>В этом примере собрано всё содержание урока: класс, <code class="inline">main</code>, комментарии, переменные четырёх типов, арифметика и склейка при выводе.</p>
+    <pre><code class="java">public class Main {
+    public static void main(String[] args) {
+        // Данные о покупке
+        String product = "Наушники";
+        int quantity = 3;
+        double pricePerItem = 899.50;
+
+        // Вычисления
+        double total = quantity * pricePerItem;
+
+        // Вывод чека
+        System.out.println("Товар: " + product);
+        System.out.println("Количество: " + quantity + " шт.");
+        System.out.println("Цена за штуку: " + pricePerItem + " грн");
+        System.out.println("Итого: " + total + " грн");
+    }
+}</code></pre>
+    <div class="term">
+      <div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Output</span></div>
+      <div class="term-body" id="checkTerm"><span class="dim">Нажми «▶ Run»</span></div>
+    </div>
+    <div class="ctrls">
+      <button class="btn primary" id="checkRun">▶ Run</button>
+      <button class="btn ghost" id="checkReset">Сбросить</button>
+    </div>
+    <div class="card"><p class="mini" style="margin-bottom:0">Заметил? <code class="inline">899.50</code> вывелось как <code class="inline">899.5</code> — незначащий ноль в конце не хранится, потому что это <strong>число</strong>, а не текст.</p></div>
+  </section>
+
+  <!-- 19 · Квиз -->
+  <section class="slide">
+    <span class="kicker">Проверка себя</span>
+    <h2>Квиз: угадай результат</h2>
+    <p>Отвечай честно, не подглядывая. Каждая ошибка здесь — сэкономленный час позже.</p>
+
+    <div class="card">
+      <h3>1. Что выведет эта строка?</h3>
+      <div class="qcode">System.out.println("3" + 4);</div>
+      <button class="quiz-opt" data-correct="false">7</button>
+      <button class="quiz-opt" data-correct="true">34</button>
+      <button class="quiz-opt" data-correct="false">Ошибка компиляции</button>
+      <div class="quiz-fb"></div>
+      <p class="mini" style="margin-top:8px">Слева строка → плюс склеивает, а не складывает.</p>
+    </div>
+
+    <div class="card">
+      <h3>2. Что выведет эта строка?</h3>
+      <div class="qcode">System.out.println(9 / 2);</div>
+      <button class="quiz-opt" data-correct="false">4.5</button>
+      <button class="quiz-opt" data-correct="false">5</button>
+      <button class="quiz-opt" data-correct="true">4</button>
+      <div class="quiz-fb"></div>
+      <p class="mini" style="margin-top:8px">Целочисленное деление <strong>отбрасывает</strong> дробную часть, а не округляет: 4.5 → 4.</p>
+    </div>
+
+    <div class="card">
+      <h3>3. Где ошибка?</h3>
+      <div class="qcode">int height = 1.75;</div>
+      <button class="quiz-opt" data-correct="false">Нужна запятая вместо точки</button>
+      <button class="quiz-opt" data-correct="true">Дробное значение не влезает в int — нужен double</button>
+      <button class="quiz-opt" data-correct="false">Ошибки нет, всё верно</button>
+      <div class="quiz-fb"></div>
+      <p class="mini" style="margin-top:8px">Сообщение компилятора: <code class="inline">incompatible types: possible lossy conversion from double to int</code>.</p>
+    </div>
+
+    <div class="card">
+      <h3>4. С какой строки начнёт выполняться программа?</h3>
+      <div class="qcode">С первой строки файла · С метода main · С последней строки</div>
+      <button class="quiz-opt" data-correct="false">С самой первой строки файла</button>
+      <button class="quiz-opt" data-correct="true">С метода main — это точка входа</button>
+      <button class="quiz-opt" data-correct="false">С объявления класса</button>
+      <div class="quiz-fb"></div>
+    </div>
+
+    <div class="card">
+      <h3>5. Компилятор ругается на имя в строке, которая выглядит абсолютно правильно. Что вероятнее всего?</h3>
+      <button class="quiz-opt" data-correct="false">Java сломалась, надо перезапустить</button>
+      <button class="quiz-opt" data-correct="true">Внутри слова кириллическая буква-двойник</button>
+      <button class="quiz-opt" data-correct="false">Не хватает точки с запятой</button>
+      <div class="quiz-fb"></div>
+      <p class="mini" style="margin-top:8px">Лечение: удалить слово целиком и набрать заново в английской раскладке.</p>
+    </div>
+  </section>
+
+  <!-- 20 · Частые ошибки -->
+  <section class="slide">
+    <span class="kicker">Разбор ошибок</span>
+    <h2>Частые ошибки новичка</h2>
+    <p>Ошибки — обычная часть работы, а не признак неспособности. Важен навык: <strong>читать сообщения компилятора</strong>. В каждом есть номер строки и суть проблемы.</p>
+    <p class="tap-hint">👆 Нажимай на ошибку — раскроется разбор.</p>
+    <div class="accordion" id="errAcc">
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔸</span>Забыл точку с запятой<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <p class="mini"><strong>Сообщение:</strong> <code class="inline">';' expected</code></p>
+          <p class="mini">Ошибка №1 у всех без исключения. Смотри на строку из сообщения — <strong>и на предыдущую</strong>: часто «;» забыта именно там.</p>
+          <pre><code class="java">System.out.println("Привет")   // ❌ нет ;
+System.out.println("Привет");  // ✅</code></pre>
+        </div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔸</span>Не закрыл фигурную скобку<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <p class="mini"><strong>Сообщение:</strong> <code class="inline">reached end of file while parsing</code></p>
+          <p class="mini">Дословно: «файл кончился, а я всё ещё чего-то жду». Посчитай <code class="inline">{</code> и <code class="inline">}</code> — их должно быть равное количество. Помогают отступы: при правильных отступах видно, какой блок не закрыт.</p>
+        </div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔸</span>Println вместо println<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <p class="mini"><strong>Сообщение:</strong> <code class="inline">cannot find symbol: method Println(String)</code></p>
+          <p class="mini">Java различает большие и маленькие буквы. Метод называется <code class="inline">println</code> — все буквы маленькие. Кстати, «ln» — это <em>line</em>, а не единица.</p>
+        </div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔸</span>Дробное значение в int<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <p class="mini"><strong>Сообщение:</strong> <code class="inline">incompatible types: possible lossy conversion from double to int</code></p>
+          <p class="mini">Дословно: «возможна потеря точности». В целое число не влезет дробное — Java не станет молча отбрасывать часть данных. Меняй тип на <code class="inline">double</code>.</p>
+        </div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔸</span>Текст в числовой переменной<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <p class="mini"><strong>Сообщение:</strong> <code class="inline">incompatible types: String cannot be converted to int</code></p>
+          <pre><code class="java">int age = "двадцать";  // ❌
+int age = 20;          // ✅
+String age = "двадцать"; // ✅ если действительно нужен текст</code></pre>
+        </div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔸</span>Имя класса ≠ имя файла<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <p class="mini"><strong>Сообщение:</strong> <code class="inline">class Main is public, should be declared in a file named Main.java</code></p>
+          <p class="mini">Класс <code class="inline">Task1</code> обязан лежать в файле <code class="inline">Task1.java</code>. Называй класс как хочешь — лишь бы файл назывался так же. В IDEA переименовывай через <code class="inline">Shift + F6</code>: она переименует и класс, и файл. Ошибка вылезает, когда файлы создают или переименовывают вручную.</p>
+        </div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">👻</span>Кириллица, которую не видно<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <p class="mini"><strong>Сообщение:</strong> <code class="inline">cannot find symbol</code> или <code class="inline">package ... does not exist</code> — на строке, которая выглядит идеально.</p>
+          <pre><code class="java">Sуstem.out.println("Привет");  // буква «у» здесь КИРИЛЛИЧЕСКАЯ</code></pre>
+          <p class="mini">Глаз не отличит, а для Java это совершенно другой символ. Буквы-двойники: <code class="inline">а е о р с у х</code> и заглавные <code class="inline">А В Е К М Н О Р С Т Х</code>.</p>
+          <p class="mini"><strong>Лечение:</strong> удали слово целиком и набери заново в английской раскладке. Держи клавиатуру в английской раскладке, переключайся на русскую только внутри кавычек. Хорошая новость: IDEA подчёркивает такое имя красным сразу при наборе — если строка выглядит правильной, а среда недовольна, первым делом подозревай кириллицу.</p>
+        </div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🙃</span>«Умные» кавычки<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <p class="mini">Второй невидимый вредитель — типографские кавычки <code class="inline">“ ”</code> вместо обычных <code class="inline">"</code>. Java такой символ не понимает: <code class="inline">illegal character</code>. Откуда берутся:</p>
+          <ul class="mini">
+            <li><strong>TextEdit, Pages, Word</strong> сами заменяют <code class="inline">"</code> на «красивые» — удобно для писем, смертельно для кода;</li>
+            <li><strong>мессенджеры и почта</strong> делают то же самое с пересланным кодом; та же беда — при копировании с сайтов.</li>
+          </ul>
+          <p class="mini"><strong>Лечение:</strong> пиши код <strong>в IntelliJ IDEA</strong> — она ничего не «улучшает». Если всё же открываешь файл в TextEdit, отключи <em>Смарт-кавычки</em> в настройках. Признак ошибки простой: <code class="inline">illegal character</code> и номер строки, в которой ты не видишь ничего незаконного.</p>
+        </div></div></div>
+    </div>
+    <div class="okbox"><strong>Как исправлять:</strong> по одной ошибке, запуская код после каждой правки. Одна опечатка часто порождает целый список сообщений — исправишь первую, и половина остальных исчезнет сама.</div>
+  </section>
+
+  <!-- 21 · Итоги -->
+  <section class="slide">
+    <span class="kicker">Итоги</span>
+    <h2>Что мы узнали</h2>
+    <div class="grid grid-2">
+      <div class="card"><strong>🧰 Рабочее место</strong><p class="mini"><strong>JDK</strong> компилирует и выполняет, <strong>IDEA</strong> помогает писать, <strong>git</strong> хранит историю. Кнопка ▶ — это просто <code class="inline">javac</code> + <code class="inline">java</code>.</p></div>
+      <div class="card"><strong>🎯 Программа</strong><p class="mini">Точная последовательность инструкций. Компьютер делает написанное, а не задуманное. Инструкции выполняются сверху вниз.</p></div>
+      <div class="card"><strong>🏛️ Структура</strong><p class="mini">Любой код лежит внутри <strong>класса</strong>; выполнение начинается с метода <strong>main</strong> — точки входа. <code class="inline">{ }</code> — границы блока, <code class="inline">;</code> — конец инструкции.</p></div>
+      <div class="card"><strong>⚙️ Путь кода</strong><p class="mini"><code class="inline">.java</code> → <strong>javac</strong> → байт-код <code class="inline">.class</code> → <strong>JVM</strong> → результат. Опечатки ловятся на компиляции, до запуска.</p></div>
+      <div class="card"><strong>🧰 JDK ⊃ JRE ⊃ JVM</strong><p class="mini">Программисту нужен <strong>JDK</strong> — в нём есть компилятор. Байт-код один для всех платформ: «написано один раз — работает везде».</p></div>
+      <div class="card"><strong>📦 Переменные</strong><p class="mini"><code class="inline">тип имя = значение;</code> Знак <code class="inline">=</code> — приказ «положи», а не «равно». Правая часть считается первой.</p></div>
+      <div class="card"><strong>🔢 Типы</strong><p class="mini"><code class="inline">int</code>, <code class="inline">double</code>, <code class="inline">boolean</code>, <code class="inline">char</code> (<code class="inline">' '</code>), <code class="inline">String</code> (<code class="inline">" "</code>). Тип объявляется заранее и не меняется.</p></div>
+      <div class="card"><strong>🪤 7 / 2 = 3</strong><p class="mini">Два целых делятся нацело, дробная часть отбрасывается. Нужна дробь — сделай дробным хотя бы одно число.</p></div>
+      <div class="card"><strong>🪤 "5" + 5 = 55</strong><p class="mini">Плюс складывает числа, но склеивает, если рядом строка. Вычисления внутри <code class="inline">println</code> — всегда в скобках.</p></div>
+    </div>
+  </section>
+
+  <!-- 22 · ДЗ и что дальше -->
+  <section class="slide">
+    <span class="kicker">Домашнее задание</span>
+    <h2>Что делать дальше</h2>
+    <div class="grid grid-2">
+      <div class="card"><strong>1 · Визитка</strong><p class="mini">Рассказать о себе через переменные четырёх типов: <code class="inline">String</code>, <code class="inline">int</code>, <code class="inline">double</code>, <code class="inline">boolean</code>.</p></div>
+      <div class="card"><strong>2 · Калькулятор</strong><p class="mini">Четыре действия с числами 7 и 2. Увидеть <code class="inline">7 / 2 = 3</code>, добиться <code class="inline">3.5</code> и объяснить своими словами, почему так.</p></div>
+      <div class="card"><strong>3 · Найди 5 ошибок</strong><p class="mini">Починить сломанную программу, читая сообщения компилятора. Одна ошибка — невидимая глазом.</p></div>
+      <div class="card"><strong>4 · ⭐ Чек покупки</strong><p class="mini">Посчитать итог со скидкой в процентах. По желанию, если основное далось легко.</p></div>
+    </div>
+    <div class="okbox"><strong>Плюс задача 0:</strong> собрать рабочее место — JDK, IntelliJ IDEA, git с SSH-ключом — и приложить два скриншота: терминал с <code class="inline">javac</code>/<code class="inline">java</code> и окно IDEA с выводом.</div>
+    <p><strong>Сдача — теперь через терминал, как на уроке 1:</strong></p>
+    <pre><code class="java">git checkout main
+git pull
+git checkout -b homework-2-victor
+git add .
+git commit -m "Урок 2, задача 1: визитка"
+git push -u origin homework-2-victor</code></pre>
+    <p class="mini">Дальше — pull request на GitHub со скриншотами и пояснениями. Подробности — в <code class="inline">home_work.md</code> и <code class="inline">instruction.md</code>.</p>
+    <h3>Блок «основы программирования»: что впереди</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Урок</th><th>Тема</th><th>Что появится в твоих программах</th></tr></thead>
+        <tbody>
+          <tr><td><strong>2</strong> ✅</td><td>первая программа, JVM, переменные, типы</td><td>программа считает и выводит результат</td></tr>
+          <tr><td><strong>3</strong></td><td>ввод данных (<code>Scanner</code>), операторы, приведение типов</td><td>программа <strong>спрашивает</strong> данные у пользователя</td></tr>
+          <tr><td><strong>4</strong></td><td>условия: <code>if</code> / <code>else</code>, <code>switch</code>, логика</td><td>программа <strong>принимает решения</strong></td></tr>
+          <tr><td><strong>5</strong></td><td>циклы: <code>while</code>, <code>for</code>, <code>break</code></td><td>программа <strong>повторяет</strong> действия много раз</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="warnbox"><strong>Главный совет.</strong> Не перечитывай — <strong>меняй код и смотри, что получится</strong>. Сломать программой из десяти строк нельзя ничего: худшее, что случится, — красное сообщение об ошибке, а любую неудачную правку вернёт <code class="inline">Cmd + Z</code> или git. Ломай специально: убери <code class="inline">;</code>, поставь <code class="inline">int</code> вместо <code class="inline">double</code>, напиши <code class="inline">Println</code>. Каждая понятая ошибка учит больше, чем страница текста.</div>
+    <p class="foot">Урок 2 · Первая программа на Java · переменные и типы данных</p>
+  </section>
+
+</div>
+
+<div id="bottomnav">
+  <button class="btn" id="prevBtn">‹ Назад</button>
+  <span id="slidecount">1 / 1</span>
+  <button class="btn" id="nextBtn">Далее ›</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Тема ---------- */
+  var themeBtn = document.getElementById('themeBtn');
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '☀️ Тема' : '🌙 Тема';
+  }
+  setTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  themeBtn.addEventListener('click', function () {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------- Подсветка синтаксиса Java (своя, без библиотек) ---------- */
+  var KW = ['public','private','protected','static','void','class','new','return','if','else',
+            'for','while','do','switch','case','break','continue','final','import','package',
+            'extends','implements','this','super','try','catch','throw','throws','null','true','false'];
+  var TYPES = ['int','double','boolean','char','long','float','short','byte','String','var'];
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  var RE = new RegExp(
+    '(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)' +          // 1 комментарии
+    '|("(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\')' + // 2 строки и символы
+    '|\\b(\\d+\\.?\\d*[LlFfDd]?)\\b' +                   // 3 числа
+    '|\\b(' + KW.join('|') + ')\\b' +                    // 4 ключевые слова
+    '|\\b(' + TYPES.join('|') + ')\\b' +                 // 5 типы
+    '|\\b([a-zA-Z_][A-Za-z0-9_]*)(?=\\s*\\()',           // 6 вызовы методов
+    'g');
+
+  function highlight(code) {
+    return esc(code).replace(RE, function (m, com, str, num, kw, tp, mth) {
+      if (com) return '<span class="tok-com">' + com + '</span>';
+      if (str) return '<span class="tok-str">' + str + '</span>';
+      if (num) return '<span class="tok-num">' + num + '</span>';
+      if (kw)  return '<span class="tok-kw">' + kw + '</span>';
+      if (tp)  return '<span class="tok-type">' + tp + '</span>';
+      if (mth) return '<span class="tok-mth">' + mth + '</span>';
+      return m;
+    });
+  }
+  function paintAll() {
+    var nodes = document.querySelectorAll('code.java');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].innerHTML = highlight(nodes[i].textContent);
+    }
+  }
+  paintAll();
+
+  /* ---------- Слайды: появление, точки, счётчик, навигация ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsWrap = document.getElementById('navDots');
+  var counter = document.getElementById('slidecount');
+
+  slides.forEach(function (s, i) {
+    var d = document.createElement('button');
+    d.className = 'dot';
+    d.title = 'Слайд ' + (i + 1);
+    d.addEventListener('click', function () { goTo(i); });
+    dotsWrap.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  slides.forEach(function (s) { io.observe(s); });
+
+  function current() {
+    var best = 0, bestD = Infinity;
+    slides.forEach(function (s, i) {
+      var d = Math.abs(s.getBoundingClientRect().top - 70);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  }
+  function goTo(i) {
+    if (i < 0) i = 0;
+    if (i > slides.length - 1) i = slides.length - 1;
+    slides[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function refresh() {
+    var c = current();
+    dots.forEach(function (d, i) { d.classList.toggle('active', i === c); });
+    counter.textContent = (c + 1) + ' / ' + slides.length;
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    document.getElementById('progress').style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('resize', refresh);
+  refresh();
+
+  document.getElementById('nextBtn').addEventListener('click', function () { goTo(current() + 1); });
+  document.getElementById('prevBtn').addEventListener('click', function () { goTo(current() - 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goTo(current() + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current() - 1); }
+    if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    if (e.key === 'End') { e.preventDefault(); goTo(slides.length - 1); }
+  });
+
+  /* ---------- Аккордеоны ---------- */
+  document.querySelectorAll('.acc-head').forEach(function (head) {
+    head.addEventListener('click', function () {
+      var item = head.parentElement;
+      var body = item.querySelector('.acc-body');
+      if (item.classList.contains('open')) {
+        item.classList.remove('open');
+        body.style.maxHeight = 0;
+      } else {
+        item.classList.add('open');
+        body.style.maxHeight = body.scrollHeight + 'px';
+      }
+    });
+  });
+
+  /* ---------- Квизы ---------- */
+  document.querySelectorAll('.card').forEach(function (card) {
+    var opts = card.querySelectorAll('.quiz-opt');
+    if (!opts.length) return;
+    var fb = card.querySelector('.quiz-fb');
+    opts.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        if (card.dataset.answered) return;
+        card.dataset.answered = '1';
+        var ok = opt.getAttribute('data-correct') === 'true';
+        if (ok) {
+          opt.classList.add('correct');
+          fb.textContent = '✅ Верно!';
+          fb.style.color = 'var(--ok)';
+        } else {
+          opt.classList.add('wrong');
+          fb.textContent = '❌ Не совсем. Правильный ответ подсвечен зелёным.';
+          fb.style.color = 'var(--err)';
+          opts.forEach(function (o) {
+            if (o.getAttribute('data-correct') === 'true') o.classList.add('correct');
+          });
+        }
+      });
+    });
+  });
+
+  /* ---------- Демо-строки (кавычки, деление, плюс) ---------- */
+  document.querySelectorAll('.expr').forEach(function (row) {
+    row.addEventListener('click', function () {
+      if (row.classList.contains('shown')) return;
+      row.classList.add('shown');
+      row.querySelector('.res').textContent = row.getAttribute('data-res');
+      var why = document.createElement('span');
+      why.className = 'why';
+      why.textContent = row.getAttribute('data-why');
+      row.appendChild(why);
+    });
+  });
+
+  /* ---------- Проверка имён ---------- */
+  document.querySelectorAll('.nm').forEach(function (row) {
+    row.addEventListener('click', function () {
+      if (row.classList.contains('shown')) return;
+      row.classList.add('shown');
+      var r = document.createElement('span');
+      r.className = 'rsn';
+      r.textContent = row.getAttribute('data-r');
+      row.appendChild(r);
+      var v = row.getAttribute('data-v');
+      row.style.borderColor = v === 'ok' ? 'var(--ok)' : (v === 'err' ? 'var(--err)' : 'var(--warn)');
+    });
+  });
+
+  /* ---------- Hello World: имитация запуска ---------- */
+  function runner(termId, runId, resetId, lines) {
+    var term = document.getElementById(termId);
+    var idle = '<span class="dim">Нажми «▶ Run»</span>';
+    document.getElementById(runId).addEventListener('click', function () {
+      term.innerHTML = '<span class="dim">Компиляция…</span>';
+      var shown = [];
+      lines.forEach(function (ln, i) {
+        setTimeout(function () {
+          shown.push('<span class="out">' + ln + '</span>');
+          term.innerHTML = shown.join('\n');
+        }, 380 + i * 320);
+      });
+    });
+    document.getElementById(resetId).addEventListener('click', function () { term.innerHTML = idle; });
+  }
+  runner('helloTerm', 'helloRun', 'helloReset', ['Привет, мир!']);
+
+  /* ---------- Терминал: javac и java вручную ---------- */
+  (function () {
+    var term = document.getElementById('setupTerm');
+    var runBtn = document.getElementById('setupRun');
+    var resetBtn = document.getElementById('setupReset');
+    if (!term || !runBtn || !resetBtn) return;
+    var idle = '<span class="dim">Нажми «▶ Выполнить» — увидишь оба шага</span>';
+    var lines = [
+      '<span class="dim">$</span> javac Hello.java',
+      '<span class="dim">  (тишина — значит, скомпилировалось)</span>',
+      '<span class="dim">$</span> ls',
+      '<span class="out">Hello.class   Hello.java</span>',
+      '<span class="dim">  ← появился байт-код</span>',
+      '<span class="dim">$</span> java Hello',
+      '<span class="out">Привет, мир!</span>'
+    ];
+    var timers = [];
+    function clearAll() { timers.forEach(clearTimeout); timers = []; }
+    runBtn.addEventListener('click', function () {
+      clearAll();
+      term.innerHTML = '';
+      var shown = [];
+      lines.forEach(function (ln, i) {
+        timers.push(setTimeout(function () {
+          shown.push(ln);
+          term.innerHTML = shown.join('\n');
+        }, 300 + i * 480));
+      });
+    });
+    resetBtn.addEventListener('click', function () { clearAll(); term.innerHTML = idle; });
+  })();
+  runner('checkTerm', 'checkRun', 'checkReset', [
+    'Товар: Наушники',
+    'Количество: 3 шт.',
+    'Цена за штуку: 899.5 грн',
+    'Итого: 2698.5 грн'
+  ]);
+
+  /* ---------- Порядок выполнения ---------- */
+  var orderLines = document.querySelectorAll('#orderCode span[data-l]');
+  var orderTerm = document.getElementById('orderTerm');
+  var orderNote = document.getElementById('orderNote');
+  var orderSteps = [
+    { l: 1, note: 'Машина нашла main — точку входа', out: null },
+    { l: 2, note: 'Выполняется первая инструкция', out: 'Первая строка' },
+    { l: 3, note: 'Выполняется вторая инструкция', out: 'Вторая строка' },
+    { l: 4, note: 'Выполняется третья инструкция', out: 'Третья строка' },
+    { l: 5, note: 'main закончился — программа завершена', out: null }
+  ];
+  var oi = 0, oOut = [];
+  function renderOrder() {
+    orderLines.forEach(function (s) { s.style.background = ''; s.style.color = ''; });
+    if (oi === 0) {
+      orderTerm.innerHTML = '<span class="dim">Вывод появится по шагам</span>';
+      orderNote.textContent = '';
+      return;
+    }
+    var st = orderSteps[oi - 1];
+    orderLines.forEach(function (s) {
+      if (Number(s.getAttribute('data-l')) === st.l) {
+        s.style.background = 'rgba(232,98,42,.35)';
+        s.style.color = '#fff';
+      }
+    });
+    orderNote.textContent = st.note;
+    orderTerm.innerHTML = oOut.length
+      ? oOut.map(function (x) { return '<span class="out">' + x + '</span>'; }).join('\n')
+      : '<span class="dim">пока ничего не выведено</span>';
+  }
+  document.getElementById('orderStep').addEventListener('click', function () {
+    if (oi >= orderSteps.length) return;
+    var st = orderSteps[oi];
+    if (st.out) oOut.push(st.out);
+    oi++;
+    renderOrder();
+  });
+  document.getElementById('orderReset').addEventListener('click', function () {
+    oi = 0; oOut = []; renderOrder();
+  });
+
+  /* ---------- Конвейер компиляции ---------- */
+  var stages = document.querySelectorAll('#pipe .stage');
+  var pipeTerm = document.getElementById('pipeTerm');
+  var pipeTimers = [];
+  function clearPipe() {
+    pipeTimers.forEach(clearTimeout); pipeTimers = [];
+    stages.forEach(function (s) { s.classList.remove('on', 'fail'); });
+  }
+  function pipeRun(ok) {
+    clearPipe();
+    var script = ok
+      ? [
+          { s: 0, t: '$ javac Main.java', c: 'dim' },
+          { s: 1, t: 'компиляция…', c: 'dim' },
+          { s: 2, t: 'создан Main.class — байт-код готов', c: 'dim' },
+          { s: 3, t: '$ java Main', c: 'dim' },
+          { s: 4, t: 'Привет, мир!', c: 'out' }
+        ]
+      : [
+          { s: 0, t: '$ javac Main.java', c: 'dim' },
+          { s: 1, t: 'Main.java:3: error: \';\' expected', c: 'errl' },
+          { s: 1, t: '        System.out.println("Привет, мир!")', c: 'errl' },
+          { s: 1, t: '                                          ^', c: 'errl' },
+          { s: 1, t: '1 error', c: 'errl' },
+          { s: 1, t: '⛔ байт-код не создан — программа не запустится', c: 'errl' }
+        ];
+    var acc = [];
+    pipeTerm.innerHTML = '<span class="dim">…</span>';
+    script.forEach(function (step, i) {
+      pipeTimers.push(setTimeout(function () {
+        stages.forEach(function (s) { s.classList.remove('on'); });
+        var el = stages[step.s];
+        el.classList.add(ok ? 'on' : (step.c === 'errl' ? 'fail' : 'on'));
+        acc.push('<span class="' + step.c + '">' + step.t + '</span>');
+        pipeTerm.innerHTML = acc.join('\n');
+      }, 300 + i * 520));
+    });
+  }
+  document.getElementById('pipeOk').addEventListener('click', function () { pipeRun(true); });
+  document.getElementById('pipeBad').addEventListener('click', function () { pipeRun(false); });
+  document.getElementById('pipeReset').addEventListener('click', function () {
+    clearPipe();
+    pipeTerm.innerHTML = '<span class="dim">Выбери сценарий ниже</span>';
+  });
+
+  /* ---------- Переменная-коробка ---------- */
+  var vSteps = [
+    { code: 'int score;', val: null, note: 'Объявление. Коробка создана, тип задан — целое число. Значения внутри пока нет, и прочитать её Java не даст: variable score might not have been initialized.', out: null },
+    { code: 'score = 10;', val: '10', note: 'Присваивание (оно же инициализация — первое по счёту). Значение 10 легло в коробку.', out: null },
+    { code: 'score = score + 5;', val: '15', note: 'Сначала вычисляется правая часть: score + 5 = 10 + 5 = 15. Потом результат кладётся обратно в score. Старое значение затёрто.', out: null },
+    { code: 'score += 20;', val: '35', note: 'Короткая форма того же самого: score = score + 20.', out: null },
+    { code: 'System.out.println(score);', val: '35', note: 'Чтение переменной: её значение подставляется в вывод. Сама коробка при чтении не меняется.', out: '35' }
+  ];
+  var vi = 0, vOut = [];
+  var vboxVal = document.getElementById('vboxVal');
+  var vbox = document.getElementById('vbox');
+  var vTerm = document.getElementById('vTerm');
+  function renderV() {
+    if (vi === 0) {
+      vboxVal.textContent = 'пусто';
+      vboxVal.className = 'vval empty';
+      vbox.classList.remove('on');
+      document.getElementById('vStep').textContent = 'Жми «Шаг ▶»';
+      document.getElementById('vNote').textContent = '';
+      vTerm.innerHTML = '<span class="dim">Пока ничего не выведено</span>';
+      return;
+    }
+    var st = vSteps[vi - 1];
+    vbox.classList.add('on');
+    if (st.val === null) {
+      vboxVal.textContent = 'пусто';
+      vboxVal.className = 'vval empty';
+    } else {
+      vboxVal.textContent = st.val;
+      vboxVal.className = 'vval';
+    }
+    document.getElementById('vStep').textContent = st.code;
+    document.getElementById('vNote').textContent = st.note;
+    vTerm.innerHTML = vOut.length
+      ? vOut.map(function (x) { return '<span class="out">' + x + '</span>'; }).join('\n')
+      : '<span class="dim">Пока ничего не выведено</span>';
+  }
+  document.getElementById('vNext').addEventListener('click', function () {
+    if (vi >= vSteps.length) return;
+    if (vSteps[vi].out) vOut.push(vSteps[vi].out);
+    vi++;
+    renderV();
+  });
+  document.getElementById('vReset').addEventListener('click', function () {
+    vi = 0; vOut = []; renderV();
+  });
+
+  /* ---------- Кликабельный разбор кода ---------- */
+  var panel = document.getElementById('cxPanel');
+  document.querySelectorAll('#cxCode .cx').forEach(function (el) {
+    el.addEventListener('click', function () {
+      document.querySelectorAll('#cxCode .cx').forEach(function (o) { o.classList.remove('sel'); });
+      el.classList.add('sel');
+      panel.innerHTML = '';
+      var t = document.createElement('div');
+      t.className = 'et';
+      t.textContent = el.getAttribute('data-t');
+      var d = document.createElement('div');
+      d.className = 'ed';
+      d.textContent = el.getAttribute('data-d');
+      panel.appendChild(t);
+      panel.appendChild(d);
+    });
+  });
+
+  /* ---------- Переключатель типов ---------- */
+  var TYPEDATA = {
+    'int': {
+      rows: [['Что хранит', 'целые числа'], ['Размер', '4 байта'],
+             ['Диапазон', 'от −2 147 483 648 до 2 147 483 647'], ['Категория', 'примитивный тип']],
+      code: 'int age = 20;\nint score = -15;',
+      use: 'Возраст, количество товаров, счёт в игре, номер дома — всё, где дробная часть не нужна.',
+      warn: ''
+    },
+    'double': {
+      rows: [['Что хранит', 'дробные числа'], ['Размер', '8 байт'],
+             ['Точность', 'около 15–16 значащих цифр'], ['Категория', 'примитивный тип']],
+      code: 'double height = 1.75;\ndouble price = 899.50;',
+      use: 'Рост, вес, цена, средний балл, температура.',
+      warn: '<div class="warnbox mini" style="margin-top:10px"><strong>Дробная часть — через точку!</strong> <code class="inline">1,75</code> — ошибка. И помни: <code class="inline">0.1 + 0.2</code> даст <code class="inline">0.30000000000000004</code> — для денег double не подходит.</div>'
+    },
+    'boolean': {
+      rows: [['Что хранит', 'только true или false'], ['Размер', 'логически 1 бит'],
+             ['Значения', 'true, false — и ничего больше'], ['Категория', 'примитивный тип']],
+      code: 'boolean isStudent = true;\nboolean isPaid = false;',
+      use: 'Любой ответ «да/нет»: подписан ли пользователь, оплачен ли заказ, включён ли режим. Основа условий — тема урока 4.',
+      warn: '<div class="warnbox mini" style="margin-top:10px">В Java <code class="inline">true</code> и <code class="inline">false</code> пишутся <strong>без кавычек</strong> и с маленькой буквы. И никаких 0/1 вместо них — это не C.</div>'
+    },
+    'char': {
+      rows: [['Что хранит', 'ровно ОДИН символ'], ['Размер', '2 байта'],
+             ['Кавычки', 'одинарные: \'A\''], ['Категория', 'примитивный тип']],
+      code: "char grade = 'A';\nchar letter = 'ы';",
+      use: 'Буква оценки, инициал, один символ-разделитель. На практике используется редко — чаще берут String.',
+      warn: '<div class="warnbox mini" style="margin-top:10px"><code class="inline">char c = "A";</code> — ошибка: двойные кавычки создают String. Два символа тоже нельзя: <code class="inline">char c = \'AB\';</code> — ошибка.</div>'
+    },
+    'String': {
+      rows: [['Что хранит', 'текст любой длины'], ['Размер', 'зависит от длины текста'],
+             ['Кавычки', 'двойные: "текст"'], ['Категория', '<strong>класс</strong>, а не примитив']],
+      code: 'String name = "Виктор";\nString empty = "";',
+      use: 'Имя, адрес, сообщение, название товара — любой текст.',
+      warn: '<div class="okbox mini" style="margin-top:10px">Пишется <strong>с большой буквы</strong>, потому что это класс (как <code class="inline">System</code>), а не встроенный примитивный тип. Отсюда и особые возможности — у текста есть методы, до них дойдём позже.</div>'
+    }
+  };
+  var tabs = document.querySelectorAll('#typeTabs .tab');
+  function showType(name) {
+    var d = TYPEDATA[name];
+    document.getElementById('tName').textContent = name;
+    document.getElementById('tKv').innerHTML = d.rows.map(function (r) {
+      return '<div class="kv"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>';
+    }).join('');
+    var codeEl = document.getElementById('tCode');
+    codeEl.innerHTML = highlight(d.code);
+    document.getElementById('tUse').textContent = d.use;
+    document.getElementById('tWarn').innerHTML = d.warn;
+    tabs.forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-t') === name); });
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { showType(t.getAttribute('data-t')); });
+  });
+  showType('int');
+})();
+</script>
+</body>
+</html>
