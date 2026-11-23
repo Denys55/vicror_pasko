@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Урок 3 — Повторение: уроки 0–2</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --bg-2: #ffffff;
+    --fg: #16203a;
+    --fg-soft: #55627e;
+    --accent: #e8622a;        /* «кофейно-оранжевый» Java */
+    --accent-2: #2f6fed;
+    --accent-soft: #ffece2;
+    --border: #dbe2ef;
+    --shadow: 0 10px 40px rgba(25,45,110,.10);
+    --code-bg: #1b2135;
+    --ok: #1c9c68;
+    --warn: #e08a0c;
+    --err: #dc3f6b;
+  }
+  html[data-theme="dark"] {
+    --bg: #0d1120;
+    --bg-2: #161c2e;
+    --fg: #e9edf7;
+    --fg-soft: #9ba7bf;
+    --accent: #ff8054;
+    --accent-2: #7fa8ff;
+    --accent-soft: #33211a;
+    --border: #29314c;
+    --shadow: 0 10px 40px rgba(0,0,0,.5);
+    --code-bg: #090d18;
+    --ok: #35c98c;
+    --warn: #f0a92c;
+    --err: #ff6b93;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--fg); line-height: 1.65;
+    transition: background .3s, color .3s; -webkit-font-smoothing: antialiased;
+  }
+
+  #progress { position: fixed; top:0; left:0; height:4px; width:0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2)); z-index:120; transition: width .15s ease; }
+  #topbar { position: fixed; top:12px; right:14px; z-index:120; display:flex; gap:8px; }
+  .btn { background: var(--bg-2); color: var(--fg); border:1px solid var(--border); border-radius:10px;
+    padding:8px 12px; font-size:14px; cursor:pointer; box-shadow: var(--shadow);
+    transition: transform .15s, background .2s; user-select:none; font-family:inherit; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { background: var(--accent); color:#fff; border-color: var(--accent); font-weight:600; }
+  .btn.ghost { background: transparent; }
+
+  .deck { max-width: 1000px; margin: 0 auto; padding: 0 18px 140px; }
+  .slide { min-height: 100vh; display:flex; flex-direction:column; justify-content:center;
+    padding: 76px 0 40px; opacity:0; transform: translateY(28px);
+    transition: opacity .6s ease, transform .6s ease; }
+  .slide.visible { opacity:1; transform: translateY(0); }
+  .kicker { display:inline-block; font-size:12.5px; letter-spacing:.13em; text-transform:uppercase;
+    color: var(--accent); font-weight:700; margin-bottom:12px; }
+  h1 { font-size: clamp(28px, 6vw, 54px); line-height:1.08; margin-bottom:16px; letter-spacing:-.02em; }
+  h2 { font-size: clamp(22px, 4.6vw, 37px); line-height:1.15; margin-bottom:18px; letter-spacing:-.01em; }
+  h3 { font-size: clamp(17px, 2.6vw, 20px); margin: 16px 0 8px; }
+  p { color: var(--fg-soft); margin-bottom:13px; font-size: clamp(15px, 2.1vw, 17px); }
+  .lead { font-size: clamp(17px, 2.6vw, 20px); color: var(--fg); }
+  strong { color: var(--fg); }
+  ul, ol { margin: 8px 0 14px 22px; color: var(--fg-soft); font-size: clamp(15px,2.1vw,17px); }
+  li { margin-bottom: 7px; }
+  code.inline { background: var(--accent-soft); color: var(--accent); padding:1px 6px; border-radius:6px;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size:.9em; word-break: break-word; }
+
+  .card { background: var(--bg-2); border:1px solid var(--border); border-radius:16px;
+    padding:20px 22px; box-shadow: var(--shadow); margin-bottom:14px; }
+  .grid { display:grid; gap:14px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 820px) { .grid-3, .grid-4 { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 620px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .pill { display:inline-block; padding:4px 12px; border-radius:999px; background: var(--accent-soft);
+    color: var(--accent); font-size:13px; font-weight:600; margin:0 6px 6px 0; }
+  .emoji { font-size:28px; display:block; margin-bottom:6px; }
+
+  .analogy { background: linear-gradient(135deg, var(--accent-soft), transparent);
+    border-left:4px solid var(--accent-2); border-radius:10px; padding:12px 16px; margin:12px 0;
+    font-style: italic; color: var(--fg); font-size: clamp(14.5px,2.1vw,17px); }
+  .warnbox { background: linear-gradient(135deg, rgba(224,138,12,.16), transparent);
+    border-left:4px solid var(--warn); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+  .okbox { background: linear-gradient(135deg, rgba(28,156,104,.14), transparent);
+    border-left:4px solid var(--ok); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+
+  /* Код */
+  pre { background: var(--code-bg); color:#e6e9f2; border-radius:14px; padding:16px 18px;
+    overflow-x:auto; -webkit-overflow-scrolling: touch;
+    font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-size: clamp(12.5px, 1.7vw, 14px); line-height:1.75; box-shadow: var(--shadow); margin-bottom:14px; }
+  pre code { font-family: inherit; }
+  .tok-kw   { color:#ff8bbd; font-weight:600; }
+  .tok-type { color:#7fd1ff; }
+  .tok-str  { color:#9ae88a; }
+  .tok-num  { color:#f5c451; }
+  .tok-com  { color:#6f7a99; font-style:italic; }
+  .tok-mth  { color:#c9a2ff; }
+
+  /* Кликабельный код */
+  .codeexp { background: var(--code-bg); border-radius:14px; padding:16px 18px; overflow-x:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14.5px);
+    line-height:2.1; box-shadow: var(--shadow); color:#e6e9f2; margin-bottom:12px; }
+  .cx { border-radius:6px; padding:2px 4px; cursor:pointer; transition: background .2s, outline .2s;
+    outline: 2px dashed transparent; outline-offset:2px; }
+  .cx:hover { background: rgba(255,255,255,.13); }
+  .cx.sel { background: rgba(255,255,255,.2); outline-color: var(--accent); }
+  .exp-panel { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--accent);
+    border-radius:12px; padding:14px 16px; min-height:96px; box-shadow: var(--shadow); }
+  .exp-panel .et { font-weight:700; margin-bottom:4px; font-family:"SF Mono",Menlo,Consolas,monospace;
+    color: var(--accent); font-size:15px; }
+  .exp-panel .ed { color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .tap-hint { font-size:13px; color:var(--fg-soft); margin-bottom:10px; }
+
+  /* Консоль */
+  .term { background:#0b0f1c; border-radius:14px; box-shadow: var(--shadow); overflow:hidden; margin-bottom:12px; }
+  .term-bar { background:#191f33; padding:8px 13px; display:flex; align-items:center; gap:7px; }
+  .term-bar i { width:11px; height:11px; border-radius:50%; display:block; }
+  .term-bar .r{background:#ff5f56;} .term-bar .y{background:#ffbd2e;} .term-bar .g{background:#27c93f;}
+  .term-bar .tt { color:#8893b3; font-size:12px; margin-left:6px;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .term-body { padding:14px 16px; min-height:110px; color:#d8deee;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14px); line-height:1.8;
+    white-space: pre-wrap; word-break: break-word; }
+  .term-body .out { color:#9ae88a; }
+  .term-body .errl { color:#ff7ea6; }
+  .term-body .dim { color:#6f7a99; }
+
+  /* Конвейер компиляции */
+  .pipe { display:flex; align-items:stretch; gap:8px; overflow-x:auto; padding:4px 2px 10px; }
+  .stage { flex:1 0 128px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    padding:12px 10px; text-align:center; transition: all .35s; position:relative; }
+  .stage.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); transform: translateY(-4px); }
+  .stage.fail { border-color: var(--err); box-shadow:0 0 0 4px rgba(220,63,107,.18); }
+  .stage .si { font-size:24px; display:block; margin-bottom:4px; }
+  .stage .sn { font-weight:700; font-size:14px; }
+  .stage .sd { font-size:12px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .pipe-arrow { align-self:center; color: var(--accent); font-weight:700; flex:0 0 auto; }
+  .ctrls { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+
+  /* Переменная-коробка */
+  .boxview { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .varbox { width:150px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    text-align:center; padding:12px; transition: all .3s; }
+  .varbox.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .varbox .vname { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--accent-2);
+    font-weight:700; }
+  .varbox .vtype { font-size:11.5px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .varbox .vval { font-size:30px; font-weight:800; margin-top:6px; min-height:42px;
+    display:flex; align-items:center; justify-content:center; }
+  .varbox .vval.empty { color: var(--fg-soft); font-size:15px; font-weight:500; font-style:italic; }
+  .stepline { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#9ae88a;
+    padding:10px 14px; border-radius:10px; font-size: clamp(13px,1.8vw,14.5px); flex:1 1 220px;
+    display:flex; align-items:center; min-height:44px; }
+  .stepnote { color: var(--fg-soft); font-size: clamp(14px,2vw,16px); margin-top:10px; min-height:48px; }
+
+  /* Переключатель типов */
+  .tabs { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab { background: var(--bg-2); border:1.5px solid var(--border); border-radius:10px; padding:8px 14px;
+    cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--fg);
+    transition: all .2s; font-weight:600; }
+  .tab:hover { border-color: var(--accent); }
+  .tab.on { background: var(--accent); color:#fff; border-color: var(--accent); }
+  .typegrid { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  @media (max-width: 620px) { .typegrid { grid-template-columns: 1fr; } }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:7px 0;
+    border-bottom:1px dashed var(--border); font-size: clamp(14px,2vw,15.5px); }
+  .kv:last-child { border-bottom:none; }
+  .kv .k { color: var(--fg-soft); }
+  .kv .v { font-family:"SF Mono",Menlo,Consolas,monospace; text-align:right; word-break:break-word; }
+
+  /* Демо-кнопки выражений */
+  .exprlist { display:grid; gap:9px; }
+  .expr { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; padding:11px 14px;
+    cursor:pointer; transition: all .2s; }
+  .expr:hover { border-color: var(--accent); }
+  .expr .code { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px);
+    flex:1 1 190px; color: var(--fg); }
+  .expr .res { font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:700; font-size:15px;
+    padding:3px 11px; border-radius:8px; background: var(--border); color: var(--fg-soft);
+    min-width:74px; text-align:center; transition: all .25s; }
+  .expr.shown .res { background: rgba(28,156,104,.16); color: var(--ok); }
+  .expr.shown.bad .res { background: rgba(220,63,107,.16); color: var(--err); }
+  .expr .why { flex-basis:100%; font-size:13.5px; color: var(--fg-soft); display:none; }
+  .expr.shown .why { display:block; }
+
+  /* Проверка имён */
+  .namelist { display:grid; gap:9px; }
+  .nm { display:flex; align-items:center; gap:11px; flex-wrap:wrap; background: var(--bg-2);
+    border:1.5px solid var(--border); border-radius:12px; padding:10px 14px; cursor:pointer; transition:all .2s; }
+  .nm:hover { border-color: var(--accent); }
+  .nm .n { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; flex:1 1 150px; }
+  .nm .verdict { font-size:20px; opacity:0; transition:opacity .25s; }
+  .nm.shown .verdict { opacity:1; }
+  .nm .rsn { flex-basis:100%; font-size:13.5px; color:var(--fg-soft); display:none; }
+  .nm.shown .rsn { display:block; }
+
+  /* Аккордеон */
+  .accordion { border:1px solid var(--border); border-radius:14px; overflow:hidden;
+    background: var(--bg-2); box-shadow: var(--shadow); }
+  .acc-item { border-bottom:1px solid var(--border); }
+  .acc-item:last-child { border-bottom:none; }
+  .acc-head { display:flex; align-items:center; gap:11px; padding:14px 16px; cursor:pointer;
+    font-weight:600; font-size: clamp(15px,2.1vw,17px); transition: background .2s; }
+  .acc-head:hover { background: var(--accent-soft); }
+  .acc-head .chev { margin-left:auto; transition: transform .3s; color: var(--accent); font-size:19px; }
+  .acc-item.open .chev { transform: rotate(90deg); }
+  .acc-body { max-height:0; overflow:hidden; transition: max-height .35s ease; }
+  .acc-body-inner { padding: 0 16px 16px; color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .acc-body-inner pre { margin-top:10px; }
+  .acc-icon { font-size:21px; }
+
+  /* Таблица */
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:14px;
+    box-shadow: var(--shadow); border:1px solid var(--border); margin-bottom:14px; }
+  table { border-collapse: collapse; width:100%; background: var(--bg-2);
+    font-size: clamp(13.5px,1.9vw,15px); min-width: 520px; }
+  th, td { padding:11px 13px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { background: var(--accent-soft); color: var(--fg); font-weight:700; }
+  td code, th code { font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  /* Квиз */
+  .quiz-opt { display:block; width:100%; text-align:left; padding:13px 16px; margin-bottom:9px;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; cursor:pointer;
+    font-size: clamp(14.5px,2vw,16px); color: var(--fg); transition: all .2s; font-family:inherit; }
+  .quiz-opt:hover { border-color: var(--accent); }
+  .quiz-opt.correct { border-color: var(--ok); background: rgba(28,156,104,.13); }
+  .quiz-opt.wrong { border-color: var(--err); background: rgba(220,63,107,.13); }
+  .quiz-fb { margin-top:6px; font-weight:600; min-height:24px; font-size:15px; }
+  .qcode { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#e6e9f2;
+    padding:12px 14px; border-radius:10px; margin-bottom:12px; overflow-x:auto;
+    font-size: clamp(13px,1.8vw,14.5px); }
+
+  /* SVG */
+  .svg-wrap { display:flex; justify-content:center; background: var(--bg-2); border:1px solid var(--border);
+    border-radius:16px; padding:14px; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:14px; }
+  svg { max-width:100%; height:auto; }
+
+  /* Навигация */
+  .nav-dots { position: fixed; right:14px; top:50%; transform: translateY(-50%); z-index:110;
+    display:flex; flex-direction:column; gap:9px; }
+  .dot { width:10px; height:10px; border-radius:50%; background: var(--border); cursor:pointer;
+    transition: all .2s; border:none; padding:0; }
+  .dot.active { background: var(--accent); transform: scale(1.45); }
+  @media (max-width: 1100px) { .nav-dots { display:none; } }
+
+  #bottomnav { position: fixed; bottom:0; left:0; right:0; z-index:115;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    padding:9px 12px; background: var(--bg-2);
+    background: color-mix(in srgb, var(--bg-2) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-top:1px solid var(--border); }
+  #bottomnav .btn { padding:9px 16px; font-size:15px; }
+  #slidecount { font-size:13px; color: var(--fg-soft); min-width:62px; text-align:center;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  .hint { font-size:13.5px; color: var(--fg-soft); text-align:center; margin-top:26px; }
+  .foot { text-align:center; color: var(--fg-soft); font-size:14px; padding:22px 10px 6px; }
+  .split { display:grid; grid-template-columns: 1fr 1fr; gap:14px; align-items:start; }
+  @media (max-width: 780px) { .split { grid-template-columns: 1fr; } }
+  .mini { font-size:13.5px; }
+  .center { text-align:center; }
+  @media (max-width: 620px) {
+    .slide { min-height: auto; padding: 66px 0 34px; }
+    .deck { padding-bottom: 110px; }
+  }
+
+  /* ===== Новое для урока 3 ===== */
+  .blocktag { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:8px;
+    margin-left:8px; vertical-align:middle; letter-spacing:.04em; }
+  .b0 { background: rgba(47,111,237,.14); color: var(--accent-2); }
+  .b1 { background: rgba(28,156,104,.15); color: var(--ok); }
+  .b2 { background: var(--accent-soft); color: var(--accent); }
+  .recall { background: var(--bg-2); border:1px dashed var(--accent-2); border-radius:14px; padding:14px 18px; margin-bottom:14px; }
+  .recall ol { margin-bottom:4px; }
+  .recall strong.t { color: var(--accent-2); display:block; margin-bottom:4px; }
+
+  /* Светофор */
+  .tl-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 0; border-bottom:1px dashed var(--border); }
+  .tl-row:last-child { border-bottom:none; }
+  .tl-row .tl-name { flex:1 1 200px; font-weight:600; }
+  .tl-btn { border:2px solid var(--border); background: var(--bg-2); border-radius:999px; padding:6px 12px;
+    cursor:pointer; font-size:14px; color: var(--fg); font-family:inherit; transition: all .2s; }
+  .tl-btn:hover { transform: translateY(-1px); }
+  .tl-btn.on[data-c="g"] { border-color: var(--ok); background: rgba(28,156,104,.15); }
+  .tl-btn.on[data-c="y"] { border-color: var(--warn); background: rgba(224,138,12,.17); }
+  .tl-btn.on[data-c="r"] { border-color: var(--err); background: rgba(220,63,107,.15); }
+  #tlSummary { min-height:26px; margin-top:10px; color: var(--fg); }
+
+  /* SVG-элементы */
+  .s-box { fill: var(--bg-2); stroke: var(--border); stroke-width:2; }
+  .s-box-a { fill: var(--accent-soft); stroke: var(--accent); stroke-width:2.5; }
+  .s-box-b { fill: var(--bg); stroke: var(--accent-2); stroke-width:2; stroke-dasharray:6 5; }
+  .s-t { fill: var(--fg); font: 700 17px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .s-s { fill: var(--fg-soft); font: 14px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .s-m { fill: var(--fg-soft); font: 13px "SF Mono", Menlo, Consolas, monospace; }
+  .s-line { stroke: var(--fg-soft); stroke-width:2; fill:none; }
+  .s-acc { stroke: var(--accent); stroke-width:3; fill:none; }
+  .s-acc2 { stroke: var(--accent-2); stroke-width:3; fill:none; }
+  .s-ok { stroke: var(--ok); stroke-width:3; fill:none; }
+  .s-dot-main { fill: var(--accent-2); }
+  .s-dot-br { fill: var(--accent); }
+  .s-fill-acc { fill: var(--accent); }
+  .s-fill-acc2 { fill: var(--accent-2); }
+  .s-fill-ok { fill: var(--ok); }
+  .sdlc-node { cursor:pointer; }
+  .sdlc-node circle { fill: var(--bg-2); stroke: var(--border); stroke-width:2.5; transition: all .25s; }
+  .sdlc-node:hover circle { stroke: var(--accent); }
+  .sdlc-node.on circle { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3.5; }
+  .sdlc-node text { pointer-events:none; }
+
+  /* Симулятор трёх зон */
+  .zones { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:12px; }
+  @media (max-width: 760px) { .zones { grid-template-columns: repeat(2, 1fr); } }
+  .zone { background: var(--bg-2); border:2px solid var(--border); border-radius:14px; padding:10px; min-height:150px;
+    transition: border-color .3s, box-shadow .3s; }
+  .zone.flash { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .zone h4 { font-size:13.5px; margin-bottom:2px; }
+  .zone .zsub { font-size:11.5px; color: var(--fg-soft); margin-bottom:8px; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .chip { display:block; padding:6px 9px; border-radius:9px; margin-bottom:6px; font-size:13px;
+    font-family:"SF Mono",Menlo,Consolas,monospace; animation: pop .35s ease; word-break: break-word; }
+  .chip.file { background: rgba(224,138,12,.18); color: var(--fg); border:1px solid var(--warn); }
+  .chip.staged { background: rgba(47,111,237,.14); color: var(--fg); border:1px solid var(--accent-2); }
+  .chip.commit { background: rgba(28,156,104,.15); color: var(--fg); border:1px solid var(--ok); }
+  @keyframes pop { from { transform: scale(.7); opacity:0; } to { transform: scale(1); opacity:1; } }
+
+  /* Пазл из команд */
+  .pz-pool, .pz-answer { display:flex; flex-wrap:wrap; gap:8px; min-height:52px; padding:10px; border-radius:14px; }
+  .pz-pool { background: var(--bg-2); border:1.5px dashed var(--border); margin-bottom:10px; }
+  .pz-answer { background: var(--bg-2); border:1.5px solid var(--border); flex-direction:column; }
+  .pz-item { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13.5px; padding:8px 12px; border-radius:10px;
+    border:1.5px solid var(--border); background: var(--bg); color: var(--fg); cursor:pointer; transition: all .2s; }
+  .pz-item:hover { border-color: var(--accent); }
+  .pz-item.shake { animation: shake .4s; border-color: var(--err); }
+  .pz-done { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13.5px; padding:7px 12px; border-radius:10px;
+    background: rgba(28,156,104,.13); border:1px solid var(--ok); color: var(--fg); animation: pop .3s ease; }
+  .pz-done b { color: var(--ok); margin-right:6px; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  #pzMsg { min-height:48px; margin-top:10px; }
+
+  /* Охота на ошибки */
+  .hunt { background: var(--code-bg); border-radius:14px; padding:12px 0; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:12px; }
+  .hl { display:flex; gap:12px; padding:2px 16px; cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace;
+    font-size: clamp(12.5px,1.7vw,14px); line-height:1.9; color:#e6e9f2; white-space:pre; transition: background .2s; }
+  .hl:hover { background: rgba(255,255,255,.07); }
+  .hl .ln { color:#5d6886; min-width:22px; text-align:right; user-select:none; }
+  .hl.found { background: rgba(220,63,107,.38); box-shadow: inset 4px 0 0 #ff6b93; }
+  .hl.okline { background: rgba(28,156,104,.18); }
+  #huntList { list-style:none; margin:0 0 14px 0; padding:0; }
+  #huntList li { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--err);
+    border-radius:10px; padding:9px 13px; margin-bottom:8px; font-size: clamp(14px,2vw,15.5px); animation: pop .3s ease; }
+  .counter-big { font-size:22px; font-weight:800; color: var(--accent); }
+
+  /* Таймлайн дня */
+  .tsteps { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .tstep { background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; padding:8px 12px;
+    cursor:pointer; font-size:14px; color: var(--fg); font-family:inherit; transition: all .2s; }
+  .tstep:hover { border-color: var(--accent); }
+  .tstep.on { background: var(--accent); border-color: var(--accent); color:#fff; font-weight:600; }
+  .tstep.seen:not(.on) { border-color: var(--ok); }
+  #dayPanel h3 { margin-top:0; }
+  #dayPanel pre { margin-top:8px; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="topbar">
+  <button class="btn" id="themeBtn" title="Светлая / тёмная тема">🌙 Тема</button>
+</div>
+<div class="nav-dots" id="navDots"></div>
+
+<div class="deck">
+
+  <!-- 1 · Титул -->
+  <section class="slide">
+    <span class="kicker">Урок 3 · Повторение</span>
+    <h1>Всё, что мы прошли: уроки 0–2</h1>
+    <p class="lead">Был большой перерыв, и это нормально. Сегодня достаём знания с дальней полки, сдуваем пыль и раскладываем по местам. Нового почти нет — зато мы увидим, как <strong>мир IT, git и Java</strong> складываются в один рабочий процесс.</p>
+    <div>
+      <span class="pill">Мир IT</span>
+      <span class="pill">git и GitHub</span>
+      <span class="pill">Ветки и pull request</span>
+      <span class="pill">javac и JVM</span>
+      <span class="pill">Переменные и типы</span>
+      <span class="pill">7 / 2 = 3 ⚠️</span>
+      <span class="pill">Охота на ошибки</span>
+    </div>
+    <p class="hint">↓ Листай вниз, жми стрелки ← → или кнопки внизу экрана. Всё, что подсвечено, — можно нажимать.</p>
+  </section>
+
+  <!-- 2 · Как работать -->
+  <section class="slide">
+    <span class="kicker">Перед стартом</span>
+    <h2>Главная опасность — иллюзия знания</h2>
+    <p class="lead">Перечитываешь — всё знакомо: «да-да, помню». Садишься писать код — и пальцы не знают, с чего начать.</p>
+    <div class="analogy">Узнать песню по первым нотам и спеть её самому — разные навыки. Перечитывание тренирует первое, а работа требует второго.</div>
+    <div class="okbox"><strong>Правило урока:</strong> сначала попробуй вспомнить сам — потом смотри ответ. В начале каждого блока есть вопросы «🧠 вспомни сам». Отвечай вслух, до того как листать дальше.</div>
+    <div class="card">
+      <h3>🚦 Оцени себя честно — прямо сейчас</h3>
+      <p class="mini">Нажми цвет для каждого блока. В конце урока вернись и посмотри, изменилось ли что-то.</p>
+      <div class="tl-row" data-block="Мир IT (урок 0)"><span class="tl-name">🌍 Мир IT (урок 0)</span>
+        <button class="tl-btn" data-c="g">🟢 помню</button><button class="tl-btn" data-c="y">🟡 смутно</button><button class="tl-btn" data-c="r">🔴 забыл</button></div>
+      <div class="tl-row" data-block="git и GitHub (урок 1)"><span class="tl-name">🌿 git и GitHub (урок 1)</span>
+        <button class="tl-btn" data-c="g">🟢 помню</button><button class="tl-btn" data-c="y">🟡 смутно</button><button class="tl-btn" data-c="r">🔴 забыл</button></div>
+      <div class="tl-row" data-block="Java (урок 2)"><span class="tl-name">☕ Java (урок 2)</span>
+        <button class="tl-btn" data-c="g">🟢 помню</button><button class="tl-btn" data-c="y">🟡 смутно</button><button class="tl-btn" data-c="r">🔴 забыл</button></div>
+      <div id="tlSummary" class="mini"></div>
+    </div>
+  </section>
+
+  <!-- 3 · Карта -->
+  <section class="slide">
+    <span class="kicker">Карта пройденного</span>
+    <h2>Три урока — три вопроса</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 900 360" width="900" role="img" aria-label="Карта уроков">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" class="s-fill-acc"/>
+          </marker>
+        </defs>
+        <rect x="20" y="20" width="250" height="150" rx="16" class="s-box"/>
+        <text x="40" y="52" class="s-t">Урок 0 · Мир IT</text>
+        <text x="40" y="80" class="s-s">• профессии и языки</text>
+        <text x="40" y="104" class="s-s">• SDLC и Scrum</text>
+        <text x="40" y="128" class="s-s">• ИИ в работе</text>
+        <text x="40" y="156" class="s-m" style="fill:var(--accent-2)">«где мы и зачем»</text>
+
+        <rect x="325" y="20" width="250" height="150" rx="16" class="s-box"/>
+        <text x="345" y="52" class="s-t">Урок 1 · git</text>
+        <text x="345" y="80" class="s-s">• три зоны и коммит</text>
+        <text x="345" y="104" class="s-s">• ветки, push / pull</text>
+        <text x="345" y="128" class="s-s">• pull request</text>
+        <text x="345" y="156" class="s-m" style="fill:var(--ok)">«как хранить код»</text>
+
+        <rect x="630" y="20" width="250" height="150" rx="16" class="s-box"/>
+        <text x="650" y="52" class="s-t">Урок 2 · Java</text>
+        <text x="650" y="80" class="s-s">• javac и JVM</text>
+        <text x="650" y="104" class="s-s">• переменные и типы</text>
+        <text x="650" y="128" class="s-s">• арифметика, склейка</text>
+        <text x="650" y="156" class="s-m" style="fill:var(--accent)">«как писать код»</text>
+
+        <path d="M272 95 L320 95" class="s-acc" marker-end="url(#arr)"/>
+        <path d="M577 95 L625 95" class="s-acc" marker-end="url(#arr)"/>
+
+        <path d="M145 172 C145 215, 330 215, 410 236" class="s-line" stroke-dasharray="5 5"/>
+        <path d="M450 172 L450 232" class="s-line" stroke-dasharray="5 5"/>
+        <path d="M755 172 C755 215, 570 215, 490 236" class="s-line" stroke-dasharray="5 5"/>
+
+        <rect x="300" y="238" width="300" height="56" rx="14" class="s-box-a"/>
+        <text x="450" y="272" text-anchor="middle" class="s-t">Урок 3 · сводим всё вместе</text>
+        <path d="M450 296 L450 318" class="s-acc" marker-end="url(#arr)"/>
+        <text x="450" y="344" text-anchor="middle" class="s-s">Дальше: ввод данных → условия → циклы</text>
+      </svg>
+    </div>
+    <p>Каждый урок отвечал на свой вопрос, и в работе нужны все три <strong>одновременно</strong>. Кто пишет код, но не знает git, — не сможет работать в команде. Кто знает git, но не понимает, зачем code review, — будет удивляться каждому замечанию. А без кода нечего ни хранить, ни ревьюить.</p>
+  </section>
+
+  <!-- 4 · Блок 1: роли -->
+  <section class="slide">
+    <span class="kicker">Блок 1 · урок 0 <span class="blocktag b0">МИР IT</span></span>
+    <h2>Программу делает команда</h2>
+    <div class="recall"><strong class="t">🧠 Вспомни сам:</strong>
+      <ol class="mini"><li>Чем backend отличается от frontend?</li><li>Почему языков так много? Где используют Java?</li></ol></div>
+    <p class="tap-hint">👆 Нажимай на роли — помнишь аналогию с рестораном?</p>
+    <div class="tabset">
+      <div class="tabs">
+        <button class="tab on" data-k="be">Backend</button>
+        <button class="tab" data-k="fe">Frontend</button>
+        <button class="tab" data-k="qa">QA</button>
+        <button class="tab" data-k="do">DevOps</button>
+        <button class="tab" data-k="pm">PM</button>
+      </div>
+      <div class="card tpanel" data-k="be"><span class="emoji">🍳</span><strong>Кухня и склад.</strong><p class="mini">Логика на сервере, базы данных, интеграции. Пользователь этого не видит, но без кухни ресторан не работает. <strong>Java — один из главных языков backend</strong>: всё, что мы пишем сейчас в консоли, — первые шаги именно сюда.</p></div>
+      <div class="card tpanel" data-k="fe" hidden><span class="emoji">🍽️</span><strong>Зал ресторана.</strong><p class="mini">Всё, что видит пользователь: страницы, кнопки, формы. Языки — JavaScript и TypeScript.</p></div>
+      <div class="card tpanel" data-k="qa" hidden><span class="emoji">🔎</span><strong>Служба контроля качества.</strong><p class="mini">Ищет ошибки до того, как их найдёт пользователь. Проверяет граничные случаи: ноль, одна штука, максимум. В ДЗ ты тоже немного побудешь QA.</p></div>
+      <div class="card tpanel" data-k="do" hidden><span class="emoji">🏗️</span><strong>Инженер здания.</strong><p class="mini">Серверы, автоматическая сборка и доставка кода. Делает так, чтобы влитый в <code class="inline">main</code> код сам доехал до пользователей.</p></div>
+      <div class="card tpanel" data-k="pm" hidden><span class="emoji">📋</span><strong>Менеджер смены и шеф.</strong><p class="mini">Решает, что делаем, в каком порядке и зачем. В Scrum эту роль часто играет Product Owner.</p></div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Язык</th><th>Для чего чаще всего</th></tr>
+      <tr><td>Python</td><td>ИИ, анализ данных, скрипты</td></tr>
+      <tr><td>JavaScript / TypeScript</td><td>веб, всё в браузере</td></tr>
+      <tr><td><strong>Java</strong> / C#</td><td>большие бизнес-системы, банки, Android, серверы</td></tr>
+      <tr><td>C / C++</td><td>скорость и «железо»: игры, драйверы</td></tr>
+      <tr><td>Go / Rust</td><td>нагруженные и безопасные сервисы</td></tr>
+    </table></div>
+  </section>
+
+  <!-- 5 · SDLC -->
+  <section class="slide">
+    <span class="kicker">Блок 1 · урок 0 <span class="blocktag b0">МИР IT</span></span>
+    <h2>SDLC: путь любой программы</h2>
+    <p><strong>SDLC</strong> (жизненный цикл разработки ПО) — шесть этапов, через которые проходит любой продукт. Цикл замкнут: после выпуска приходят отзывы, и всё начинается снова.</p>
+    <p class="tap-hint">👆 Нажимай на этапы.</p>
+    <div class="split">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 400 400" width="400" id="sdlcSvg" role="img" aria-label="Цикл SDLC">
+          <circle cx="200" cy="200" r="135" class="s-line" stroke-dasharray="4 7"/>
+          <g class="sdlc-node" data-i="0"><circle cx="200" cy="65" r="44"/><text x="200" y="62" text-anchor="middle" class="s-s" style="font-weight:700">1</text><text x="200" y="80" text-anchor="middle" class="s-s">Требования</text></g>
+          <g class="sdlc-node" data-i="1"><circle cx="317" cy="132" r="44"/><text x="317" y="129" text-anchor="middle" class="s-s" style="font-weight:700">2</text><text x="317" y="147" text-anchor="middle" class="s-s">Дизайн</text></g>
+          <g class="sdlc-node" data-i="2"><circle cx="317" cy="268" r="44"/><text x="317" y="265" text-anchor="middle" class="s-s" style="font-weight:700">3</text><text x="317" y="283" text-anchor="middle" class="s-s">Код</text></g>
+          <g class="sdlc-node" data-i="3"><circle cx="200" cy="335" r="44"/><text x="200" y="332" text-anchor="middle" class="s-s" style="font-weight:700">4</text><text x="200" y="350" text-anchor="middle" class="s-s">Тесты</text></g>
+          <g class="sdlc-node" data-i="4"><circle cx="83" cy="268" r="44"/><text x="83" y="265" text-anchor="middle" class="s-s" style="font-weight:700">5</text><text x="83" y="283" text-anchor="middle" class="s-s">Деплой</text></g>
+          <g class="sdlc-node" data-i="5"><circle cx="83" cy="132" r="44"/><text x="83" y="129" text-anchor="middle" class="s-s" style="font-weight:700">6</text><text x="83" y="147" text-anchor="middle" class="s-s">Поддержка</text></g>
+          <text x="200" y="196" text-anchor="middle" class="s-t">SDLC</text>
+          <text x="200" y="218" text-anchor="middle" class="s-m">по кругу ↻</text>
+        </svg>
+      </div>
+      <div class="exp-panel" id="sdlcPanel">
+        <div class="et">Нажми на этап</div>
+        <div class="ed">Подсказка: мы с тобой сейчас учимся этапу №3. Но уже на уроке 1 зацепили и соседний.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · Scrum и ИИ -->
+  <section class="slide">
+    <span class="kicker">Блок 1 · урок 0 <span class="blocktag b0">МИР IT</span></span>
+    <h2>Scrum и ИИ — коротко</h2>
+    <div class="accordion">
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🏃</span>Спринт и роли Scrum<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <p>Вместо года работы «в стол» — <strong>спринты</strong> по 1–4 недели. В конце каждого — что-то работающее, что можно показать.</p>
+          <ul><li><strong>Product Owner</strong> — решает, <em>что</em> делать и в каком порядке;</li>
+          <li><strong>Scrum Master</strong> — следит за процессом и убирает помехи;</li>
+          <li><strong>Команда разработки</strong> — делает.</li></ul>
+        </div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">📅</span>Четыре церемонии<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <ul><li><strong>Планирование</strong> — что берём в спринт;</li>
+          <li><strong>Стендап</strong> — каждый день 15 минут: что сделал, что буду делать, что мешает;</li>
+          <li><strong>Обзор (демо)</strong> — показываем результат;</li>
+          <li><strong>Ретроспектива</strong> — что улучшить в самой работе.</li></ul>
+          <p>Наши уроки устроены похоже: урок — короткий спринт, ДЗ — его результат, разбор ДЗ — обзор.</p>
+        </div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🤖</span>Три ступени ИИ<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <ol><li><strong>Чат</strong> — вопрос → ответ;</li>
+          <li><strong>Автодополнение</strong> (Copilot, Cursor) — подсказывает следующую строку кода;</li>
+          <li><strong>Агенты</strong> (Claude Code и подобные) — сами читают проект, запускают команды, выполняют задачу. <strong>MCP</strong> — «универсальная розетка» для подключения инструментов к ИИ.</li></ol>
+        </div></div></div>
+    </div>
+    <div class="warnbox" style="margin-top:14px"><strong>ИИ и учёба.</strong> Попросишь ИИ решить ДЗ — получишь работающий код и ноль навыков. Правильно на старте: «объясни, что значит эта ошибка», «почему <code class="inline">7 / 2</code> — это 3?». А код — пишешь сам. Чтобы проверять работу ИИ, нужно понимать код лучше него.</div>
+  </section>
+
+  <!-- 7 · Квиз блока 1 -->
+  <section class="slide">
+    <span class="kicker">Проверка · блок 1</span>
+    <h2>Мини-квиз: мир IT</h2>
+    <div class="card">
+      <p><strong>1.</strong> Коллега проверяет твой код в pull request и оставляет замечания. К какому этапу SDLC это ближе всего?</p>
+      <button class="quiz-opt">Требования</button>
+      <button class="quiz-opt">Деплой</button>
+      <button class="quiz-opt" data-correct="true">Тестирование — это проверка качества, которую делают люди</button>
+      <button class="quiz-opt">Поддержка</button>
+      <div class="quiz-fb"></div>
+    </div>
+    <div class="card">
+      <p><strong>2.</strong> Кто в Scrum решает, какие задачи делать в первую очередь?</p>
+      <button class="quiz-opt">Scrum Master</button>
+      <button class="quiz-opt" data-correct="true">Product Owner</button>
+      <button class="quiz-opt">Самый опытный разработчик</button>
+      <button class="quiz-opt">DevOps-инженер</button>
+      <div class="quiz-fb"></div>
+    </div>
+  </section>
+
+  <!-- 8 · Блок 2: git vs GitHub -->
+  <section class="slide">
+    <span class="kicker">Блок 2 · урок 1 <span class="blocktag b1">GIT</span></span>
+    <h2>Контроль версий: git ≠ GitHub</h2>
+    <div class="recall"><strong class="t">🧠 Вспомни сам:</strong>
+      <ol class="mini"><li>Чем git отличается от GitHub?</li><li>Назови три зоны git и команды между ними.</li><li>Что делают <code class="inline">clone</code>, <code class="inline">push</code>, <code class="inline">pull</code>?</li></ol></div>
+    <p><strong>Контроль версий</strong> — история изменений проекта: можно откатиться, увидеть кто, когда и зачем поменял строку, работать вдесятером и не затирать чужое. Без него — папки <code class="inline">проект_финал_точно_2</code>.</p>
+    <div class="table-wrap"><table>
+      <tr><th></th><th>git</th><th>GitHub</th></tr>
+      <tr><td>Что это</td><td>программа</td><td>сайт</td></tr>
+      <tr><td>Где живёт</td><td>на твоём компьютере</td><td>в интернете</td></tr>
+      <tr><td>Без интернета</td><td>✅ работает</td><td>❌ нет</td></tr>
+      <tr><td>Главное</td><td>хранить историю изменений</td><td>облако + командная работа</td></tr>
+      <tr><td>Pull request</td><td>❌ такого нет</td><td>✅ это функция GitHub</td></tr>
+    </table></div>
+    <div class="analogy">git — фотоаппарат, который делает снимки проекта. GitHub — облачный фотоальбом, куда снимки выкладывают, чтобы вся команда видела и комментировала.</div>
+  </section>
+
+  <!-- 9 · Симулятор зон -->
+  <section class="slide">
+    <span class="kicker">Блок 2 · урок 1 <span class="blocktag b1">GIT</span></span>
+    <h2>Симулятор: путь изменения до GitHub</h2>
+    <p>Нажимай команды и смотри, куда «переезжает» изменение. Попробуй и неправильный порядок — например, <code class="inline">commit</code> без <code class="inline">add</code> — и посмотри, что ответит git.</p>
+    <div class="zones">
+      <div class="zone" id="zWd"><h4>📁 Рабочая папка</h4><div class="zsub">ты правишь файлы</div><div class="zc"></div></div>
+      <div class="zone" id="zSt"><h4>📝 Staging</h4><div class="zsub">черновик коммита</div><div class="zc"></div></div>
+      <div class="zone" id="zRepo"><h4>💾 Локальный репо</h4><div class="zsub">история коммитов</div><div class="zc"></div></div>
+      <div class="zone" id="zGh"><h4>☁️ GitHub</h4><div class="zsub">origin</div><div class="zc"></div></div>
+    </div>
+    <div class="ctrls">
+      <button class="btn" id="gEdit">✏️ Изменить Task1.java</button>
+      <button class="btn primary" id="gAdd">git add</button>
+      <button class="btn primary" id="gCommit">git commit</button>
+      <button class="btn primary" id="gPush">git push</button>
+      <button class="btn ghost" id="gReset">Сбросить</button>
+    </div>
+    <div class="term">
+      <div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Терминал</span></div>
+      <div class="term-body" id="gTerm"><span class="dim">Начни с «✏️ Изменить Task1.java»</span></div>
+    </div>
+    <p class="mini">💡 <strong>Зачем staging?</strong> Поменял пять файлов: три — по одной задаче, два — по другой. Staging позволяет собрать из них два аккуратных коммита, а не один перемешанный.</p>
+  </section>
+
+  <!-- 10 · Ветки -->
+  <section class="slide">
+    <span class="kicker">Блок 2 · урок 1 <span class="blocktag b1">GIT</span></span>
+    <h2>Ветки: работаем, не ломая main</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 820 220" width="820" role="img" aria-label="Схема веток">
+        <path d="M40 70 L780 70" class="s-acc2"/>
+        <path d="M200 70 C240 70, 250 160, 300 160 L560 160 C610 160, 620 70, 660 70" class="s-acc"/>
+        <circle cx="90" cy="70" r="11" class="s-dot-main"/>
+        <circle cx="200" cy="70" r="11" class="s-dot-main"/>
+        <circle cx="660" cy="70" r="13" class="s-dot-main"/>
+        <circle cx="340" cy="160" r="11" class="s-dot-br"/>
+        <circle cx="430" cy="160" r="11" class="s-dot-br"/>
+        <circle cx="520" cy="160" r="11" class="s-dot-br"/>
+        <text x="40" y="40" class="s-t" style="fill:var(--accent-2)">main</text>
+        <text x="40" y="58" class="s-s" style="font-size:12px">стабильная версия</text>
+        <text x="300" y="200" class="s-t" style="fill:var(--accent)">homework-3-ivan</text>
+        <text x="320" y="140" class="s-m">коммит</text><text x="410" y="140" class="s-m">коммит</text><text x="500" y="140" class="s-m">коммит</text>
+        <text x="160" y="105" class="s-m">checkout -b</text>
+        <text x="630" y="105" class="s-m">merge (через PR)</text>
+      </svg>
+    </div>
+    <div class="split">
+      <div class="card">
+        <h3>Зачем</h3>
+        <p class="mini">Пока ты работаешь в своей ветке, <code class="inline">main</code> остаётся рабочей. Эксперимент не удался — ветку выбрасываешь, никому не навредив. Получилось — вливаешь через pull request.</p>
+      </div>
+      <div class="card">
+        <h3>Команды</h3>
+        <pre><code>git branch                      # список, текущая со *
+git checkout main               # перейти на main
+git checkout -b homework-3-ivan # создать и перейти</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 · Remote -->
+  <section class="slide">
+    <span class="kicker">Блок 2 · урок 1 <span class="blocktag b1">GIT</span></span>
+    <h2>clone, push, pull</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 820 230" width="820" role="img" aria-label="Связь с GitHub">
+        <defs>
+          <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="s-fill-acc2"/></marker>
+          <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="s-fill-acc"/></marker>
+          <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="s-fill-ok"/></marker>
+        </defs>
+        <rect x="20" y="40" width="250" height="110" rx="16" class="s-box"/>
+        <text x="145" y="85" text-anchor="middle" class="s-t">💻 Твой компьютер</text>
+        <text x="145" y="112" text-anchor="middle" class="s-s">локальный репозиторий</text>
+        <rect x="550" y="40" width="250" height="110" rx="16" class="s-box"/>
+        <text x="675" y="85" text-anchor="middle" class="s-t">☁️ GitHub</text>
+        <text x="675" y="112" text-anchor="middle" class="s-s">удалённый · origin</text>
+        <path d="M275 70 L545 70" class="s-acc" marker-end="url(#arrO)"/>
+        <text x="410" y="60" text-anchor="middle" class="s-m" style="fill:var(--accent)">git push — отправить свои коммиты</text>
+        <path d="M545 120 L275 120" class="s-acc2" marker-end="url(#arrB)"/>
+        <text x="410" y="143" text-anchor="middle" class="s-m" style="fill:var(--accent-2)">git pull — забрать чужие</text>
+        <path d="M675 155 C675 215, 145 215, 145 158" class="s-ok" stroke-dasharray="6 5" marker-end="url(#arrG)"/>
+        <text x="410" y="222" text-anchor="middle" class="s-m" style="fill:var(--ok)">git clone — скачать всё (один раз)</text>
+      </svg>
+    </div>
+    <div class="warnbox"><strong>Ошибка №1 после перерыва:</strong> сразу начать работу, не сделав <code class="inline">git pull</code>. Пока тебя не было, в <code class="inline">main</code> на GitHub появились новые уроки, а у тебя — старая версия. Перед каждой задачей: <code class="inline">git checkout main</code> → <code class="inline">git pull</code>.</div>
+    <p class="mini"><code class="inline">origin</code> — стандартное имя удалённого репозитория. <code class="inline">git push -u origin homework-3-ivan</code> = «отправь эту ветку туда, откуда я клонировал». Флаг <code class="inline">-u</code> нужен только в первый раз.</p>
+  </section>
+
+  <!-- 12 · Пазл -->
+  <section class="slide">
+    <span class="kicker">Блок 2 · практика <span class="blocktag b1">GIT</span></span>
+    <h2>Собери полный цикл сдачи ДЗ</h2>
+    <p>Шаги перемешаны. Нажимай на них <strong>в правильном порядке</strong> — от «вернулся после перерыва» до «отправил на проверку».</p>
+    <div class="pz-pool" id="pzPool"></div>
+    <div class="pz-answer" id="pzAnswer"><span class="mini" id="pzEmpty" style="color:var(--fg-soft)">Здесь будет собираться цикл…</span></div>
+    <div id="pzMsg" class="mini"></div>
+    <div class="ctrls"><button class="btn ghost" id="pzReset">Перемешать заново</button></div>
+  </section>
+
+  <!-- 13 · PR и ошибки git -->
+  <section class="slide">
+    <span class="kicker">Блок 2 · урок 1 <span class="blocktag b1">GIT</span></span>
+    <h2>Pull request и типичные ошибки</h2>
+    <div class="card">
+      <h3>Жизненный цикл pull request</h3>
+      <p class="mini"><strong>PR</strong> — предложение на GitHub: «проверьте мою ветку и влейте в main». Внутри — <strong>diff</strong> (зелёное добавлено, красное удалено) и комментарии к строкам: это и есть <strong>code review</strong>.</p>
+      <div class="pipe" style="margin-top:8px">
+        <div class="stage"><span class="si">📤</span><span class="sn">Открыл PR</span></div><span class="pipe-arrow">→</span>
+        <div class="stage"><span class="si">👀</span><span class="sn">Ревью</span></div><span class="pipe-arrow">→</span>
+        <div class="stage"><span class="si">🔧</span><span class="sn">Исправил</span><span class="sd">commit + push</span></div><span class="pipe-arrow">→</span>
+        <div class="stage"><span class="si">✅</span><span class="sn">Одобрено</span></div><span class="pipe-arrow">→</span>
+        <div class="stage"><span class="si">🔀</span><span class="sn">Merge</span></div>
+      </div>
+      <p class="mini">⚠️ Исправления <strong>не требуют нового PR</strong>: новый коммит в ту же ветку + <code class="inline">git push</code> — PR обновится сам.</p>
+    </div>
+    <p class="tap-hint">👆 Разверни ситуацию — вспомни, что делать.</p>
+    <div class="accordion">
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">😵</span><code class="inline">nothing added to commit</code><span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">Забыл <code class="inline">git add</code> — staging пустой, коммитить нечего. Сначала <code class="inline">add</code>, потом <code class="inline">commit</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🚫</span><code class="inline">git push</code> → rejected<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">На GitHub в этой ветке есть коммиты, которых нет у тебя. Сделай <code class="inline">git pull</code>, затем снова <code class="inline">git push</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🤦</span>Закоммитил прямо в main<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">Работа не в отдельной ветке — PR сделать не из чего. Правило: перед началом любой задачи — <code class="inline">git checkout -b имя-ветки</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">📂</span><code class="inline">fatal: not a git repository</code><span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">Команда запущена не в папке проекта. Перейди: <code class="inline">cd ~/Documents/vicror_pasko</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🧭</span>Не помню, где я и что делал<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner"><code class="inline">git status</code> — покажет ветку и все изменения. Ничего не ломает, запускай сколько угодно. Историю покажет <code class="inline">git log --oneline</code>.</div></div></div>
+    </div>
+  </section>
+
+  <!-- 14 · Квиз git -->
+  <section class="slide">
+    <span class="kicker">Проверка · блок 2</span>
+    <h2>Мини-квиз: git</h2>
+    <div class="card">
+      <p><strong>1.</strong> Ты изменил <code class="inline">Task1.java</code> и сразу набрал <code class="inline">git commit -m "задача 1"</code>. Что произойдёт?</p>
+      <button class="quiz-opt">Файл попадёт в коммит и на GitHub</button>
+      <button class="quiz-opt" data-correct="true">Коммит не создастся: изменение не добавлено в staging</button>
+      <button class="quiz-opt">git сам выполнит add, а потом commit</button>
+      <button class="quiz-opt">Изменения в файле удалятся</button>
+      <div class="quiz-fb"></div>
+    </div>
+    <div class="card">
+      <p><strong>2.</strong> Что из этого — функция GitHub, а не git?</p>
+      <button class="quiz-opt">Коммит</button>
+      <button class="quiz-opt">Ветка</button>
+      <button class="quiz-opt" data-correct="true">Pull request</button>
+      <button class="quiz-opt">Staging</button>
+      <div class="quiz-fb"></div>
+    </div>
+  </section>
+
+  <!-- 15 · Блок 3: скелет -->
+  <section class="slide">
+    <span class="kicker">Блок 3 · урок 2 <span class="blocktag b2">JAVA</span></span>
+    <h2>Скелет программы</h2>
+    <div class="recall"><strong class="t">🧠 Вспомни сам — до того как смотреть ниже:</strong>
+      <ol class="mini"><li>Напиши по памяти программу «Привет, мир!» на бумаге.</li><li>Что делает <code class="inline">javac</code>, а что <code class="inline">java</code>?</li><li>Чему равно <code class="inline">7 / 2</code> и <code class="inline">"5" + 5</code>?</li></ol></div>
+    <p class="tap-hint">👆 Написал? Теперь сверься — и нажимай на части кода.</p>
+    <div class="codeexp">
+<span class="cx" data-t="public class Main" data-d="Класс — контейнер для кода. В Java любой код живёт внутри класса. Имя public-класса обязано совпадать с именем файла: Main → Main.java. Иначе: class Main is public, should be declared in a file named Main.java.">public class Main</span> <span class="cx" data-t="{ }" data-d="Фигурные скобки — границы блока. Каждая открытая { обязана быть закрыта }. Забыл — reached end of file while parsing.">{</span>
+    <span class="cx" data-t="public static void main(String[] args)" data-d="Точка входа: нажав ▶, Java ищет метод main и выполняет его инструкции строго сверху вниз. Нет main — программа не запустится. Пока запоминаем строку целиком: public, static, void и String[] args разберём в темах методов и ООП.">public static void main(String[] args)</span> <span class="cx" data-t="{ }" data-d="Границы метода main — всё внутри и есть то, что программа делает.">{</span>
+        <span class="cx" data-t="// комментарий" data-d="Комментарий — текст для людей, Java его игнорирует. Бывают // до конца строки и /* ... */ на несколько строк.">// выводим приветствие</span>
+        <span class="cx" data-t="System.out.println" data-d="«Выведи на экран и перейди на новую строку». Регистр важен: Println или system — ошибка. print (без ln) — без перехода на новую строку.">System.out.println</span>(<span class="cx" data-t="&quot;Привет, мир!&quot;" data-d="Строковый литерал — в двойных кавычках. Кавычки — граница между текстом и вычислением: println(&quot;2 + 2&quot;) печатает 2 + 2, а println(2 + 2) печатает 4.">"Привет, мир!"</span>)<span class="cx" data-t=";" data-d="Конец инструкции. Забыл — ';' expected. Ошибка №1 у всех новичков без исключения.">;</span>
+    }
+}
+    </div>
+    <div class="exp-panel" id="cxPanel">
+      <div class="et">Нажми на код выше</div>
+      <div class="ed">Начни с самого важного — со строки с <strong>main</strong>.</div>
+    </div>
+  </section>
+
+  <!-- 16 · Конвейер -->
+  <section class="slide">
+    <span class="kicker">Блок 3 · урок 2 <span class="blocktag b2">JAVA</span></span>
+    <h2>Что происходит, когда жмёшь ▶</h2>
+    <p>Зелёная кнопка в IDEA не делает ничего волшебного: вызывает <code class="inline">javac Main.java</code>, потом <code class="inline">java Main</code>. Запусти обе версии и сравни, где останавливается программа с ошибкой.</p>
+    <div class="pipe" id="pipe">
+      <div class="stage" data-s="0"><span class="si">📄</span><span class="sn">Исходный код</span><span class="sd">Main.java</span></div><span class="pipe-arrow">→</span>
+      <div class="stage" data-s="1"><span class="si">⚙️</span><span class="sn">Компилятор</span><span class="sd">javac</span></div><span class="pipe-arrow">→</span>
+      <div class="stage" data-s="2"><span class="si">📦</span><span class="sn">Байт-код</span><span class="sd">Main.class</span></div><span class="pipe-arrow">→</span>
+      <div class="stage" data-s="3"><span class="si">🖥️</span><span class="sn">Виртуальная машина</span><span class="sd">JVM</span></div><span class="pipe-arrow">→</span>
+      <div class="stage" data-s="4"><span class="si">✨</span><span class="sn">Результат</span><span class="sd">вывод</span></div>
+    </div>
+    <div class="ctrls">
+      <button class="btn primary" id="pipeOk">▶ Запустить правильный код</button>
+      <button class="btn" id="pipeBad">▶ Запустить код без «;»</button>
+      <button class="btn ghost" id="pipeReset">Сбросить</button>
+    </div>
+    <div class="term">
+      <div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Терминал</span></div>
+      <div class="term-body" id="pipeTerm"><span class="dim">Выбери вариант запуска</span></div>
+    </div>
+    <div class="split">
+      <div class="card"><h3>Зачем JVM?</h3><p class="mini">«Написано один раз — работает везде». Байт-код один для всех, а JVM своя под каждую систему: Windows, macOS, Linux.</p></div>
+      <div class="card"><h3>Матрёшка</h3><p class="mini"><strong>JDK</strong> ⊃ <strong>JRE</strong> ⊃ <strong>JVM</strong>. Программисту нужен JDK — только в нём есть компилятор <code class="inline">javac</code>.</p></div>
+    </div>
+  </section>
+
+  <!-- 17 · Переменные -->
+  <section class="slide">
+    <span class="kicker">Блок 3 · урок 2 <span class="blocktag b2">JAVA</span></span>
+    <h2>Переменная: коробка с именем</h2>
+    <p><code class="inline">int score = 10;</code> — <strong>тип</strong>, <strong>имя</strong>, <strong>=</strong>, <strong>значение</strong>. Главное: <code class="inline">=</code> — это <strong>приказ</strong> «вычисли справа и положи в переменную слева», а не «равно».</p>
+    <p class="tap-hint">👆 Выполняй программу по шагам и следи за коробкой.</p>
+    <div class="boxview">
+      <div class="varbox" id="vbox"><div class="vname">score</div><div class="vtype">int</div><div class="vval empty" id="vval">пусто</div></div>
+      <div class="stepline" id="vline">// нажми «Следующий шаг»</div>
+    </div>
+    <div class="stepnote" id="vnote"></div>
+    <div class="ctrls">
+      <button class="btn primary" id="vNext">Следующий шаг →</button>
+      <button class="btn ghost" id="vReset">Сначала</button>
+    </div>
+    <div class="split">
+      <div class="card"><h3>Правила имён</h3><p class="mini">❌ с цифры (<code class="inline">2fast</code>), пробелы и знаки, ключевые слова (<code class="inline">class</code>). Регистр важен: <code class="inline">age</code> ≠ <code class="inline">Age</code>.</p></div>
+      <div class="card"><h3>Культура имён</h3><p class="mini">✅ латиница, <strong>camelCase</strong>, смысл: <code class="inline">totalPrice</code>, <code class="inline">isStudent</code>, а не <code class="inline">a</code> и <code class="inline">perem1</code>.</p></div>
+    </div>
+  </section>
+
+  <!-- 18 · Типы -->
+  <section class="slide">
+    <span class="kicker">Блок 3 · урок 2 <span class="blocktag b2">JAVA</span></span>
+    <h2>Пять типов на старте</h2>
+    <p class="tap-hint">👆 Переключай типы.</p>
+    <div class="tabset">
+      <div class="tabs">
+        <button class="tab on" data-k="int">int</button>
+        <button class="tab" data-k="double">double</button>
+        <button class="tab" data-k="boolean">boolean</button>
+        <button class="tab" data-k="char">char</button>
+        <button class="tab" data-k="String">String</button>
+      </div>
+      <div class="card tpanel" data-k="int"><div class="typegrid">
+        <div><div class="kv"><span class="k">Хранит</span><span class="v">целые числа</span></div><div class="kv"><span class="k">Пределы</span><span class="v">±2,1 млрд</span></div><div class="kv"><span class="k">Пример</span><span class="v">int age = 20;</span></div></div>
+        <div><p class="mini">Рабочая лошадка для целых. Если результат вылезет за предел — тихое <strong>переполнение</strong>, число станет отрицательным. Для огромных чисел есть <code class="inline">long</code> (<code class="inline">8100000000L</code>).</p></div></div></div>
+      <div class="card tpanel" data-k="double" hidden><div class="typegrid">
+        <div><div class="kv"><span class="k">Хранит</span><span class="v">дробные числа</span></div><div class="kv"><span class="k">Разделитель</span><span class="v">точка: 19.99</span></div><div class="kv"><span class="k">Пример</span><span class="v">double height = 1.75;</span></div></div>
+        <div><p class="mini">Запятая <code class="inline">19,99</code> — ошибка. Дробные считают неточно: <code class="inline">0.1 + 0.2</code> = <code class="inline">0.30000000000000004</code>. Для роста и среднего балла годится, для денег — нет.</p></div></div></div>
+      <div class="card tpanel" data-k="boolean" hidden><div class="typegrid">
+        <div><div class="kv"><span class="k">Хранит</span><span class="v">true / false</span></div><div class="kv"><span class="k">Пример</span><span class="v">boolean isStudent = true;</span></div></div>
+        <div><p class="mini">Только два значения. Имена часто начинают с <code class="inline">is</code> / <code class="inline">has</code>. Скоро станет главным героем — в теме условий.</p></div></div></div>
+      <div class="card tpanel" data-k="char" hidden><div class="typegrid">
+        <div><div class="kv"><span class="k">Хранит</span><span class="v">ровно один символ</span></div><div class="kv"><span class="k">Кавычки</span><span class="v">одинарные 'A'</span></div><div class="kv"><span class="k">Пример</span><span class="v">char grade = 'A';</span></div></div>
+        <div><p class="mini"><code class="inline">char c = "A";</code> — ошибка: двойные кавычки означают String. <code class="inline">'Виктор'</code> — тоже ошибка: в char только один символ.</p></div></div></div>
+      <div class="card tpanel" data-k="String" hidden><div class="typegrid">
+        <div><div class="kv"><span class="k">Хранит</span><span class="v">текст любой длины</span></div><div class="kv"><span class="k">Кавычки</span><span class="v">двойные "текст"</span></div><div class="kv"><span class="k">Пример</span><span class="v">String name = "Виктор";</span></div></div>
+        <div><p class="mini">С <strong>большой</strong> буквы, потому что это класс (как System). Остальные четыре — примитивные типы, с маленькой.</p></div></div></div>
+    </div>
+    <div class="okbox"><strong>Статическая типизация.</strong> Тип объявляется заранее и не меняется. <code class="inline">int age = "двадцать";</code> не скомпилируется — бесплатная проверка твоего кода ещё до запуска.</div>
+  </section>
+
+  <!-- 19 · Арифметика -->
+  <section class="slide">
+    <span class="kicker">Блок 3 · урок 2 <span class="blocktag b2">JAVA</span></span>
+    <h2>Арифметика: предскажи результат</h2>
+    <p>Сначала скажи ответ вслух, потом нажимай на строку.</p>
+    <div class="exprlist">
+      <div class="expr" data-res="3" data-why="Оба числа целые → целочисленное деление, дробная часть отброшена."><span class="code">7 / 2</span><span class="res">?</span></div>
+      <div class="expr" data-res="4" data-why="Не 5! Дробная часть ОТБРАСЫВАЕТСЯ, а не округляется."><span class="code">9 / 2</span><span class="res">?</span></div>
+      <div class="expr" data-res="1" data-why="Остаток: 7 = 2 · 3 + 1."><span class="code">7 % 2</span><span class="res">?</span></div>
+      <div class="expr" data-res="3.5" data-why="Одно число дробное → дробное деление."><span class="code">7.0 / 2</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="3.0" data-why="Ловушка! Сначала считается 7 / 2 = 3 (целые), потом 3 кладётся в double → 3.0. Тип слева не влияет на вычисление справа."><span class="code">double r = 7 / 2;</span><span class="res">?</span></div>
+      <div class="expr" data-res="14" data-why="Сначала умножение: 2 + 12."><span class="code">2 + 3 * 4</span><span class="res">?</span></div>
+      <div class="expr" data-res="2 мин 15 сек" data-why="135 / 60 = 2 целых минуты, 135 % 60 = 15 секунд остаток. Целочисленное деление — не только ловушка, но и инструмент. Такая задача будет в ДЗ."><span class="code">135 / 60 + " мин " + 135 % 60 + " сек"</span><span class="res">?</span></div>
+    </div>
+  </section>
+
+  <!-- 20 · Склейка -->
+  <section class="slide">
+    <span class="kicker">Блок 3 · урок 2 <span class="blocktag b2">JAVA</span></span>
+    <h2>Двойная роль плюса</h2>
+    <p><strong>Правило:</strong> если хотя бы один операнд — строка, <code class="inline">+</code> склеивает. Выражение читается <strong>слева направо</strong>.</p>
+    <div class="exprlist">
+      <div class="expr" data-res="10" data-why="Два числа — сложение."><span class="code">5 + 5</span><span class="res">?</span></div>
+      <div class="expr" data-res="55" data-why="Строка и число — склейка. Число превратилось в текст."><span class="code">"5" + 5</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="Сумма: 23" data-why="&quot;Сумма: &quot; + 2 → &quot;Сумма: 2&quot;, потом + 3 → &quot;Сумма: 23&quot;. Классическая ловушка."><span class="code">"Сумма: " + 2 + 3</span><span class="res">?</span></div>
+      <div class="expr" data-res="Сумма: 5" data-why="Скобки заставили сначала сложить числа."><span class="code">"Сумма: " + (2 + 3)</span><span class="res">?</span></div>
+      <div class="expr" data-res="5 — сумма" data-why="Слева направо: 2 + 3 = 5 (два числа), потом склейка с текстом."><span class="code">2 + 3 + " — сумма"</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="3345" data-why="1 + 2 = 3 (числа), 3 + &quot;3&quot; = &quot;33&quot;, дальше только склейка: &quot;334&quot;, &quot;3345&quot;."><span class="code">1 + 2 + "3" + 4 + 5</span><span class="res">?</span></div>
+    </div>
+    <div class="okbox" style="margin-top:14px"><strong>Привычка на всю жизнь:</strong> если в <code class="inline">println</code> есть и текст, и вычисление — вычисление в скобки. И пробелы — внутри кавычек: <code class="inline">"Имя: " + name</code>.</div>
+  </section>
+
+  <!-- 21 · Охота на ошибки -->
+  <section class="slide">
+    <span class="kicker">Блок 3 · практика <span class="blocktag b2">JAVA</span></span>
+    <h2>Охота на ошибки</h2>
+    <p>В программе <strong>5 ошибок компиляции</strong>. Нажимай на строки, где, по-твоему, ошибка. Найдено: <span class="counter-big" id="huntCount">0 / 5</span></p>
+    <div class="hunt" id="hunt">
+      <div class="hl"><span class="ln">1</span><span>public class Profile {</span></div>
+      <div class="hl"><span class="ln">2</span><span>    public static void main(String[] args) {</span></div>
+      <div class="hl" data-bug="Строка 3: 'Анна' — текст в одинарных кавычках. Нужно &quot;Анна&quot;. Ошибка: unclosed character literal."><span class="ln">3</span><span>        String name = 'Анна';</span></div>
+      <div class="hl" data-bug="Строка 4: нет точки с запятой после 19. Ошибка: ';' expected."><span class="ln">4</span><span>        int age = 19</span></div>
+      <div class="hl" data-bug="Строка 5: 1,68 — запятая вместо точки. Нужно 1.68."><span class="ln">5</span><span>        double height = 1,68;</span></div>
+      <div class="hl"><span class="ln">6</span><span>        boolean isStudent = true;</span></div>
+      <div class="hl" data-bug="Строка 7: system с маленькой буквы. Нужно System. Ошибка: package system does not exist."><span class="ln">7</span><span>        system.out.println("Имя: " + name);</span></div>
+      <div class="hl"><span class="ln">8</span><span>        System.out.println("Возраст: " + age);</span></div>
+      <div class="hl"><span class="ln">9</span><span>    }</span></div>
+      <div class="hl" data-bug="Строка 10 (конец файла): не хватает закрывающей } класса. Скобок { — две, а } — одна. Ошибка: reached end of file while parsing."><span class="ln">10</span><span>    </span></div>
+    </div>
+    <ul id="huntList"></ul>
+    <div class="ctrls"><button class="btn ghost" id="huntReset">Начать заново</button></div>
+    <p class="mini">💡 Порядок при ошибке: прочитай сообщение → номер строки → посмотри на неё <strong>и на предыдущую</strong> → исправь только <strong>первую</strong> → запусти снова.</p>
+  </section>
+
+  <!-- 22 · Сообщения компилятора -->
+  <section class="slide">
+    <span class="kicker">Блок 3 · справочник <span class="blocktag b2">JAVA</span></span>
+    <h2>Сообщения компилятора в лицо</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Сообщение</th><th>Чаще всего значит</th></tr>
+      <tr><td><code>';' expected</code></td><td>забыл точку с запятой</td></tr>
+      <tr><td><code>reached end of file while parsing</code></td><td>не закрыта <code>}</code></td></tr>
+      <tr><td><code>cannot find symbol</code></td><td>опечатка, регистр (<code>Println</code>), необъявленная переменная или <strong>кириллица</strong> в имени</td></tr>
+      <tr><td><code>incompatible types: String cannot be converted to int</code></td><td>текст в числовую переменную</td></tr>
+      <tr><td><code>possible lossy conversion from double to int</code></td><td>дробное число в <code>int</code></td></tr>
+      <tr><td><code>variable x might not have been initialized</code></td><td>читаешь переменную до того, как положил значение</td></tr>
+      <tr><td><code>variable x is already defined</code></td><td>написал тип второй раз при присваивании</td></tr>
+      <tr><td><code>class Main is public, should be declared in a file named Main.java</code></td><td>имя класса ≠ имя файла</td></tr>
+      <tr><td><code>unclosed character literal</code></td><td>текст в одинарных кавычках</td></tr>
+      <tr><td><code>illegal character: '“'</code></td><td>«умные» кавычки из мессенджера</td></tr>
+    </table></div>
+    <div class="warnbox"><strong>Невидимая ошибка.</strong> Компилятор жалуется на имя, которое выглядит идеально? Скорее всего, там кириллическая буква-двойник: <code class="inline">с/c</code>, <code class="inline">о/o</code>, <code class="inline">а/a</code>, <code class="inline">р/p</code>. Удали слово и набери заново на английской раскладке.</div>
+  </section>
+
+  <!-- 23 · Один день -->
+  <section class="slide">
+    <span class="kicker">Как всё связано</span>
+    <h2>Один рабочий день: от задачи до merge</h2>
+    <p>Ты — джуниор в Scrum-команде. Пройди день по шагам и обрати внимание, какой урок работает на каждом.</p>
+    <div class="tsteps" id="daySteps">
+      <button class="tstep on" data-i="0">1 · Стендап</button>
+      <button class="tstep" data-i="1">2 · Ветка</button>
+      <button class="tstep" data-i="2">3 · Код</button>
+      <button class="tstep" data-i="3">4 · Коммит</button>
+      <button class="tstep" data-i="4">5 · Ревью</button>
+      <button class="tstep" data-i="5">6 · Деплой</button>
+    </div>
+    <div class="card" id="dayPanel"></div>
+    <div class="ctrls"><button class="btn primary" id="dayNext">Дальше →</button></div>
+  </section>
+
+  <!-- 24 · Финальный квиз -->
+  <section class="slide">
+    <span class="kicker">Финальная проверка</span>
+    <h2>Смешанный квиз</h2>
+    <div class="card">
+      <p><strong>1.</strong> Что выведет программа?</p>
+      <div class="qcode">int a = 17;<br>int b = 5;<br>System.out.println("Итого: " + a + b);</div>
+      <button class="quiz-opt">Итого: 22</button>
+      <button class="quiz-opt" data-correct="true">Итого: 175</button>
+      <button class="quiz-opt">Итого: 17 5</button>
+      <button class="quiz-opt">Ошибка компиляции</button>
+      <div class="quiz-fb"></div>
+    </div>
+    <div class="card">
+      <p><strong>2.</strong> <code class="inline">java -version</code> отвечает, а <code class="inline">javac -version</code> пишет <code class="inline">command not found</code>. В чём дело?</p>
+      <button class="quiz-opt">Не создан класс Main</button>
+      <button class="quiz-opt">Нужно сделать git pull</button>
+      <button class="quiz-opt" data-correct="true">Установлен JRE, а не JDK — в нём нет компилятора</button>
+      <button class="quiz-opt">IntelliJ IDEA не запущена</button>
+      <div class="quiz-fb"></div>
+    </div>
+    <div class="card">
+      <p><strong>3.</strong> Ты открыл PR, преподаватель оставил замечание. Как правильно?</p>
+      <button class="quiz-opt">Закрыть PR и открыть новый с исправлениями</button>
+      <button class="quiz-opt" data-correct="true">Исправить, commit и push в ту же ветку — PR обновится сам</button>
+      <button class="quiz-opt">Исправить прямо в main</button>
+      <button class="quiz-opt">Отправить исправленный файл в мессенджер</button>
+      <div class="quiz-fb"></div>
+    </div>
+  </section>
+
+  <!-- 25 · Итоги -->
+  <section class="slide">
+    <span class="kicker">Итоги и что дальше</span>
+    <h2>Фундамент на месте</h2>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">🌍</span><strong>Мир IT</strong><p class="mini">Команда ролей, SDLC по кругу, Scrum-спринты. ИИ — объясняет, но не учится за тебя.</p></div>
+      <div class="card"><span class="emoji">🌿</span><strong>git</strong><p class="mini"><code class="inline">pull</code> → ветка → <code class="inline">add</code> → <code class="inline">commit</code> → <code class="inline">push</code> → PR. Не знаешь, где ты, — <code class="inline">git status</code>.</p></div>
+      <div class="card"><span class="emoji">☕</span><strong>Java</strong><p class="mini">Класс = файл, <code class="inline">main</code> — вход. <code class="inline">7 / 2 = 3</code>, <code class="inline">"5" + 5 = "55"</code>, <code class="inline">=</code> — «положи».</p></div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Урок</th><th>Тема</th><th>Что появится в программах</th></tr>
+      <tr><td>3 ✅</td><td>повторение</td><td>уверенность в фундаменте</td></tr>
+      <tr><td><strong>4</strong></td><td>ввод данных (<code>Scanner</code>), операторы, приведение типов</td><td>программа <strong>спрашивает</strong> пользователя</td></tr>
+      <tr><td><strong>5</strong></td><td>условия: <code>if</code> / <code>else</code>, <code>switch</code></td><td>программа <strong>принимает решения</strong></td></tr>
+      <tr><td><strong>6</strong></td><td>циклы: <code>while</code>, <code>for</code></td><td>программа <strong>повторяет</strong> действия</td></tr>
+    </table></div>
+    <div class="okbox"><strong>Домашнее задание</strong> — в <code class="inline">home_work.md</code>: техосмотр рабочего места, анкета, «предскажи вывод», перевод времени, охота на 6 ошибок и письменные вопросы. Сначала пройди <code class="inline">instruction.md</code> — он вернёт рабочее место в строй после перерыва.</div>
+    <div class="warnbox">🚦 Вернись к светофору на втором слайде. Если какой-то блок остался красным — закрой его до урока 4: на этот фундамент ляжет всё остальное.</div>
+    <p class="foot">Урок 3 · Повторение · листай вверх, чтобы вернуться к любой теме</p>
+  </section>
+
+</div>
+
+<div id="bottomnav">
+  <button class="btn" id="prevBtn">← Назад</button>
+  <span id="slidecount">1 / 1</span>
+  <button class="btn primary" id="nextBtn">Вперёд →</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Тема ---------- */
+  var themeBtn = document.getElementById('themeBtn');
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '☀️ Тема' : '🌙 Тема';
+  }
+  setTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  themeBtn.addEventListener('click', function () {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------- Подсветка синтаксиса Java (своя, без библиотек) ---------- */
+  var KW = ['public','private','protected','static','void','class','new','return','if','else',
+            'for','while','do','switch','case','break','continue','final','import','package',
+            'this','super','try','catch','null','true','false'];
+  var TYPES = ['int','double','boolean','char','long','float','short','byte','String'];
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var RE = new RegExp(
+    '(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)' +
+    '|("(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\')' +
+    '|\\b(\\d+\\.?\\d*[LlFfDd]?)\\b' +
+    '|\\b(' + KW.join('|') + ')\\b' +
+    '|\\b(' + TYPES.join('|') + ')\\b' +
+    '|\\b([a-zA-Z_][A-Za-z0-9_]*)(?=\\s*\\()', 'g');
+  function highlight(code) {
+    return esc(code).replace(RE, function (m, com, str, num, kw, tp, mth) {
+      if (com) return '<span class="tok-com">' + com + '</span>';
+      if (str) return '<span class="tok-str">' + str + '</span>';
+      if (num) return '<span class="tok-num">' + num + '</span>';
+      if (kw)  return '<span class="tok-kw">' + kw + '</span>';
+      if (tp)  return '<span class="tok-type">' + tp + '</span>';
+      if (mth) return '<span class="tok-mth">' + mth + '</span>';
+      return m;
+    });
+  }
+  function paint(root) {
+    (root || document).querySelectorAll('code.java').forEach(function (n) { n.innerHTML = highlight(n.textContent); });
+  }
+  paint();
+
+  /* ---------- Слайды и навигация ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsWrap = document.getElementById('navDots');
+  var counter = document.getElementById('slidecount');
+  slides.forEach(function (s, i) {
+    var d = document.createElement('button');
+    d.className = 'dot'; d.title = 'Слайд ' + (i + 1);
+    d.addEventListener('click', function () { goTo(i); });
+    dotsWrap.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.08 });
+    slides.forEach(function (s) { io.observe(s); });
+  } else {
+    slides.forEach(function (s) { s.classList.add('visible'); });
+  }
+  function current() {
+    var best = 0, bestD = Infinity;
+    slides.forEach(function (s, i) {
+      var d = Math.abs(s.getBoundingClientRect().top - 70);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  }
+  function goTo(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    slides[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function refresh() {
+    var c = current();
+    dots.forEach(function (d, i) { d.classList.toggle('active', i === c); });
+    counter.textContent = (c + 1) + ' / ' + slides.length;
+    var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+    document.getElementById('progress').style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('resize', refresh);
+  refresh();
+  document.getElementById('nextBtn').addEventListener('click', function () { goTo(current() + 1); });
+  document.getElementById('prevBtn').addEventListener('click', function () { goTo(current() - 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goTo(current() + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current() - 1); }
+    if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    if (e.key === 'End') { e.preventDefault(); goTo(slides.length - 1); }
+  });
+
+  /* ---------- Аккордеоны ---------- */
+  document.querySelectorAll('.acc-head').forEach(function (head) {
+    head.addEventListener('click', function () {
+      var item = head.parentElement, body = item.querySelector('.acc-body');
+      var open = item.classList.toggle('open');
+      body.style.maxHeight = open ? body.scrollHeight + 'px' : 0;
+    });
+  });
+
+  /* ---------- Вкладки ---------- */
+  document.querySelectorAll('.tabset').forEach(function (set) {
+    var tabs = set.querySelectorAll('.tab'), panels = set.querySelectorAll('.tpanel');
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () {
+        tabs.forEach(function (x) { x.classList.toggle('on', x === t); });
+        panels.forEach(function (p) { p.hidden = p.getAttribute('data-k') !== t.getAttribute('data-k'); });
+      });
+    });
+  });
+
+  /* ---------- Квизы ---------- */
+  document.querySelectorAll('.card').forEach(function (card) {
+    var opts = card.querySelectorAll('.quiz-opt');
+    if (!opts.length) return;
+    var fb = card.querySelector('.quiz-fb');
+    opts.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        if (card.dataset.answered) return;
+        card.dataset.answered = '1';
+        if (opt.getAttribute('data-correct') === 'true') {
+          opt.classList.add('correct'); fb.textContent = '✅ Верно!'; fb.style.color = 'var(--ok)';
+        } else {
+          opt.classList.add('wrong');
+          fb.textContent = '❌ Не совсем. Правильный ответ подсвечен зелёным.'; fb.style.color = 'var(--err)';
+          opts.forEach(function (o) { if (o.getAttribute('data-correct') === 'true') o.classList.add('correct'); });
+        }
+      });
+    });
+  });
+
+  /* ---------- Выражения «предскажи результат» ---------- */
+  document.querySelectorAll('.expr').forEach(function (row) {
+    row.addEventListener('click', function () {
+      if (row.classList.contains('shown')) return;
+      row.classList.add('shown');
+      row.querySelector('.res').textContent = row.getAttribute('data-res');
+      var why = document.createElement('span');
+      why.className = 'why'; why.textContent = row.getAttribute('data-why');
+      row.appendChild(why);
+    });
+  });
+
+  /* ---------- Кликабельный код ---------- */
+  var cxPanel = document.getElementById('cxPanel');
+  document.querySelectorAll('.cx').forEach(function (el) {
+    el.addEventListener('click', function () {
+      document.querySelectorAll('.cx.sel').forEach(function (x) { x.classList.remove('sel'); });
+      el.classList.add('sel');
+      cxPanel.querySelector('.et').textContent = el.getAttribute('data-t');
+      cxPanel.querySelector('.ed').textContent = el.getAttribute('data-d');
+    });
+  });
+
+  /* ---------- Светофор самооценки ---------- */
+  var tlRows = document.querySelectorAll('.tl-row');
+  function tlUpdate() {
+    var red = [], yellow = [], total = 0;
+    tlRows.forEach(function (r) {
+      var on = r.querySelector('.tl-btn.on');
+      if (!on) return;
+      total++;
+      if (on.getAttribute('data-c') === 'r') red.push(r.getAttribute('data-block'));
+      if (on.getAttribute('data-c') === 'y') yellow.push(r.getAttribute('data-block'));
+    });
+    var out = '';
+    if (total < tlRows.length) out = 'Оцени все три блока.';
+    else if (!red.length && !yellow.length) out = '💪 Отлично! Тогда этот урок — быстрая проверка. Не пропускай квизы и «охоту на ошибки»: они покажут, не обманывает ли память.';
+    else {
+      if (red.length) out += '🔴 Особое внимание: ' + red.join(', ') + '. После урока перечитай оригинальный урок и переделай его ДЗ. ';
+      if (yellow.length) out += '🟡 Читай внимательно: ' + yellow.join(', ') + '.';
+    }
+    document.getElementById('tlSummary').textContent = out;
+  }
+  tlRows.forEach(function (r) {
+    r.querySelectorAll('.tl-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        r.querySelectorAll('.tl-btn').forEach(function (x) { x.classList.toggle('on', x === b); });
+        tlUpdate();
+      });
+    });
+  });
+
+  /* ---------- SDLC ---------- */
+  var SDLC = [
+    ['1 · Требования', 'Что вообще нужно сделать и зачем? Аналитики и Product Owner собирают пожелания пользователей и бизнеса. Ошибка здесь самая дорогая: можно идеально сделать не то.'],
+    ['2 · Проектирование', 'Как это будет устроено: какие части, как они связаны, как хранить данные. Чертёж до стройки.'],
+    ['3 · Разработка', 'Пишем код. Это этап, которому мы сейчас учимся: переменные, типы, а дальше условия, циклы, методы.'],
+    ['4 · Тестирование', 'Проверяем, что всё работает и ничего не сломалось. Сюда же относится code review в pull request — проверка кода людьми, которую мы делали на уроке 1.'],
+    ['5 · Деплой', 'Выкатываем новую версию к пользователям. Обычно этим занимаются DevOps-инженеры и автоматика.'],
+    ['6 · Поддержка', 'Пользователи работают, находят ошибки и присылают пожелания — и это новые требования. Цикл идёт на следующий круг.']
+  ];
+  var sdlcNodes = document.querySelectorAll('.sdlc-node'), sdlcPanel = document.getElementById('sdlcPanel');
+  sdlcNodes.forEach(function (n) {
+    n.addEventListener('click', function () {
+      var i = +n.getAttribute('data-i');
+      sdlcNodes.forEach(function (x) { x.classList.toggle('on', x === n); });
+      sdlcPanel.querySelector('.et').textContent = SDLC[i][0];
+      sdlcPanel.querySelector('.ed').textContent = SDLC[i][1];
+    });
+  });
+
+  /* ---------- Симулятор трёх зон git ---------- */
+  var G = { edited: false, staged: false, local: 0, remote: 0, edits: 0 };
+  var gTerm = document.getElementById('gTerm');
+  var zWd = document.querySelector('#zWd .zc'), zSt = document.querySelector('#zSt .zc'),
+      zRepo = document.querySelector('#zRepo .zc'), zGh = document.querySelector('#zGh .zc');
+  function chip(cls, txt) { return '<span class="chip ' + cls + '">' + txt + '</span>'; }
+  function commits(n) { var s = ''; for (var i = 1; i <= n; i++) s += chip('commit', '● коммит ' + i); return s; }
+  function flash(id) {
+    var z = document.getElementById(id); z.classList.add('flash');
+    setTimeout(function () { z.classList.remove('flash'); }, 600);
+  }
+  function gRender() {
+    zWd.innerHTML = G.edited ? chip('file', '✏️ Task1.java (изменён)') : '';
+    zSt.innerHTML = G.staged ? chip('staged', '📝 Task1.java') : '';
+    zRepo.innerHTML = commits(G.local);
+    zGh.innerHTML = commits(G.remote);
+  }
+  function say(cmd, out, cls) {
+    gTerm.innerHTML = '<span class="dim">$ </span>' + esc(cmd) + '\n<span class="' + (cls || 'out') + '">' + esc(out) + '</span>';
+  }
+  document.getElementById('gEdit').addEventListener('click', function () {
+    G.edited = true; G.edits++; gRender(); flash('zWd');
+    gTerm.innerHTML = '<span class="dim">Ты поменял Task1.java в IntelliJ IDEA. git видит изменение, но пока никуда его не сохранил.\n$ git status</span>\n<span class="errl">modified:   Task1.java</span>';
+  });
+  document.getElementById('gAdd').addEventListener('click', function () {
+    if (!G.edited) {
+      say('git add Task1.java', G.staged ? '(файл уже в staging — делать add ещё раз не нужно, теперь commit)' : '(ничего не произошло: изменений нет — сначала измени файл)', 'dim');
+      return;
+    }
+    G.edited = false; G.staged = true; gRender(); flash('zSt');
+    say('git add Task1.java', 'Изменение положено в staging — это черновик будущего коммита.');
+  });
+  document.getElementById('gCommit').addEventListener('click', function () {
+    if (!G.staged) {
+      say('git commit -m "Урок 3, задача 1"', G.edited ? 'no changes added to commit (use "git add")\n← забыли git add: staging пустой!' : 'nothing to commit, working tree clean', 'errl');
+      return;
+    }
+    G.staged = false; G.local++; gRender(); flash('zRepo');
+    say('git commit -m "Урок 3, задача 1"', '[homework-3-ivan] Урок 3, задача 1\n 1 file changed\nСнимок сохранён в истории — но пока только на твоём компьютере.');
+  });
+  document.getElementById('gPush').addEventListener('click', function () {
+    if (G.local === G.remote) {
+      say('git push', 'Everything up-to-date\n← отправлять нечего: новых коммитов нет.' + (G.staged || G.edited ? ' Изменения есть, но они не закоммичены!' : ''), 'errl');
+      return;
+    }
+    var n = G.local - G.remote; G.remote = G.local; gRender(); flash('zGh');
+    say('git push', 'To github.com:Denys55/vicror_pasko.git\n   ' + n + ' коммит(а) отправлено → теперь их видно на GitHub. Можно открывать pull request.');
+  });
+  document.getElementById('gReset').addEventListener('click', function () {
+    G = { edited: false, staged: false, local: 0, remote: 0, edits: 0 }; gRender();
+    gTerm.innerHTML = '<span class="dim">Начни с «✏️ Изменить Task1.java»</span>';
+  });
+
+  /* ---------- Пазл: цикл сдачи ДЗ ---------- */
+  var PZ = [
+    ['cd ~/Documents/vicror_pasko', 'Сначала нужно оказаться в папке репозитория — иначе git ответит «not a git repository».'],
+    ['git checkout main', 'Сначала встань на main: новая ветка должна расти от него.'],
+    ['git pull', 'Сначала забери свежую версию main с GitHub — иначе ветка вырастет из устаревшего кода.'],
+    ['git checkout -b homework-3-ivan', 'Перед работой создай свою ветку — в main напрямую не работаем.'],
+    ['✏️ пишу код в IDEA', 'Код пишем в своей ветке, когда она уже создана.'],
+    ['git add lessons/lesson_3/homework/ivan', 'Нельзя добавить в staging то, чего ещё нет: сначала напиши код.'],
+    ['git commit -m "Урок 3, задача 1: анкета"', 'Коммит делается из staging — сначала git add.'],
+    ['git push -u origin homework-3-ivan', 'Отправлять пока нечего — сначала нужен коммит.'],
+    ['🌐 открыть pull request на GitHub', 'PR можно открыть только для ветки, которая уже есть на GitHub, — сначала git push.']
+  ];
+  var pzPool = document.getElementById('pzPool'), pzAnswer = document.getElementById('pzAnswer'),
+      pzMsg = document.getElementById('pzMsg'), pzStep = 0;
+  function pzInit() {
+    pzStep = 0; pzPool.innerHTML = '';
+    pzAnswer.innerHTML = '<span class="mini" id="pzEmpty" style="color:var(--fg-soft)">Здесь будет собираться цикл…</span>';
+    pzMsg.textContent = ''; pzMsg.style.color = '';
+    var idx = PZ.map(function (_, i) { return i; });
+    for (var i = idx.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    idx.forEach(function (k) {
+      var b = document.createElement('button');
+      b.className = 'pz-item'; b.textContent = PZ[k][0]; b.setAttribute('data-k', k);
+      b.addEventListener('click', function () {
+        if (+b.getAttribute('data-k') === pzStep) {
+          var e = document.getElementById('pzEmpty'); if (e) e.remove();
+          var d = document.createElement('div'); d.className = 'pz-done';
+          d.innerHTML = '<b>' + (pzStep + 1) + '.</b>' + esc(PZ[pzStep][0]);
+          pzAnswer.appendChild(d); b.remove(); pzStep++;
+          if (pzStep === PZ.length) { pzMsg.textContent = '🎉 Цикл собран! Именно так ты будешь сдавать каждое ДЗ.'; pzMsg.style.color = 'var(--ok)'; }
+          else { pzMsg.textContent = '✅ Верно. Какой шаг дальше?'; pzMsg.style.color = 'var(--ok)'; }
+        } else {
+          b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+          pzMsg.textContent = '❌ Не сейчас. ' + PZ[+b.getAttribute('data-k')][1]; pzMsg.style.color = 'var(--err)';
+        }
+      });
+      pzPool.appendChild(b);
+    });
+  }
+  document.getElementById('pzReset').addEventListener('click', pzInit);
+  pzInit();
+
+  /* ---------- Конвейер компиляции ---------- */
+  var stages = document.querySelectorAll('#pipe .stage'), pipeTerm = document.getElementById('pipeTerm'), pipeTimers = [];
+  function pipeClear() {
+    pipeTimers.forEach(clearTimeout); pipeTimers = [];
+    stages.forEach(function (s) { s.classList.remove('on', 'fail'); });
+  }
+  function pipeRun(bad) {
+    pipeClear();
+    pipeTerm.innerHTML = '<span class="dim">$ javac Main.java</span>';
+    var steps = bad ? 2 : 5;
+    for (var i = 0; i < steps; i++) (function (i) {
+      pipeTimers.push(setTimeout(function () {
+        stages.forEach(function (s) { s.classList.remove('on'); });
+        if (bad && i === 1) {
+          stages[1].classList.add('fail');
+          pipeTerm.innerHTML = '<span class="dim">$ javac Main.java</span>\n<span class="errl">Main.java:3: error: \';\' expected\n        System.out.println("Привет, мир!")\n                                          ^\n1 error</span>\n<span class="dim">Компилятор остановил всё: Main.class не создан, до JVM дело не дошло.\nЭто хорошо — ошибка поймана ДО того, как программу увидел пользователь.</span>';
+          return;
+        }
+        stages[i].classList.add('on');
+        if (i === 2) pipeTerm.innerHTML = '<span class="dim">$ javac Main.java</span>\n<span class="dim">(тишина = успех, появился Main.class)</span>\n<span class="dim">$ java Main</span>';
+        if (i === 4) pipeTerm.innerHTML = '<span class="dim">$ javac Main.java</span>\n<span class="dim">(тишина = успех, появился Main.class)</span>\n<span class="dim">$ java Main</span>\n<span class="out">Привет, мир!</span>';
+      }, i * 650));
+    })(i);
+  }
+  document.getElementById('pipeOk').addEventListener('click', function () { pipeRun(false); });
+  document.getElementById('pipeBad').addEventListener('click', function () { pipeRun(true); });
+  document.getElementById('pipeReset').addEventListener('click', function () { pipeClear(); pipeTerm.innerHTML = '<span class="dim">Выбери вариант запуска</span>'; });
+
+  /* ---------- Пошаговая переменная ---------- */
+  var VS = [
+    ['int score = 10;', 10, 'Объявили коробку для целого числа и сразу положили 10. Это инициализация.'],
+    ['score = score + 5;', 15, 'Сначала считается правая часть со СТАРЫМ значением: 10 + 5 = 15. Потом 15 кладётся в score. Слово int второй раз не пишем!'],
+    ['score += 5;', 20, 'Короткая запись того же самого: score = score + 5.'],
+    ['score++;', 21, 'Инкремент: плюс один.'],
+    ['score = score * 2;', 42, 'Справа 21 * 2 = 42, результат — обратно в score.'],
+    ['System.out.println(score);', 42, 'Читаем коробку и печатаем: 42. Значение не меняется — мы только посмотрели.']
+  ];
+  var vStep = 0, vval = document.getElementById('vval'), vline = document.getElementById('vline'),
+      vnote = document.getElementById('vnote'), vbox = document.getElementById('vbox');
+  document.getElementById('vNext').addEventListener('click', function () {
+    if (vStep >= VS.length) { vnote.textContent = '🏁 Программа закончилась. Нажми «Сначала», чтобы пройти ещё раз.'; return; }
+    var s = VS[vStep];
+    vline.textContent = s[0]; vval.textContent = s[1]; vval.classList.remove('empty');
+    vnote.textContent = 'Шаг ' + (vStep + 1) + ' из ' + VS.length + '. ' + s[2];
+    vbox.classList.add('on'); setTimeout(function () { vbox.classList.remove('on'); }, 500);
+    vStep++;
+  });
+  document.getElementById('vReset').addEventListener('click', function () {
+    vStep = 0; vval.textContent = 'пусто'; vval.classList.add('empty');
+    vline.textContent = '// нажми «Следующий шаг»'; vnote.textContent = '';
+  });
+
+  /* ---------- Охота на ошибки ---------- */
+  var huntLines = document.querySelectorAll('#hunt .hl'), huntList = document.getElementById('huntList'),
+      huntCount = document.getElementById('huntCount'), huntFound = 0, huntTotal = 0;
+  huntLines.forEach(function (l) {
+    if (l.hasAttribute('data-bug')) huntTotal++;
+    l.addEventListener('click', function () {
+      if (l.classList.contains('found')) return;
+      if (l.hasAttribute('data-bug')) {
+        l.classList.add('found'); huntFound++;
+        var li = document.createElement('li'); li.textContent = l.getAttribute('data-bug'); huntList.appendChild(li);
+        huntCount.textContent = huntFound + ' / ' + huntTotal;
+        if (huntFound === huntTotal) {
+          var w = document.createElement('li'); w.style.borderLeftColor = 'var(--ok)';
+          w.textContent = '🎉 Все ошибки найдены! Бонус: переменная height объявлена, но нигде не используется. Это не ошибка компиляции, но IDEA подсветит её серым — подсказка, что что-то лишнее или забыто.';
+          huntList.appendChild(w);
+        }
+      } else {
+        l.classList.add('okline'); setTimeout(function () { l.classList.remove('okline'); }, 700);
+      }
+    });
+  });
+  document.getElementById('huntReset').addEventListener('click', function () {
+    huntFound = 0; huntList.innerHTML = ''; huntCount.textContent = '0 / ' + huntTotal;
+    huntLines.forEach(function (l) { l.classList.remove('found'); });
+  });
+  huntCount.textContent = '0 / ' + huntTotal;
+
+  /* ---------- Один рабочий день ---------- */
+  var DAY = [
+    { t: '🗣️ Утро, стендап', tag: 'урок 0 · Scrum', d: 'Product Owner на планировании спринта поставил задачу: «программа, которая переводит длительность видео из секунд в часы, минуты и секунды». На стендапе ты говоришь: «Сегодня беру задачу про время». Задача на доске переезжает в колонку «В работе».', code: '', lang: '' },
+    { t: '🌿 Готовим ветку', tag: 'урок 1 · git', d: 'Обновляешь проект и заводишь отдельную ветку под задачу — main остаётся нетронутым.', code: 'cd ~/Documents/vicror_pasko\ngit checkout main\ngit pull\ngit checkout -b feature-time-converter', lang: '' },
+    { t: '☕ Пишем код', tag: 'урок 2 · Java', d: 'В IntelliJ IDEA пишешь программу. Запускаешь ▶ — «Длительность: 2 ч 3 мин 5 сек». Проверяешь граничные случаи (59, 3600) — немного побыл QA.', code: 'public class TimeConverter {\n    public static void main(String[] args) {\n        int totalSeconds = 7385;\n\n        int hours = totalSeconds / 3600;           // 2\n        int minutes = (totalSeconds % 3600) / 60;  // 3\n        int seconds = totalSeconds % 60;           // 5\n\n        System.out.println("Длительность: " + hours + " ч " + minutes + " мин " + seconds + " сек");\n    }\n}', lang: 'java' },
+    { t: '💾 Сохраняем и отправляем', tag: 'урок 1 · git', d: 'Проверяешь, что изменилось, делаешь осмысленный коммит и отправляешь ветку на GitHub.', code: 'git status\ngit add TimeConverter.java\ngit commit -m "Добавить перевод секунд в часы, минуты и секунды"\ngit push -u origin feature-time-converter', lang: '' },
+    { t: '👀 Pull request и ревью', tag: 'уроки 0 и 1 · тестирование + GitHub', d: 'Открываешь PR. Коллега пишет к строке: «А если секунд больше суток? Добавь дни». Ты дописываешь, делаешь новый commit и push — PR обновился сам. Коллега одобряет, PR вливается в main.', code: '', lang: '' },
+    { t: '🚀 Деплой и поддержка', tag: 'урок 0 · SDLC', d: 'В конце спринта DevOps выкатывает новую версию. Пользователи присылают отзывы — это новые требования, и цикл SDLC идёт на следующий круг. Главная мысль: работа программиста — не «писать код», а пройти путь от задачи до проверенного и влитого изменения. И в этом пути участвуют все три урока.', code: '', lang: '' }
+  ];
+  var dayBtns = document.querySelectorAll('#daySteps .tstep'), dayPanel = document.getElementById('dayPanel'), dayCur = 0;
+  function dayShow(i) {
+    dayCur = i;
+    dayBtns.forEach(function (b, k) { b.classList.toggle('on', k === i); if (k === i) b.classList.add('seen'); });
+    var s = DAY[i];
+    var html = '<h3>' + s.t + '</h3><span class="pill">' + s.tag + '</span><p class="mini" style="margin-top:8px">' + esc(s.d) + '</p>';
+    if (s.code) html += '<pre><code class="' + s.lang + '">' + esc(s.code) + '</code></pre>';
+    dayPanel.innerHTML = html;
+    paint(dayPanel);
+    document.getElementById('dayNext').textContent = i === DAY.length - 1 ? '↺ С начала' : 'Дальше →';
+  }
+  dayBtns.forEach(function (b, k) { b.addEventListener('click', function () { dayShow(k); }); });
+  document.getElementById('dayNext').addEventListener('click', function () { dayShow((dayCur + 1) % DAY.length); });
+  dayShow(0);
+})();
+</script>
+</body>
+</html>
