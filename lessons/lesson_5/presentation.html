@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Урок 5 — Условия: программа принимает решения</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --bg-2: #ffffff;
+    --fg: #16203a;
+    --fg-soft: #55627e;
+    --accent: #e8622a;        /* «кофейно-оранжевый» Java */
+    --accent-2: #2f6fed;
+    --accent-soft: #ffece2;
+    --border: #dbe2ef;
+    --shadow: 0 10px 40px rgba(25,45,110,.10);
+    --code-bg: #1b2135;
+    --ok: #1c9c68;
+    --warn: #e08a0c;
+    --err: #dc3f6b;
+  }
+  html[data-theme="dark"] {
+    --bg: #0d1120;
+    --bg-2: #161c2e;
+    --fg: #e9edf7;
+    --fg-soft: #9ba7bf;
+    --accent: #ff8054;
+    --accent-2: #7fa8ff;
+    --accent-soft: #33211a;
+    --border: #29314c;
+    --shadow: 0 10px 40px rgba(0,0,0,.5);
+    --code-bg: #090d18;
+    --ok: #35c98c;
+    --warn: #f0a92c;
+    --err: #ff6b93;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--fg); line-height: 1.65;
+    transition: background .3s, color .3s; -webkit-font-smoothing: antialiased;
+  }
+
+  #progress { position: fixed; top:0; left:0; height:4px; width:0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2)); z-index:120; transition: width .15s ease; }
+  #topbar { position: fixed; top:12px; right:14px; z-index:120; display:flex; gap:8px; }
+  .btn { background: var(--bg-2); color: var(--fg); border:1px solid var(--border); border-radius:10px;
+    padding:8px 12px; font-size:14px; cursor:pointer; box-shadow: var(--shadow);
+    transition: transform .15s, background .2s; user-select:none; font-family:inherit; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { background: var(--accent); color:#fff; border-color: var(--accent); font-weight:600; }
+  .btn.ghost { background: transparent; }
+
+  .deck { max-width: 1000px; margin: 0 auto; padding: 0 18px 140px; }
+  .slide { min-height: 100vh; display:flex; flex-direction:column; justify-content:center;
+    padding: 76px 0 40px; opacity:0; transform: translateY(28px);
+    transition: opacity .6s ease, transform .6s ease; }
+  .slide.visible { opacity:1; transform: translateY(0); }
+  .kicker { display:inline-block; font-size:12.5px; letter-spacing:.13em; text-transform:uppercase;
+    color: var(--accent); font-weight:700; margin-bottom:12px; }
+  h1 { font-size: clamp(28px, 6vw, 54px); line-height:1.08; margin-bottom:16px; letter-spacing:-.02em; }
+  h2 { font-size: clamp(22px, 4.6vw, 37px); line-height:1.15; margin-bottom:18px; letter-spacing:-.01em; }
+  h3 { font-size: clamp(17px, 2.6vw, 20px); margin: 16px 0 8px; }
+  p { color: var(--fg-soft); margin-bottom:13px; font-size: clamp(15px, 2.1vw, 17px); }
+  .lead { font-size: clamp(17px, 2.6vw, 20px); color: var(--fg); }
+  strong { color: var(--fg); }
+  ul, ol { margin: 8px 0 14px 22px; color: var(--fg-soft); font-size: clamp(15px,2.1vw,17px); }
+  li { margin-bottom: 7px; }
+  code.inline { background: var(--accent-soft); color: var(--accent); padding:1px 6px; border-radius:6px;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size:.9em; word-break: break-word; }
+
+  .card { background: var(--bg-2); border:1px solid var(--border); border-radius:16px;
+    padding:20px 22px; box-shadow: var(--shadow); margin-bottom:14px; }
+  .grid { display:grid; gap:14px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 820px) { .grid-3, .grid-4 { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 620px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .pill { display:inline-block; padding:4px 12px; border-radius:999px; background: var(--accent-soft);
+    color: var(--accent); font-size:13px; font-weight:600; margin:0 6px 6px 0; }
+  .emoji { font-size:28px; display:block; margin-bottom:6px; }
+
+  .analogy { background: linear-gradient(135deg, var(--accent-soft), transparent);
+    border-left:4px solid var(--accent-2); border-radius:10px; padding:12px 16px; margin:12px 0;
+    font-style: italic; color: var(--fg); font-size: clamp(14.5px,2.1vw,17px); }
+  .warnbox { background: linear-gradient(135deg, rgba(224,138,12,.16), transparent);
+    border-left:4px solid var(--warn); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+  .okbox { background: linear-gradient(135deg, rgba(28,156,104,.14), transparent);
+    border-left:4px solid var(--ok); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+
+  /* Код */
+  pre { background: var(--code-bg); color:#e6e9f2; border-radius:14px; padding:16px 18px;
+    overflow-x:auto; -webkit-overflow-scrolling: touch;
+    font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-size: clamp(12.5px, 1.7vw, 14px); line-height:1.75; box-shadow: var(--shadow); margin-bottom:14px; }
+  pre code { font-family: inherit; }
+  .tok-kw   { color:#ff8bbd; font-weight:600; }
+  .tok-type { color:#7fd1ff; }
+  .tok-str  { color:#9ae88a; }
+  .tok-num  { color:#f5c451; }
+  .tok-com  { color:#6f7a99; font-style:italic; }
+  .tok-mth  { color:#c9a2ff; }
+
+  /* Кликабельный код */
+  .codeexp { background: var(--code-bg); border-radius:14px; padding:16px 18px; overflow-x:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14.5px);
+    line-height:2.1; box-shadow: var(--shadow); color:#e6e9f2; margin-bottom:12px; }
+  .cx { border-radius:6px; padding:2px 4px; cursor:pointer; transition: background .2s, outline .2s;
+    outline: 2px dashed transparent; outline-offset:2px; }
+  .cx:hover { background: rgba(255,255,255,.13); }
+  .cx.sel { background: rgba(255,255,255,.2); outline-color: var(--accent); }
+  .exp-panel { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--accent);
+    border-radius:12px; padding:14px 16px; min-height:96px; box-shadow: var(--shadow); }
+  .exp-panel .et { font-weight:700; margin-bottom:4px; font-family:"SF Mono",Menlo,Consolas,monospace;
+    color: var(--accent); font-size:15px; }
+  .exp-panel .ed { color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .tap-hint { font-size:13px; color:var(--fg-soft); margin-bottom:10px; }
+
+  /* Консоль */
+  .term { background:#0b0f1c; border-radius:14px; box-shadow: var(--shadow); overflow:hidden; margin-bottom:12px; }
+  .term-bar { background:#191f33; padding:8px 13px; display:flex; align-items:center; gap:7px; }
+  .term-bar i { width:11px; height:11px; border-radius:50%; display:block; }
+  .term-bar .r{background:#ff5f56;} .term-bar .y{background:#ffbd2e;} .term-bar .g{background:#27c93f;}
+  .term-bar .tt { color:#8893b3; font-size:12px; margin-left:6px;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .term-body { padding:14px 16px; min-height:110px; color:#d8deee;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14px); line-height:1.8;
+    white-space: pre-wrap; word-break: break-word; }
+  .term-body .out { color:#9ae88a; }
+  .term-body .errl { color:#ff7ea6; }
+  .term-body .dim { color:#6f7a99; }
+
+  /* Конвейер компиляции */
+  .pipe { display:flex; align-items:stretch; gap:8px; overflow-x:auto; padding:4px 2px 10px; }
+  .stage { flex:1 0 128px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    padding:12px 10px; text-align:center; transition: all .35s; position:relative; }
+  .stage.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); transform: translateY(-4px); }
+  .stage.fail { border-color: var(--err); box-shadow:0 0 0 4px rgba(220,63,107,.18); }
+  .stage .si { font-size:24px; display:block; margin-bottom:4px; }
+  .stage .sn { font-weight:700; font-size:14px; }
+  .stage .sd { font-size:12px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .pipe-arrow { align-self:center; color: var(--accent); font-weight:700; flex:0 0 auto; }
+  .ctrls { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+
+  /* Переменная-коробка */
+  .boxview { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .varbox { width:150px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    text-align:center; padding:12px; transition: all .3s; }
+  .varbox.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .varbox .vname { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--accent-2);
+    font-weight:700; }
+  .varbox .vtype { font-size:11.5px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .varbox .vval { font-size:30px; font-weight:800; margin-top:6px; min-height:42px;
+    display:flex; align-items:center; justify-content:center; }
+  .varbox .vval.empty { color: var(--fg-soft); font-size:15px; font-weight:500; font-style:italic; }
+  .stepline { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#9ae88a;
+    padding:10px 14px; border-radius:10px; font-size: clamp(13px,1.8vw,14.5px); flex:1 1 220px;
+    display:flex; align-items:center; min-height:44px; }
+  .stepnote { color: var(--fg-soft); font-size: clamp(14px,2vw,16px); margin-top:10px; min-height:48px; }
+
+  /* Переключатель типов */
+  .tabs { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab { background: var(--bg-2); border:1.5px solid var(--border); border-radius:10px; padding:8px 14px;
+    cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--fg);
+    transition: all .2s; font-weight:600; }
+  .tab:hover { border-color: var(--accent); }
+  .tab.on { background: var(--accent); color:#fff; border-color: var(--accent); }
+  .typegrid { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  @media (max-width: 620px) { .typegrid { grid-template-columns: 1fr; } }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:7px 0;
+    border-bottom:1px dashed var(--border); font-size: clamp(14px,2vw,15.5px); }
+  .kv:last-child { border-bottom:none; }
+  .kv .k { color: var(--fg-soft); }
+  .kv .v { font-family:"SF Mono",Menlo,Consolas,monospace; text-align:right; word-break:break-word; }
+
+  /* Демо-кнопки выражений */
+  .exprlist { display:grid; gap:9px; }
+  .expr { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; padding:11px 14px;
+    cursor:pointer; transition: all .2s; }
+  .expr:hover { border-color: var(--accent); }
+  .expr .code { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px);
+    flex:1 1 190px; color: var(--fg); }
+  .expr .res { font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:700; font-size:15px;
+    padding:3px 11px; border-radius:8px; background: var(--border); color: var(--fg-soft);
+    min-width:74px; text-align:center; transition: all .25s; }
+  .expr.shown .res { background: rgba(28,156,104,.16); color: var(--ok); }
+  .expr.shown.bad .res { background: rgba(220,63,107,.16); color: var(--err); }
+  .expr .why { flex-basis:100%; font-size:13.5px; color: var(--fg-soft); display:none; }
+  .expr.shown .why { display:block; }
+
+  /* Проверка имён */
+  .namelist { display:grid; gap:9px; }
+  .nm { display:flex; align-items:center; gap:11px; flex-wrap:wrap; background: var(--bg-2);
+    border:1.5px solid var(--border); border-radius:12px; padding:10px 14px; cursor:pointer; transition:all .2s; }
+  .nm:hover { border-color: var(--accent); }
+  .nm .n { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; flex:1 1 150px; }
+  .nm .verdict { font-size:20px; opacity:0; transition:opacity .25s; }
+  .nm.shown .verdict { opacity:1; }
+  .nm .rsn { flex-basis:100%; font-size:13.5px; color:var(--fg-soft); display:none; }
+  .nm.shown .rsn { display:block; }
+
+  /* Аккордеон */
+  .accordion { border:1px solid var(--border); border-radius:14px; overflow:hidden;
+    background: var(--bg-2); box-shadow: var(--shadow); }
+  .acc-item { border-bottom:1px solid var(--border); }
+  .acc-item:last-child { border-bottom:none; }
+  .acc-head { display:flex; align-items:center; gap:11px; padding:14px 16px; cursor:pointer;
+    font-weight:600; font-size: clamp(15px,2.1vw,17px); transition: background .2s; }
+  .acc-head:hover { background: var(--accent-soft); }
+  .acc-head .chev { margin-left:auto; transition: transform .3s; color: var(--accent); font-size:19px; }
+  .acc-item.open .chev { transform: rotate(90deg); }
+  .acc-body { max-height:0; overflow:hidden; transition: max-height .35s ease; }
+  .acc-body-inner { padding: 0 16px 16px; color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .acc-body-inner pre { margin-top:10px; }
+  .acc-icon { font-size:21px; }
+
+  /* Таблица */
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:14px;
+    box-shadow: var(--shadow); border:1px solid var(--border); margin-bottom:14px; }
+  table { border-collapse: collapse; width:100%; background: var(--bg-2);
+    font-size: clamp(13.5px,1.9vw,15px); min-width: 520px; }
+  th, td { padding:11px 13px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { background: var(--accent-soft); color: var(--fg); font-weight:700; }
+  td code, th code { font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  /* Квиз */
+  .quiz-opt { display:block; width:100%; text-align:left; padding:13px 16px; margin-bottom:9px;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; cursor:pointer;
+    font-size: clamp(14.5px,2vw,16px); color: var(--fg); transition: all .2s; font-family:inherit; }
+  .quiz-opt:hover { border-color: var(--accent); }
+  .quiz-opt.correct { border-color: var(--ok); background: rgba(28,156,104,.13); }
+  .quiz-opt.wrong { border-color: var(--err); background: rgba(220,63,107,.13); }
+  .quiz-fb { margin-top:6px; font-weight:600; min-height:24px; font-size:15px; }
+  .qcode { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#e6e9f2;
+    padding:12px 14px; border-radius:10px; margin-bottom:12px; overflow-x:auto;
+    font-size: clamp(13px,1.8vw,14.5px); }
+
+  /* SVG */
+  .svg-wrap { display:flex; justify-content:center; background: var(--bg-2); border:1px solid var(--border);
+    border-radius:16px; padding:14px; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:14px; }
+  svg { max-width:100%; height:auto; }
+
+  /* Навигация */
+  .nav-dots { position: fixed; right:14px; top:50%; transform: translateY(-50%); z-index:110;
+    display:flex; flex-direction:column; gap:9px; }
+  .dot { width:10px; height:10px; border-radius:50%; background: var(--border); cursor:pointer;
+    transition: all .2s; border:none; padding:0; }
+  .dot.active { background: var(--accent); transform: scale(1.45); }
+  @media (max-width: 1100px) { .nav-dots { display:none; } }
+
+  #bottomnav { position: fixed; bottom:0; left:0; right:0; z-index:115;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    padding:9px 12px; background: var(--bg-2);
+    background: color-mix(in srgb, var(--bg-2) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-top:1px solid var(--border); }
+  #bottomnav .btn { padding:9px 16px; font-size:15px; }
+  #slidecount { font-size:13px; color: var(--fg-soft); min-width:62px; text-align:center;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  .hint { font-size:13.5px; color: var(--fg-soft); text-align:center; margin-top:26px; }
+  .foot { text-align:center; color: var(--fg-soft); font-size:14px; padding:22px 10px 6px; }
+  .split { display:grid; grid-template-columns: 1fr 1fr; gap:14px; align-items:start; }
+  @media (max-width: 780px) { .split { grid-template-columns: 1fr; } }
+  .mini { font-size:13.5px; }
+  .center { text-align:center; }
+  @media (max-width: 620px) {
+    .slide { min-height: auto; padding: 66px 0 34px; }
+    .deck { padding-bottom: 110px; }
+  }
+
+
+  /* ===== Общие элементы из прошлых уроков ===== */
+  /* SVG-элементы */
+  .s-box { fill: var(--bg-2); stroke: var(--border); stroke-width:2; }
+  .s-box-a { fill: var(--accent-soft); stroke: var(--accent); stroke-width:2.5; }
+  .s-box-b { fill: var(--bg); stroke: var(--accent-2); stroke-width:2; stroke-dasharray:6 5; }
+  .s-t { fill: var(--fg); font: 700 17px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .s-s { fill: var(--fg-soft); font: 14px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .s-m { fill: var(--fg-soft); font: 13px "SF Mono", Menlo, Consolas, monospace; }
+  .s-line { stroke: var(--fg-soft); stroke-width:2; fill:none; }
+  .s-acc { stroke: var(--accent); stroke-width:3; fill:none; }
+  .s-acc2 { stroke: var(--accent-2); stroke-width:3; fill:none; }
+  .s-ok { stroke: var(--ok); stroke-width:3; fill:none; }
+  .s-dot-main { fill: var(--accent-2); }
+  .s-dot-br { fill: var(--accent); }
+  .s-fill-acc { fill: var(--accent); }
+  .s-fill-acc2 { fill: var(--accent-2); }
+  .s-fill-ok { fill: var(--ok); }
+  .sdlc-node { cursor:pointer; }
+  .sdlc-node circle { fill: var(--bg-2); stroke: var(--border); stroke-width:2.5; transition: all .25s; }
+  .sdlc-node:hover circle { stroke: var(--accent); }
+  .sdlc-node.on circle { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3.5; }
+  .sdlc-node text { pointer-events:none; }
+
+  /* Охота на ошибки */
+  .hunt { background: var(--code-bg); border-radius:14px; padding:12px 0; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:12px; }
+  .hl { display:flex; gap:12px; padding:2px 16px; cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace;
+    font-size: clamp(12.5px,1.7vw,14px); line-height:1.9; color:#e6e9f2; white-space:pre; transition: background .2s; }
+  .hl:hover { background: rgba(255,255,255,.07); }
+  .hl .ln { color:#5d6886; min-width:22px; text-align:right; user-select:none; }
+  .hl.found { background: rgba(220,63,107,.38); box-shadow: inset 4px 0 0 #ff6b93; }
+  .hl.okline { background: rgba(28,156,104,.18); }
+  #huntList { list-style:none; margin:0 0 14px 0; padding:0; }
+  #huntList li { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--err);
+    border-radius:10px; padding:9px 13px; margin-bottom:8px; font-size: clamp(14px,2vw,15.5px); animation: pop .3s ease; }
+  .counter-big { font-size:22px; font-weight:800; color: var(--accent); }
+
+  /* Живая консоль */
+  .term-body .inl { color:#9ae88a; }
+  .term-body input.tin { background:transparent; border:none; outline:none; color:#9ae88a; caret-color:#9ae88a;
+    font:inherit; width: 60%; min-width:140px; padding:0; border-bottom:1px dashed #3d4a6b; }
+  .term-body .exit0 { color:#6f7a99; }
+  .term-body .exit1 { color:#ff7ea6; }
+  .optrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0 12px; font-size:15px; color: var(--fg-soft); }
+  .optrow label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+
+  /* Формы-песочницы */
+  .play { display:grid; gap:10px; }
+  .field { display:flex; flex-direction:column; gap:4px; font-size:13.5px; color: var(--fg-soft); }
+  .field input, .field select { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:16px; padding:9px 12px;
+    border-radius:10px; border:1.5px solid var(--border); background: var(--bg-2); color: var(--fg); min-width:0; }
+  .field input:focus, .field select:focus { outline:none; border-color: var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .fields { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap:10px; }
+  .field, .play, .play > * { min-width:0; }
+  .field select { width:100%; max-width:100%; text-overflow:ellipsis; }
+  .outrow { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+    padding:9px 13px; border-radius:10px; background: var(--bg-2); border:1px solid var(--border);
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px); }
+  .outrow .ov { font-weight:700; }
+  .outrow .ov.t { color: var(--ok); }
+  .outrow .ov.f { color: var(--err); }
+  .outrow .ov.x { color: var(--err); font-weight:600; font-size:.92em; }
+  .outrow .on { color: var(--fg-soft); font-weight:400; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; font-size:13px; width:100%; }
+  .presets { display:flex; gap:6px; flex-wrap:wrap; }
+  .presets .btn { padding:6px 10px; font-size:13px; box-shadow:none; }
+
+
+  /* ===== Новое для урока 5 ===== */
+  @keyframes pop { from { transform: scale(.7); opacity:0; } to { transform: scale(1); opacity:1; } }
+  /* Код с подсветкой выполненных строк */
+  .code-lines { background: var(--code-bg); border-radius:14px; padding:10px 0; box-shadow: var(--shadow);
+    overflow-x:auto; margin-bottom:12px; }
+  .code-lines .pl { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14px);
+    color:#c8cfe0; padding:1px 16px 1px 12px; white-space:pre; border-left:4px solid transparent;
+    line-height:1.9; transition: background .25s, border-color .25s, opacity .25s; }
+  .code-lines .pl.run { background: rgba(28,156,104,.22); border-left-color:#35c98c; }
+  .code-lines .pl.no { background: rgba(220,63,107,.16); border-left-color:#ff6b93; }
+  .code-lines .pl.pass { background: rgba(240,169,44,.12); border-left-color:#f0a92c; }
+  .code-lines .pl.skip { opacity:.36; }
+  .code-lines .pl.brk { cursor:pointer; }
+  .code-lines .pl.brk:hover { background: rgba(255,255,255,.08); }
+  .lb { display:inline-block; margin-left:14px; font-size:11.5px; padding:0 8px; border-radius:6px;
+    font-weight:700; line-height:1.7; vertical-align:middle; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .lb.t { background: rgba(53,201,140,.22); color:#7ef0b9; }
+  .lb.f { background: rgba(255,107,147,.2); color:#ff9cb8; }
+  .lb.n { background: rgba(255,255,255,.09); color:#9aa5c4; }
+  .lb.w { background: rgba(240,169,44,.22); color:#ffd27a; }
+
+  input[type=range] { width:100%; accent-color: var(--accent); }
+  .rangebox { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0 12px; }
+  .rangebox input[type=range] { flex:1 1 220px; }
+  .rangebox .rv { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:24px; font-weight:800;
+    color: var(--accent); min-width:64px; text-align:center; }
+  .notebox { min-height:48px; }
+
+  /* Блок-схема и деревья */
+  .fc-path { stroke: var(--border); stroke-width:3; fill:none; transition: stroke .3s, stroke-width .3s; }
+  .fc-path.ok { stroke: var(--ok); stroke-width:5; }
+  .fc-path.no { stroke: var(--err); stroke-width:5; }
+  .fc-node rect, .fc-node polygon { fill: var(--bg-2); stroke: var(--border); stroke-width:2; transition: all .3s; }
+  .fc-node.on rect, .fc-node.on polygon { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3; }
+  .fc-node text { pointer-events:none; }
+  .fc-lbl { fill: var(--fg-soft); font: 700 14px -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* Логические переключатели */
+  .bools { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .bsw { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:17px; font-weight:700; padding:12px 18px;
+    border-radius:14px; border:2px solid var(--border); background: var(--bg-2); color: var(--fg); cursor:pointer;
+    transition: all .2s; min-width:150px; }
+  .bsw:hover { transform: translateY(-2px); }
+  .bsw.t { border-color: var(--ok); background: rgba(28,156,104,.13); }
+  .bsw.f { border-color: var(--err); background: rgba(220,63,107,.11); }
+  .bres { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:12px; }
+  .bres .card { margin:0; text-align:center; padding:14px 10px; }
+  .bres .op { font-family:"SF Mono",Menlo,Consolas,monospace; color: var(--fg-soft); font-size:14px; }
+  .bres .val { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:26px; font-weight:800; margin-top:4px; }
+  .val.t, td.t, .tv { color: var(--ok); }
+  .val.f, td.f, .fv { color: var(--err); }
+  td.t, td.f { font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:700; }
+  tr.cur td { background: var(--accent-soft); }
+  tr.clickable { cursor:pointer; }
+
+  /* Шаги вычисления */
+  .steps { list-style:none; margin:0 0 12px; padding:0; display:grid; gap:8px; }
+  .steps li { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--accent-2);
+    border-radius:10px; padding:9px 13px; font-size: clamp(14px,2vw,15.5px); color: var(--fg); animation: pop .3s ease; }
+  .steps li code { font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .steps li.skipd { border-left-color: var(--warn); }
+  .steps li.err { border-left-color: var(--err); }
+  .steps li.fin { border-left-color: var(--ok); font-weight:600; }
+
+  /* Ссылки на строки */
+  .ref { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-family:"SF Mono",Menlo,Consolas,monospace;
+    font-size: clamp(13px,1.9vw,15px); margin-bottom:10px; }
+  .ref .var { padding:6px 12px; border:2px solid var(--accent-2); border-radius:10px; background: var(--bg-2); min-width:90px; text-align:center; }
+  .ref .addr { padding:6px 10px; background: var(--code-bg); color:#f5c451; border-radius:8px; }
+  .ref .obj { padding:6px 14px; border:2px solid var(--border); border-radius:10px; background: var(--bg-2); }
+  .ref .obj.same { border-color: var(--ok); box-shadow: 0 0 0 3px rgba(28,156,104,.15); }
+  .ref .arrow { color: var(--fg-soft); }
+
+  /* Тернарный */
+  .tern { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13.5px,2vw,16px); background: var(--bg-2);
+    border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:10px; overflow-x:auto; white-space:nowrap; }
+  .tern .part { padding:2px 6px; border-radius:6px; transition: all .25s; display:inline-block; }
+  .tern .cond { background: rgba(47,111,237,.12); }
+  .tern .pick { background: rgba(28,156,104,.2); outline:2px solid var(--ok); }
+  .tern .drop { opacity:.38; text-decoration: line-through; }
+  .tern .res { margin-left:10px; color: var(--accent); font-weight:700; }
+
+  .daybtns { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .daybtns .btn { box-shadow:none; padding:7px 13px; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .daybtns .btn.on { background: var(--accent); color:#fff; border-color: var(--accent); }
+  .scope-ok { border-left-color: var(--ok) !important; }
+  .scope-bad { border-left-color: var(--err) !important; }
+  .chk { display:flex; align-items:center; gap:8px; cursor:pointer; color: var(--fg-soft); font-size:15px; }
+  .chk input { width:18px; height:18px; accent-color: var(--accent); }
+
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="topbar">
+  <button class="btn" id="themeBtn" title="Светлая / тёмная тема">🌙 Тема</button>
+</div>
+<div class="nav-dots" id="navDots"></div>
+
+<div class="deck">
+
+  <!-- 1 · Титул -->
+  <section class="slide">
+    <span class="kicker">Урок 5 · Основы программирования</span>
+    <h1>Условия: программа принимает решения</h1>
+    <p class="lead">До сих пор программа шла по одной колее: строка за строкой, всегда одинаково. Сегодня у колеи появятся <strong>стрелки</strong>. Программа научится говорить «если… то…, иначе…», склеивать условия через <code class="inline">&amp;&amp;</code> и <code class="inline">||</code>, правильно сравнивать строки и <strong>перестанет падать</strong> от неправильного ввода.</p>
+    <div>
+      <span class="pill">if / else</span>
+      <span class="pill">else if</span>
+      <span class="pill">&amp;&amp; || !</span>
+      <span class="pill">Короткое замыкание</span>
+      <span class="pill">Область видимости</span>
+      <span class="pill">equals</span>
+      <span class="pill">? :</span>
+      <span class="pill">switch</span>
+      <span class="pill">hasNextInt</span>
+    </div>
+    <p class="hint">↓ Листай вниз, жми стрелки ← → или кнопки внизу экрана. Почти на каждом слайде есть что покрутить: ползунки, переключатели, живая консоль.</p>
+  </section>
+
+  <!-- 2 · Зачем решения -->
+  <section class="slide">
+    <span class="kicker">1 · Зачем программе решения</span>
+    <h2>Ветвление: дорога раздваивается</h2>
+    <p>Мы постоянно решаем по схеме «<strong>если</strong> идёт дождь — возьму зонт». Программам нужно то же: банкомат проверяет баланс, сайт проверяет пароль, игра проверяет, остались ли жизни. Место, где путь программы раздваивается, называется <strong>ветвлением</strong>, а каждый путь — <strong>веткой</strong>.</p>
+    <div class="split">
+      <div>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 640 400" width="600" role="img" aria-label="Блок-схема проверки возраста">
+            <g class="fc-node" id="fcStart"><rect x="220" y="8" width="200" height="46" rx="12"/><text class="s-t" x="320" y="37" text-anchor="middle">прочитать age</text></g>
+            <path class="fc-path" id="fcP0" d="M320 54 V86"/>
+            <g class="fc-node" id="fcQ"><polygon points="320,86 455,146 320,206 185,146"/><text class="s-t" x="320" y="151" text-anchor="middle">age &gt;= 18 ?</text></g>
+            <path class="fc-path" id="fcYes" d="M185 146 H100 V236"/>
+            <path class="fc-path" id="fcNo" d="M455 146 H540 V236"/>
+            <text class="fc-lbl" x="140" y="136" text-anchor="middle">да</text>
+            <text class="fc-lbl" x="500" y="136" text-anchor="middle">нет</text>
+            <g class="fc-node" id="fcYesBox"><rect x="10" y="236" width="180" height="50" rx="12"/><text class="s-t" x="100" y="267" text-anchor="middle">«Доступ открыт»</text></g>
+            <g class="fc-node" id="fcNoBox"><rect x="450" y="236" width="180" height="50" rx="12"/><text class="s-t" x="540" y="267" text-anchor="middle">«Доступ закрыт»</text></g>
+            <path class="fc-path" id="fcYesJoin" d="M100 286 V325 H320"/>
+            <path class="fc-path" id="fcNoJoin" d="M540 286 V325 H320"/>
+            <path class="fc-path" id="fcEndP" d="M320 325 V346"/>
+            <g class="fc-node" id="fcEnd"><rect x="220" y="346" width="200" height="46" rx="12"/><text class="s-t" x="320" y="375" text-anchor="middle">«До свидания»</text></g>
+          </svg>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h3 style="margin-top:0">Попробуй: введи возраст</h3>
+          <div class="field"><label for="fcAge">age</label><input id="fcAge" type="number" value="20"></div>
+          <div class="presets" style="margin-top:8px">
+            <button class="btn" data-v="12">12</button><button class="btn" data-v="17">17</button>
+            <button class="btn" data-v="18">18</button><button class="btn" data-v="40">40</button>
+          </div>
+          <p id="fcRes" style="margin-top:12px; font-family:'SF Mono',Menlo,Consolas,monospace"></p>
+        </div>
+        <p>Внутри ромба — вопрос, на который можно ответить только <strong>«да» или «нет»</strong>. Это уже знакомое по уроку 4 сравнение с результатом типа <code class="inline">boolean</code>. Выражение <code class="inline">boolean</code>, которое выбирает ветку, называется <strong>условием</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · Синтаксис if -->
+  <section class="slide">
+    <span class="kicker">2 · if</span>
+    <h2>Как устроен <code class="inline">if</code></h2>
+    <p class="tap-hint">👆 Нажимай на части кода — справа появится объяснение.</p>
+    <div class="split">
+      <div class="codeexp"><span class="cx" data-t="if" data-d="Ключевое слово «если». За ним в круглых скобках всегда идёт условие.">if</span> <span class="cx" data-t="( ... )" data-d="Круглые скобки обязательны. Внутри — условие: выражение типа boolean. Число или строка здесь — ошибка компиляции: if (x) не работает, нужно if (x != 0).">(age &gt;= 18)</span> <span class="cx" data-t="{" data-d="Начало блока. Блок — группа инструкций, которая выполняется целиком или не выполняется вовсе.">{</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="cx" data-t="тело if" data-d="Строки внутри блока выполняются, только если условие равно true. Их сдвигают на 4 пробела: отступ показывает человеку, что строка подчиняется условию. Компилятору отступы безразличны.">System.out.println("Доступ открыт.");</span><br>
+<span class="cx" data-t="}" data-d="Конец блока. После него программа идёт дальше в любом случае.">}</span><br>
+<span class="cx" data-t="после блока" data-d="Эта строка выполняется всегда, при любом возрасте: она уже не относится к if.">System.out.println("До свидания!");</span></div>
+      <div class="exp-panel" id="cxPanel"><div class="et">👈 выбери часть кода</div><div class="ed">Здесь появится объяснение.</div></div>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">1️⃣</span><strong>Вычислить</strong><p class="mini">Java вычисляет условие в скобках, получается <code class="inline">true</code> или <code class="inline">false</code>.</p></div>
+      <div class="card"><span class="emoji">✅</span><strong>true</strong><p class="mini">Выполняются все строки блока, потом программа идёт дальше.</p></div>
+      <div class="card"><span class="emoji">⏭️</span><strong>false</strong><p class="mini">Блок пропускается целиком, программа сразу переходит к строке после <code class="inline">}</code>.</p></div>
+    </div>
+    <div class="analogy">if — охранник у двери в комнату. Ответил «да» — заходишь в комнату (блок), делаешь там всё, что положено, и выходишь. Ответил «нет» — проходишь мимо по коридору. Дальше по коридору идут все.</div>
+  </section>
+
+  <!-- 4 · Ловушки if -->
+  <section class="slide">
+    <span class="kicker">2 · if</span>
+    <h2>Две тихие ловушки: скобки и точка с запятой</h2>
+    <p>Эти ошибки не ловит компилятор: программа запускается, но работает неправильно. Переключай варианты и двигай возраст: зелёные строки выполнились, бледные пропущены.</p>
+    <div class="tabs" id="trapTabs">
+      <button class="tab on" data-v="braces">✅ со скобками</button>
+      <button class="tab" data-v="nobraces">⚠️ без скобок</button>
+      <button class="tab" data-v="semi">⚠️ ; после if</button>
+    </div>
+    <div class="rangebox"><span>age =</span><input type="range" id="trapAge" min="0" max="40" value="12"><span class="rv" id="trapAgeV">12</span></div>
+    <div class="split">
+      <div class="code-lines" id="trapCode"></div>
+      <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="trapOut"></div></div>
+    </div>
+    <div class="okbox notebox" id="trapNote"></div>
+    <div class="warnbox"><strong>Правила курса:</strong> фигурные скобки ставим <strong>всегда</strong>, даже для одной строки. После <code class="inline">)</code> в <code class="inline">if</code> точка с запятой не ставится <strong>никогда</strong>.</div>
+  </section>
+
+  <!-- 5 · if-else -->
+  <section class="slide">
+    <span class="kicker">3 · if-else</span>
+    <h2>«Если — то, иначе — это»</h2>
+    <p>У <code class="inline">if</code> есть пара — <code class="inline">else</code> («иначе»). Главное свойство: <strong>выполняется ровно одна ветка из двух</strong>, не обе и не ни одной. У <code class="inline">else</code> нет своего условия: он ловит все остальные случаи.</p>
+    <div class="tabs" id="evenTabs">
+      <button class="tab on" data-v="0">n % 2 == 0</button>
+      <button class="tab" data-v="1">n % 2 == 1</button>
+    </div>
+    <div class="split">
+      <div>
+        <div class="code-lines" id="evenCode"></div>
+        <div class="field"><label for="evenN">n (попробуй отрицательные)</label><input id="evenN" type="number" value="7"></div>
+        <div class="presets" style="margin-top:8px">
+          <button class="btn" data-v="4">4</button><button class="btn" data-v="7">7</button>
+          <button class="btn" data-v="0">0</button><button class="btn" data-v="-4">-4</button><button class="btn" data-v="-7">-7</button>
+        </div>
+      </div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="evenOut"></div></div>
+        <div class="notebox" id="evenNote"></div>
+      </div>
+    </div>
+    <div class="analogy">if-else — развилка дороги: идти сразу по двум нельзя, стоять на месте тоже. Какая-то одна дорога будет выбрана обязательно.</div>
+  </section>
+
+  <!-- 6 · else if -->
+  <section class="slide">
+    <span class="kicker">4 · else if</span>
+    <h2>Цепочка условий: первая подходящая корзина</h2>
+    <p>Java проверяет условия <strong>сверху вниз</strong>. Первое истинное условие выигрывает: его блок выполняется, а остальные проверки <strong>даже не вычисляются</strong>. Если не подошло ни одно — выполняется последний <code class="inline">else</code>. Двигай баллы и переключай варианты кода.</p>
+    <div class="tabs" id="gradeTabs">
+      <button class="tab on" data-v="ok">✅ правильный порядок</button>
+      <button class="tab" data-v="bad">⚠️ неправильный порядок</button>
+      <button class="tab" data-v="sep">⚠️ отдельные if</button>
+    </div>
+    <div class="rangebox"><span>score =</span><input type="range" id="gradeS" min="0" max="100" value="80"><span class="rv" id="gradeV">80</span></div>
+    <div class="presets" style="margin-bottom:12px">
+      <button class="btn" data-v="59">59</button><button class="btn" data-v="60">60</button>
+      <button class="btn" data-v="74">74</button><button class="btn" data-v="75">75</button>
+      <button class="btn" data-v="89">89</button><button class="btn" data-v="90">90</button><button class="btn" data-v="95">95</button>
+    </div>
+    <div class="split">
+      <div class="code-lines" id="gradeCode"></div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="gradeOut"></div></div>
+        <div class="notebox" id="gradeNote"></div>
+      </div>
+    </div>
+    <div class="analogy">Цепочка else if — сортировочная горка для писем: письмо катится сверху и падает в первую подходящую корзину. До нижних корзин оно не докатится, даже если подходит и им.</div>
+  </section>
+
+  <!-- 7 · Порядок и границы -->
+  <section class="slide">
+    <span class="kicker">4 · else if</span>
+    <h2>Порядок проверок и границы</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-top:0">Сначала — самое узкое условие</h3>
+        <p>Каждое число больше 90 больше и 60. Если первой стоит проверка <code class="inline">score &gt;= 60</code>, отличник «застревает» в ней и получает тройку, а ветки «4» и «5» становятся <strong>недостижимыми</strong>.</p>
+        <p class="mini">Для <code class="inline">&gt;=</code> — от большего числа к меньшему. Для <code class="inline">&lt;=</code> — от меньшего к большему.</p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Цепочка или отдельные if?</h3>
+        <p><strong>Цепочка</strong> — когда варианты исключают друг друга: оценка бывает только одна.</p>
+        <p><strong>Отдельные if</strong> — когда проверки независимы и могут сработать вместе: стипендия <em>и</em> грамота.</p>
+      </div>
+    </div>
+    <h3>Ошибки живут на границах</h3>
+    <p>Перепутать <code class="inline">&gt;</code> и <code class="inline">&gt;=</code> легко, а заметить можно только на самой границе. Для каждой границы проверяй <strong>три значения</strong>: чуть меньше, ровно на границе, чуть больше.</p>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 760 130" width="740" role="img" aria-label="Шкала баллов с границами оценок">
+        <rect x="30" y="50" width="354" height="26" rx="6" style="fill:rgba(220,63,107,.25)"/>
+        <rect x="384" y="50" width="90" height="26" rx="0" style="fill:rgba(224,138,12,.3)"/>
+        <rect x="474" y="50" width="84" height="26" rx="0" style="fill:rgba(47,111,237,.28)"/>
+        <rect x="558" y="50" width="172" height="26" rx="6" style="fill:rgba(28,156,104,.32)"/>
+        <text class="s-t" x="207" y="40" text-anchor="middle">2</text>
+        <text class="s-t" x="429" y="40" text-anchor="middle">3</text>
+        <text class="s-t" x="516" y="40" text-anchor="middle">4</text>
+        <text class="s-t" x="644" y="40" text-anchor="middle">5</text>
+        <text class="s-m" x="30" y="98" text-anchor="middle">0</text>
+        <text class="s-m" x="384" y="98" text-anchor="middle">60</text>
+        <text class="s-m" x="474" y="98" text-anchor="middle">75</text>
+        <text class="s-m" x="558" y="98" text-anchor="middle">90</text>
+        <text class="s-m" x="730" y="98" text-anchor="middle">100</text>
+        <text class="s-s" x="384" y="122" text-anchor="middle">59 · 60 · 61</text>
+        <text class="s-s" x="474" y="122" text-anchor="middle">74 · 75 · 76</text>
+        <text class="s-s" x="558" y="122" text-anchor="middle">89 · 90 · 91</text>
+      </svg>
+    </div>
+    <div class="okbox">Каждая следующая проверка в цепочке «знает», что все предыдущие провалились. Поэтому во второй ветке не нужно писать <code class="inline">score &gt;= 75 &amp;&amp; score &lt; 90</code>: если программа дошла до неё, <code class="inline">score</code> точно меньше 90.</div>
+  </section>
+
+  <!-- 8 · Вложенные условия -->
+  <section class="slide">
+    <span class="kicker">5 · Вложенные условия</span>
+    <h2><code class="inline">if</code> внутри <code class="inline">if</code></h2>
+    <p>Внутри блока может стоять любой код, в том числе другой <code class="inline">if</code>. Внутреннее условие проверяется, <strong>только если внешнее истинно</strong>: для 15-летнего вопрос про билет уже неважен.</p>
+    <div class="split">
+      <pre><code class="java">if (age &gt;= 18) {
+    if (hasTicket) {
+        System.out.println("Проходите!");
+    } else {
+        System.out.println("Купите билет.");
+    }
+} else {
+    System.out.println("Фильм 18+, вход запрещён.");
+}</code></pre>
+      <div>
+        <div class="fields">
+          <div class="field"><label for="nestAge">age</label><input id="nestAge" type="number" value="20"></div>
+          <div class="field"><label>hasTicket</label><label class="chk"><input type="checkbox" id="nestTicket" checked> есть билет</label></div>
+        </div>
+        <div class="svg-wrap" style="margin-top:12px">
+          <svg viewBox="0 0 600 270" width="560" role="img" aria-label="Дерево вложенных условий">
+            <g class="fc-node" id="nQ1"><rect x="220" y="10" width="160" height="44" rx="22"/><text class="s-t" x="300" y="38" text-anchor="middle">age &gt;= 18 ?</text></g>
+            <path class="fc-path" id="nP1" d="M240 54 L160 110"/>
+            <path class="fc-path" id="nP2" d="M360 54 L450 110"/>
+            <text class="fc-lbl" x="185" y="82">да</text><text class="fc-lbl" x="415" y="82">нет</text>
+            <g class="fc-node" id="nQ2"><rect x="70" y="110" width="180" height="44" rx="22"/><text class="s-t" x="160" y="138" text-anchor="middle">hasTicket ?</text></g>
+            <g class="fc-node" id="nNo"><rect x="360" y="110" width="200" height="44" rx="10"/><text class="s-s" x="460" y="137" text-anchor="middle">«вход запрещён»</text></g>
+            <path class="fc-path" id="nP3" d="M110 154 L70 210"/>
+            <path class="fc-path" id="nP4" d="M210 154 L260 210"/>
+            <text class="fc-lbl" x="62" y="186">да</text><text class="fc-lbl" x="242" y="186">нет</text>
+            <g class="fc-node" id="nYes"><rect x="5" y="210" width="150" height="44" rx="10"/><text class="s-s" x="80" y="237" text-anchor="middle">«проходите»</text></g>
+            <g class="fc-node" id="nBuy"><rect x="185" y="210" width="170" height="44" rx="10"/><text class="s-s" x="270" y="237" text-anchor="middle">«купите билет»</text></g>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="accordion">
+      <div class="acc-item">
+        <div class="acc-head"><span class="acc-icon">🪝</span>Висячий else: почему скобки спасают<span class="chev">›</span></div>
+        <div class="acc-body"><div class="acc-body-inner">
+          <p>Кому принадлежит <code class="inline">else</code> в этом коде без скобок?</p>
+          <pre><code class="java">if (age &gt;= 18)
+    if (hasTicket)
+        System.out.println("Проходите");
+else
+    System.out.println("Вход запрещён");   // отступ врёт!</code></pre>
+          <p>Отступ говорит: внешнему. Но Java на отступы не смотрит: <strong><code class="inline">else</code> всегда относится к ближайшему <code class="inline">if</code> без пары</strong>, то есть к внутреннему. Взрослый без билета услышит «Вход запрещён», а ребёнок — вообще ничего. Это классическая проблема <strong>висячего else</strong> (dangling else), и ещё одна причина всегда ставить фигурные скобки.</p>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · Логические операторы -->
+  <section class="slide">
+    <span class="kicker">6 · Логические операторы</span>
+    <h2><code class="inline">&amp;&amp;</code>, <code class="inline">||</code>, <code class="inline">!</code> — склеиваем условия</h2>
+    <p>«Скидка, если возраст меньше 18 <strong>или</strong> больше 65». «Вход, если логин верный <strong>и</strong> пароль верный». Логические операторы берут <code class="inline">boolean</code> и дают <code class="inline">boolean</code>. Нажимай на переключатели или на строки таблицы.</p>
+    <div class="bools">
+      <button class="bsw t" id="bA">a = true</button>
+      <button class="bsw f" id="bB">b = false</button>
+    </div>
+    <div class="bres">
+      <div class="card"><div class="op">a &amp;&amp; b</div><div class="val" id="rAnd"></div><div class="mini">И: оба true</div></div>
+      <div class="card"><div class="op">a || b</div><div class="val" id="rOr"></div><div class="mini">ИЛИ: хотя бы один</div></div>
+      <div class="card"><div class="op">!a</div><div class="val" id="rNotA"></div><div class="mini">НЕ: наоборот</div></div>
+      <div class="card"><div class="op">!b</div><div class="val" id="rNotB"></div><div class="mini">НЕ: наоборот</div></div>
+    </div>
+    <div class="table-wrap"><table id="ttable">
+      <tr><th>a</th><th>b</th><th>a &amp;&amp; b</th><th>a || b</th></tr>
+      <tr class="clickable" data-a="0" data-b="0"><td class="f">false</td><td class="f">false</td><td class="f">false</td><td class="f">false</td></tr>
+      <tr class="clickable" data-a="0" data-b="1"><td class="f">false</td><td class="t">true</td><td class="f">false</td><td class="t">true</td></tr>
+      <tr class="clickable" data-a="1" data-b="0"><td class="t">true</td><td class="f">false</td><td class="f">false</td><td class="t">true</td></tr>
+      <tr class="clickable" data-a="1" data-b="1"><td class="t">true</td><td class="t">true</td><td class="t">true</td><td class="t">true</td></tr>
+    </table></div>
+    <div class="grid grid-2">
+      <div class="analogy">&amp;&amp; — два замка на одной двери: открыть нужно оба. || — две двери в комнату: войти можно через любую.</div>
+      <div class="warnbox">«Или» в программировании <strong>не исключающее</strong>: <code class="inline">a || b</code> истинно и тогда, когда истинны оба. Символ <code class="inline">|</code> на Mac — <code class="inline">Shift + \</code>.</div>
+    </div>
+  </section>
+
+  <!-- 10 · Диапазоны -->
+  <section class="slide">
+    <span class="kicker">6 · Логические операторы</span>
+    <h2>Проверка диапазона</h2>
+    <p>В математике пишут <code class="inline">0 ≤ x ≤ 100</code>. В Java так нельзя: <code class="inline">0 &lt;= x</code> даёт <code class="inline">boolean</code>, и дальше получается бессмыслица <code class="inline">true &lt;= 100</code>. Нужны <strong>два сравнения, склеенные логическим оператором</strong>. Выбирай условие и двигай <code class="inline">x</code>: на прямой закрашено, где условие истинно.</p>
+    <div class="tabs" id="rangeTabs">
+      <button class="tab on" data-v="in">x &gt;= 0 &amp;&amp; x &lt;= 100</button>
+      <button class="tab" data-v="out">x &lt; 0 || x &gt; 100</button>
+      <button class="tab" data-v="wrong">x &lt; 0 &amp;&amp; x &gt; 100</button>
+      <button class="tab" data-v="math">0 &lt;= x &lt;= 100</button>
+    </div>
+    <div class="rangebox"><span>x =</span><input type="range" id="rangeX" min="-50" max="150" value="40"><span class="rv" id="rangeXV">40</span></div>
+    <div class="svg-wrap"><svg id="rangeSvg" viewBox="0 0 760 120" width="740" role="img" aria-label="Числовая прямая"></svg></div>
+    <div class="notebox" id="rangeNote"></div>
+  </section>
+
+  <!-- 11 · Приоритет и короткое замыкание -->
+  <section class="slide">
+    <span class="kicker">6 · Логические операторы</span>
+    <h2>Приоритет и короткое замыкание</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-top:0">Порядок: <code class="inline">!</code> → <code class="inline">&amp;&amp;</code> → <code class="inline">||</code></h3>
+        <p class="mini">Арифметика и сравнения выполняются <strong>раньше</strong> логики, поэтому <code class="inline">age &gt;= 18 &amp;&amp; age &lt;= 65</code> не требует скобок. <code class="inline">&amp;&amp;</code> выполняется раньше <code class="inline">||</code>, как умножение раньше сложения. А <code class="inline">!</code> — раньше сравнения: <code class="inline">!age &gt; 18</code> — ошибка, нужно <code class="inline">!(age &gt; 18)</code>.</p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Ленивые <code class="inline">&amp;&amp;</code> и <code class="inline">||</code></h3>
+        <p class="mini">Если ответ ясен по левой части, правая <strong>не вычисляется</strong>: <code class="inline">false &amp;&amp; …</code> всегда false, <code class="inline">true || …</code> всегда true. Это <strong>короткое замыкание</strong>. Оно защищает от ошибок: проверка-«охранник» ставится <strong>слева</strong>.</p>
+      </div>
+    </div>
+    <div class="tabs" id="scTabs">
+      <button class="tab on" data-v="guard">b != 0 &amp;&amp; a / b &gt; 2</button>
+      <button class="tab" data-v="bad">a / b &gt; 2 &amp;&amp; b != 0</button>
+    </div>
+    <div class="fields">
+      <div class="field"><label for="scA">int a</label><input id="scA" type="number" value="10"></div>
+      <div class="field"><label for="scB">int b</label><input id="scB" type="number" value="0"></div>
+    </div>
+    <ol class="steps" id="scSteps" style="margin-top:12px"></ol>
+    <h3>Разбор по шагам: високосный год</h3>
+    <p class="mini">Правило: делится на 4, но не на 100, — <strong>или</strong> делится на 400. <code class="inline">boolean isLeap = (year % 4 == 0 &amp;&amp; year % 100 != 0) || year % 400 == 0;</code></p>
+    <div class="fields">
+      <div class="field"><label for="leapY">year</label><input id="leapY" type="number" value="1900"></div>
+      <div class="field"><label>&nbsp;</label><div class="presets"><button class="btn" data-v="2024">2024</button><button class="btn" data-v="2023">2023</button><button class="btn" data-v="1900">1900</button><button class="btn" data-v="2000">2000</button></div></div>
+    </div>
+    <ol class="steps" id="leapSteps" style="margin-top:12px"></ol>
+  </section>
+
+  <!-- 12 · Флаги и де Морган -->
+  <section class="slide">
+    <span class="kicker">6–7 · Отрицание и флаги</span>
+    <h2>Законы де Моргана и boolean-переменные</h2>
+    <p>Как перевернуть условие «возраст от 18 до 65»? Хочется поменять каждое сравнение и оставить <code class="inline">&amp;&amp;</code>, но получится <code class="inline">age &lt; 18 &amp;&amp; age &gt; 65</code> — условие, которое <strong>никогда</strong> не выполняется. Правило: при отрицании <code class="inline">&amp;&amp;</code> превращается в <code class="inline">||</code> и наоборот, а каждая часть отрицается.</p>
+    <div class="bools">
+      <button class="bsw t" id="dmA">a = true</button>
+      <button class="bsw t" id="dmB">b = true</button>
+    </div>
+    <div class="bres">
+      <div class="card"><div class="op">!(a &amp;&amp; b)</div><div class="val" id="dm1"></div></div>
+      <div class="card"><div class="op">!a || !b</div><div class="val" id="dm2"></div><div class="mini">✅ всегда равно левому</div></div>
+      <div class="card"><div class="op">!a &amp;&amp; !b</div><div class="val" id="dm3"></div><div class="mini" id="dm3n">❌ не то же самое</div></div>
+    </div>
+    <p class="mini">По-человечески: «неверно, что верны и логин, и пароль» — это то же самое, что «неверен логин <strong>или</strong> неверен пароль».</p>
+    <div class="grid grid-2">
+      <div>
+        <h3>Условию — имя</h3>
+        <pre><code class="java">boolean isAdult = age &gt;= 18;
+boolean hasTicket = ticket == 1;
+
+if (isAdult &amp;&amp; hasTicket) {
+    System.out.println("Проходите!");
+}</code></pre>
+        <p class="mini">Переменные-<strong>флаги</strong> с вопросительными именами (<code class="inline">isAdult</code>, <code class="inline">hasTicket</code>, <code class="inline">canVote</code>) превращают условие в предложение.</p>
+      </div>
+      <div>
+        <h3>Лишние слова</h3>
+        <pre><code class="java">if (isAdult == true) { }   // так не пишут
+if (isAdult) { }           // ✅
+if (!isAdult) { }          // ✅ вместо == false
+
+// вместо if-else с true/false:
+boolean isAdult = age &gt;= 18;</code></pre>
+        <p class="mini">Сравнение <strong>уже</strong> даёт <code class="inline">true</code> или <code class="inline">false</code>. А <code class="inline">if (isAdult = true)</code> с одним <code class="inline">=</code> скомпилируется и всегда будет истинным.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 · Область видимости -->
+  <section class="slide">
+    <span class="kicker">8 · Область видимости</span>
+    <h2>Где живут переменные</h2>
+    <p>Переменная, объявленная внутри блока <code class="inline">{ }</code>, существует только до его закрывающей скобки. Часть программы, где переменная доступна, — её <strong>область видимости</strong> (scope). Нажимай на строки с <code class="inline">println</code>: скомпилируется или нет?</p>
+    <div class="split">
+      <div>
+        <div class="hunt trace" id="scopeCode">
+          <div class="hl"><span class="ln">1</span><span>int age = 20;</span></div>
+          <div class="hl"><span class="ln">2</span><span>if (age &gt;= 18) {</span></div>
+          <div class="hl"><span class="ln">3</span><span>    String message = "Привет";</span></div>
+          <div class="hl" data-ok="1" data-m="✅ age объявлена во внешнем блоке (строка 1). Из внутреннего блока внешние переменные видны."><span class="ln">4</span><span>    System.out.println(age);</span></div>
+          <div class="hl" data-ok="1" data-m="✅ message объявлена в этом же блоке, строкой выше."><span class="ln">5</span><span>    System.out.println(message);</span></div>
+          <div class="hl"><span class="ln">6</span><span>}</span></div>
+          <div class="hl" data-ok="1" data-m="✅ age живёт до конца main — она всё ещё видна."><span class="ln">7</span><span>System.out.println(age);</span></div>
+          <div class="hl" data-ok="0" data-m="❌ cannot find symbol: variable message. Блок if закончился на строке 6, и message исчезла вместе с ним. Если значение нужно после if — объяви переменную ДО него."><span class="ln">8</span><span>System.out.println(message);</span></div>
+        </div>
+        <div class="exp-panel" id="scopePanel"><div class="et">👆 выбери строку с println</div><div class="ed">Здесь появится ответ компилятора.</div></div>
+      </div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 380 300" width="360" role="img" aria-label="Вложенные области видимости">
+          <rect class="s-box" x="10" y="10" width="360" height="280" rx="16"/>
+          <text class="s-t" x="28" y="40">main { … }</text>
+          <text class="s-m" x="28" y="66">age — видна везде здесь</text>
+          <rect class="s-box-a" x="40" y="90" width="300" height="130" rx="14"/>
+          <text class="s-t" x="58" y="120">if { … }</text>
+          <text class="s-m" x="58" y="146">message — только тут</text>
+          <text class="s-m" x="58" y="172">age — видна и тут</text>
+          <text class="s-s" x="28" y="256">после } message уже нет</text>
+        </svg>
+      </div>
+    </div>
+    <div class="analogy">Блок — комната. Вещь, принесённую в комнату, ты оставляешь там, когда выходишь. Но всё, что лежит в коридоре (во внешнем блоке), видно из любой комнаты.</div>
+    <div class="warnbox">Ещё одна ошибка того же семейства: <code class="inline">String message;</code> объявлена до <code class="inline">if</code>, но значение получает <strong>только</strong> внутри <code class="inline">if</code> без <code class="inline">else</code>. Тогда компилятор пишет <code class="inline">variable message might not have been initialized</code>: «а что печатать, если условие ложно?». Присвой значение <strong>во всех ветках</strong> или сразу при объявлении.</div>
+  </section>
+
+  <!-- 14 · Строки -->
+  <section class="slide">
+    <span class="kicker">9 · Сравнение строк</span>
+    <h2>Строки — только через <code class="inline">equals</code></h2>
+    <p><code class="inline">String</code> — не простое значение, а <strong>объект</strong> (как <code class="inline">Scanner</code>). Переменная хранит не сам текст, а <strong>адрес</strong> объекта с текстом. Оператор <code class="inline">==</code> для объектов сравнивает адреса («это один и тот же объект?»), а <code class="inline">equals</code> — текст.</p>
+    <div class="fields">
+      <div class="field"><label for="strIn">answer — что «ввёл пользователь»</label><input id="strIn" type="text" value="да" autocomplete="off"></div>
+      <div class="field"><label for="strSrc">откуда взялась строка</label>
+        <select id="strSrc"><option value="scan">String answer = scanner.nextLine();</option><option value="lit">String answer = "...";  (литерал в коде)</option></select></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="ref"><span class="var">answer</span><span class="arrow">→</span><span class="addr" id="strAddr1"></span><span class="arrow">→</span><span class="obj" id="strObj1"></span></div>
+      <div class="ref"><span class="var">"да"</span><span class="arrow">→</span><span class="addr">0x2C4</span><span class="arrow">→</span><span class="obj" id="strObj2">"да"</span></div>
+    </div>
+    <div class="play" id="strRows"></div>
+    <div class="grid grid-2" style="margin-top:12px">
+      <div class="analogy">Два экземпляра одной книги в разных библиотеках. <code class="inline">==</code> спрашивает: «это та же самая книга с этой полки?» — нет. <code class="inline">equals</code> спрашивает: «текст в них одинаковый?» — да.</div>
+      <div class="warnbox">Коварство: одинаковые <strong>литералы</strong> в коде Java хранит в одном объекте, поэтому <code class="inline">"да" == "да"</code> даёт <code class="inline">true</code>. Простая проверка проходит, а на вводе пользователя программа ломается. Переключи «откуда взялась строка» и убедись.</div>
+    </div>
+  </section>
+
+  <!-- 15 · char и double -->
+  <section class="slide">
+    <span class="kicker">9 · Символы и дробные</span>
+    <h2><code class="inline">char</code> — через <code class="inline">==</code>, <code class="inline">double</code> — с допуском</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-top:0">Символ — это число</h3>
+        <p class="mini"><code class="inline">char</code> — простой тип, по сути код символа. Поэтому <code class="inline">==</code>, <code class="inline">&lt;</code>, <code class="inline">&gt;</code> работают как с числами. Латинские буквы и цифры идут в таблице подряд, поэтому можно проверить диапазон.</p>
+        <div class="field"><label for="chIn">char c</label><input id="chIn" type="text" maxlength="1" value="g" autocomplete="off"></div>
+        <div class="play" id="chRows" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Дробные хранятся неточно</h3>
+        <p class="mini"><code class="inline">0.1 + 0.2</code> даёт <code class="inline">0.30000000000000004</code>, поэтому <code class="inline">==</code> с дробными ненадёжно. Сравнивают <strong>с допуском</strong>: «равны, если отличаются меньше чем на эпсилон».</p>
+        <div class="fields">
+          <div class="field"><label for="dA">a</label><input id="dA" type="text" value="0.1"></div>
+          <div class="field"><label for="dB">b</label><input id="dB" type="text" value="0.2"></div>
+          <div class="field"><label for="dC">c</label><input id="dC" type="text" value="0.3"></div>
+        </div>
+        <div class="presets" style="margin:8px 0"><button class="btn" data-v="0.1,0.2,0.3">0.1+0.2</button><button class="btn" data-v="1.1,2.2,3.3">1.1+2.2</button><button class="btn" data-v="0.5,0.25,0.75">0.5+0.25</button></div>
+        <div class="play" id="dRows"></div>
+      </div>
+    </div>
+    <pre><code class="java">final double EPS = 1e-9;                 // final — константа, менять нельзя
+if (Math.abs(a + b - c) &lt; EPS) {         // модуль разности меньше допуска
+    System.out.println("Равны");
+}</code></pre>
+  </section>
+
+  <!-- 16 · Тернарный -->
+  <section class="slide">
+    <span class="kicker">10 · Тернарный оператор</span>
+    <h2><code class="inline">условие ? если_да : если_нет</code></h2>
+    <p>Когда весь <code class="inline">if-else</code> нужен только для того, чтобы выбрать одно из двух <strong>значений</strong>, его можно записать одной строкой. Это единственный оператор Java с тремя операндами, отсюда название «тернарный». Меняй <code class="inline">n</code>: подсвечивается выбранное значение.</p>
+    <div class="rangebox"><span>n =</span><input type="range" id="ternN" min="-5" max="20" value="7"><span class="rv" id="ternV">7</span></div>
+    <div id="ternRows"></div>
+    <div class="grid grid-2">
+      <div class="okbox"><strong>Когда использовать:</strong> выбор одного из двух простых значений: <code class="inline">int max = a &gt; b ? a : b;</code></div>
+      <div class="warnbox"><strong>Когда не надо:</strong> вместо <code class="inline">if</code> с действиями (<code class="inline">println</code>, несколько присваиваний) и тернарный внутри тернарного — компилируется, но читать никто не захочет. В <code class="inline">println("…" + (…))</code> бери тернарный в скобки: его приоритет очень низкий.</div>
+    </div>
+  </section>
+
+  <!-- 17 · switch классический -->
+  <section class="slide">
+    <span class="kicker">11 · switch</span>
+    <h2>Классический <code class="inline">switch</code> и провал</h2>
+    <p>Когда одна переменная сравнивается на <strong>равенство</strong> с набором конкретных значений, удобнее <code class="inline">switch</code>. Java находит метку <code class="inline">case</code> с нужным значением и <strong>начинает</strong> выполнять код с этого места. Дальше она идёт <strong>вниз</strong>, не замечая других меток, пока не встретит <code class="inline">break</code>. Выбери день и <strong>нажми на строку с break</strong>, чтобы убрать или вернуть его.</p>
+    <div class="daybtns" id="swDays">
+      <button class="btn" data-v="1">day = 1</button><button class="btn on" data-v="2">day = 2</button><button class="btn" data-v="3">day = 3</button>
+      <button class="btn" data-v="4">day = 4</button><button class="btn" data-v="6">day = 6</button><button class="btn" data-v="7">day = 7</button>
+    </div>
+    <div class="split">
+      <div class="code-lines" id="swCode"></div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="swOut"></div></div>
+        <div class="notebox" id="swNote"></div>
+        <button class="btn" id="swReset">↺ вернуть все break</button>
+      </div>
+    </div>
+    <div class="analogy">Классический switch — лифт без остановок: кнопкой ты выбираешь этаж, с которого начать, а дальше едешь вниз через все этажи, пока не дёрнешь стоп-кран break.</div>
+  </section>
+
+  <!-- 18 · switch новый -->
+  <section class="slide">
+    <span class="kicker">11 · switch</span>
+    <h2>Новый <code class="inline">switch</code> со стрелками и switch-выражение</h2>
+    <p>Забытый <code class="inline">break</code> оказался такой частой ошибкой, что в Java 14 появилась форма со <strong>стрелками</strong> <code class="inline">-&gt;</code>. Провала в ней нет, несколько значений перечисляются через запятую. Наш JDK 21 её поддерживает.</p>
+    <div class="tabs" id="swfTabs">
+      <button class="tab" data-v="classic">классический</button>
+      <button class="tab on" data-v="arrow">со стрелками</button>
+      <button class="tab" data-v="expr">switch-выражение</button>
+    </div>
+    <div class="swf" data-v="classic" hidden><pre><code class="java">switch (day) {
+    case 6:
+    case 7:
+        System.out.println("Выходной!");
+        break;
+    default:
+        System.out.println("Будний день");
+}</code></pre><p class="mini">Нужно уметь читать: такого кода полно в старых программах и ответах в интернете.</p></div>
+    <div class="swf" data-v="arrow"><pre><code class="java">switch (day) {
+    case 6, 7 -&gt; System.out.println("Выходной!");
+    default -&gt; {
+        System.out.println("Будний день");
+        System.out.println("Будильник на 7:00");
+    }
+}</code></pre><p class="mini">Выполняется только код справа от стрелки. Несколько строк — в фигурных скобках. Смешивать <code class="inline">:</code> и <code class="inline">-&gt;</code> в одном switch нельзя.</p></div>
+    <div class="swf" data-v="expr" hidden><pre><code class="java">String dayName = switch (day) {
+    case 1 -&gt; "Понедельник";
+    case 2 -&gt; "Вторник";
+    case 6, 7 -&gt; "Выходной";
+    default -&gt; "Другой день";     // обязателен!
+};                                // ← ; — конец присваивания
+
+int daysInMonth = switch (month) {
+    case 4, 6, 9, 11 -&gt; 30;
+    case 2 -&gt; {
+        boolean isLeap = (year % 4 == 0 &amp;&amp; year % 100 != 0) || year % 400 == 0;
+        yield isLeap ? 29 : 28;   // yield отдаёт значение из многострочной ветки
+    }
+    default -&gt; 31;
+};</code></pre><p class="mini">switch вычисляет значение, как тернарный оператор, только вариантов сколько угодно. <code class="inline">default</code> обязателен: результат нужен для <em>любого</em> входа.</p></div>
+    <h3>if или switch? Нажми, чтобы проверить себя</h3>
+    <div class="exprlist">
+      <div class="expr" data-res="switch" data-why="Одна переменная, равенство конкретным значениям 1…12."><span class="code">название месяца по номеру 1–12</span><span class="res">?</span></div>
+      <div class="expr" data-res="if" data-why="Диапазоны: в case нельзя писать условия, только константы."><span class="code">оценка по баллам 0–100</span><span class="res">?</span></div>
+      <div class="expr" data-res="switch" data-why="Сравнение строки с набором конкретных команд — switch работает со String."><span class="code">команда "start" / "stop" / "pause"</span><span class="res">?</span></div>
+      <div class="expr" data-res="if" data-why="Несколько разных переменных и логические операторы — это if."><span class="code">вход: возраст ≥ 18 и есть билет</span><span class="res">?</span></div>
+      <div class="expr" data-res="if" data-why="switch не работает с double — только int (byte, short), char и String."><span class="code">выбор по значению double-переменной</span><span class="res">?</span></div>
+    </div>
+  </section>
+
+  <!-- 19 · Защита ввода -->
+  <section class="slide">
+    <span class="kicker">12 · Защита от неправильного ввода</span>
+    <h2>Сначала посмотреть, потом брать: <code class="inline">hasNextInt()</code></h2>
+    <p><code class="inline">scanner.hasNextInt()</code> ждёт ввода, как <code class="inline">nextInt()</code>, но <strong>ничего не забирает</strong> из буфера: только отвечает, можно ли прочитать следующее слово как <code class="inline">int</code>. Для дробных есть <code class="inline">hasNextDouble()</code>. А <code class="inline">return;</code> в <code class="inline">main</code> сразу завершает программу.</p>
+    <div class="split">
+      <pre><code class="java">System.out.print("Сколько тебе лет? ");
+if (!scanner.hasNextInt()) {              // 1. тип
+    System.out.println("Ошибка: нужно целое число.");
+    return;                               // выход из main
+}
+int age = scanner.nextInt();
+
+if (age &lt; 0 || age &gt; 150) {               // 2. смысл
+    System.out.println("Ошибка: возраст от 0 до 150.");
+    return;
+}
+System.out.println("Через 10 лет тебе будет " + (age + 10));</code></pre>
+      <div>
+        <div class="optrow"><label class="chk"><input type="checkbox" id="guardOn" checked> защитные условия включены</label></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">AgeGuard — Run</span></div><div class="term-body" id="con1"></div></div>
+        <button class="btn primary" id="con1Run">▶ Запустить</button>
+        <p class="mini" style="margin-top:8px">Попробуй <code class="inline">25</code>, <code class="inline">двадцать</code>, <code class="inline">-5</code>, <code class="inline">9000</code>. Потом выключи защиту и снова введи слово.</p>
+      </div>
+    </div>
+    <div class="analogy">nextInt() — схватить конфету из пакета вслепую. hasNextInt() — сначала заглянуть в пакет: там точно конфета, а не камешек?</div>
+    <p class="mini">Приём «сначала отсеять все ошибки, потом спокойно работать» называют <strong>защитными условиями</strong> (guard clauses). На следующем уроке, с циклами, программа научится не завершаться, а <strong>переспрашивать</strong>.</p>
+  </section>
+
+  <!-- 20 · Калькулятор -->
+  <section class="slide">
+    <span class="kicker">13 · Собираем всё вместе</span>
+    <h2>Калькулятор, который не падает</h2>
+    <div class="split">
+      <pre><code class="java">Locale.setDefault(Locale.US);
+Scanner scanner = new Scanner(System.in);
+
+System.out.print("Первое число: ");
+if (!scanner.hasNextDouble()) {
+    System.out.println("Ошибка: это не число.");
+    return;
+}
+double a = scanner.nextDouble();
+
+System.out.print("Операция (+ - * /): ");
+String op = scanner.next();
+
+System.out.print("Второе число: ");
+if (!scanner.hasNextDouble()) {
+    System.out.println("Ошибка: это не число.");
+    return;
+}
+double b = scanner.nextDouble();
+
+if (op.equals("/") &amp;&amp; b == 0) {
+    System.out.println("Ошибка: делить на ноль нельзя.");
+    return;
+}
+
+double result = switch (op) {
+    case "+" -&gt; a + b;
+    case "-" -&gt; a - b;
+    case "*" -&gt; a * b;
+    case "/" -&gt; a / b;
+    default -&gt; {
+        System.out.println("Ошибка: неизвестная операция «" + op + "».");
+        yield Double.NaN;
+    }
+};
+
+if (!Double.isNaN(result)) {
+    System.out.printf("%.2f %s %.2f = %.2f%n", a, op, b, result);
+}</code></pre>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Calculator — Run</span></div><div class="term-body" id="con2"></div></div>
+        <button class="btn primary" id="con2Run">▶ Запустить</button>
+        <div class="table-wrap" style="margin-top:12px"><table style="min-width:0">
+          <tr><th>Что в коде</th><th>Тема</th></tr>
+          <tr><td><code>hasNextDouble</code> + <code>return</code></td><td>защита ввода</td></tr>
+          <tr><td><code>op.equals("/") &amp;&amp; b == 0</code></td><td>строки, &amp;&amp;</td></tr>
+          <tr><td><code>switch (op) { case "+" -&gt; … }</code></td><td>switch-выражение</td></tr>
+          <tr><td><code>yield Double.NaN</code></td><td>многострочная ветка</td></tr>
+          <tr><td><code>!Double.isNaN(result)</code></td><td>отрицание</td></tr>
+        </table></div>
+        <p class="mini"><code class="inline">Double.NaN</code> — «не число», пометка «результата нет». Проверяется только через <code class="inline">Double.isNaN</code>: даже <code class="inline">NaN == NaN</code> даёт false. Операцию читаем через <code class="inline">next()</code>: помнишь, почему после <code class="inline">nextDouble()</code> нельзя <code class="inline">nextLine()</code>?</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 21 · Предскажи -->
+  <section class="slide">
+    <span class="kicker">Практика</span>
+    <h2>Предскажи результат</h2>
+    <p>Сначала ответь в уме, потом нажми на строку.</p>
+    <div class="exprlist">
+      <div class="expr" data-res="true" data-why="&& выполняется раньше ||: true || (false && false) → true || false → true."><span class="code">true || false &amp;&amp; false</span><span class="res">?</span></div>
+      <div class="expr" data-res="true" data-why="!(5 > 3) = false, но 2 == 2 = true; false || true → true."><span class="code">!(5 &gt; 3) || 2 == 2</span><span class="res">?</span></div>
+      <div class="expr" data-res="true" data-why="10 >= 1 и 10 <= 10 — граница включена, обе части true."><span class="code">int x = 10;  x &gt;= 1 &amp;&amp; x &lt;= 10</span><span class="res">?</span></div>
+      <div class="expr" data-res="false" data-why="equals учитывает регистр: «Д» и «д» — разные символы. Без учёта регистра — equalsIgnoreCase."><span class="code">"Да".equals("да")</span><span class="res">?</span></div>
+      <div class="expr" data-res="true" data-why="Символы-цифры идут подряд: '0' = 48 … '9' = 57. '7' = 55 попадает в диапазон."><span class="code">'7' &gt;= '0' &amp;&amp; '7' &lt;= '9'</span><span class="res">?</span></div>
+      <div class="expr" data-res="нечёт" data-why="7 % 2 = 1, условие 1 == 0 ложно → выбирается значение после двоеточия."><span class="code">7 % 2 == 0 ? "чёт" : "нечёт"</span><span class="res">?</span></div>
+      <div class="expr" data-res="false" data-why="0.1 + 0.2 = 0.30000000000000004. Дробные сравнивают через Math.abs(a - b) < EPS."><span class="code">0.1 + 0.2 == 0.3</span><span class="res">?</span></div>
+      <div class="expr" data-res="false" data-why="b != 0 → false, и короткое замыкание не даёт выполнить 10 / b. Никакого деления на ноль!"><span class="code">int b = 0;  b != 0 &amp;&amp; 10 / b &gt; 1</span><span class="res">?</span></div>
+      <div class="expr" data-res="Б, В" data-why="Без break выполнение проваливается: начали с case 2, напечатали «Б», прошли через метку case 3, напечатали «В», остановились на break."><span class="code">day = 2:  case 1: print("А");  case 2: print("Б");  case 3: print("В"); break;</span><span class="res">?</span></div>
+    </div>
+  </section>
+
+  <!-- 22 · Охота на ошибки -->
+  <section class="slide">
+    <span class="kicker">Практика</span>
+    <h2>Охота на ошибки</h2>
+    <p>Программа считает цену билета в музей. В ней <strong>6 ошибок</strong>: часть ломает компиляцию, часть тихо портит логику. Нажимай на строки, в которых видишь ошибку. Найдено: <span class="counter-big" id="huntCount">0</span> из 6.</p>
+    <div class="split">
+      <div class="hunt" id="hunt">
+        <div class="hl"><span class="ln">1</span><span>System.out.print("Возраст: ");</span></div>
+        <div class="hl"><span class="ln">2</span><span>int age = scanner.nextInt();</span></div>
+        <div class="hl"><span class="ln">3</span><span>System.out.print("День недели: ");</span></div>
+        <div class="hl"><span class="ln">4</span><span>String day = scanner.next();</span></div>
+        <div class="hl"><span class="ln">5</span><span> </span></div>
+        <div class="hl" data-bug="1"><span class="ln">6</span><span>if (age = 0) {</span></div>
+        <div class="hl"><span class="ln">7</span><span>    System.out.println("Возраст не может быть нулём");</span></div>
+        <div class="hl"><span class="ln">8</span><span>}</span></div>
+        <div class="hl" data-bug="5"><span class="ln">9</span><span>int price;</span></div>
+        <div class="hl" data-bug="2"><span class="ln">10</span><span>if (age &gt; 65); {</span></div>
+        <div class="hl"><span class="ln">11</span><span>    price = 0;</span></div>
+        <div class="hl"><span class="ln">12</span><span>}</span></div>
+        <div class="hl" data-bug="3"><span class="ln">13</span><span>if (day == "воскресенье") {</span></div>
+        <div class="hl"><span class="ln">14</span><span>    price = 150;</span></div>
+        <div class="hl" data-bug="4"><span class="ln">15</span><span>} else if (7 &lt;= age &lt;= 18) {</span></div>
+        <div class="hl"><span class="ln">16</span><span>    price = 50;</span></div>
+        <div class="hl"><span class="ln">17</span><span>}</span></div>
+        <div class="hl" data-bug="5"><span class="ln">18</span><span>if (price &gt; 100)</span></div>
+        <div class="hl" data-bug="6"><span class="ln">19</span><span>    System.out.println("Дорого!");</span></div>
+        <div class="hl" data-bug="6"><span class="ln">20</span><span>    System.out.println("Совет: приходите в будни");</span></div>
+        <div class="hl"><span class="ln">21</span><span>System.out.println("Цена: " + price);</span></div>
+      </div>
+      <div>
+        <ul id="huntList"></ul>
+        <button class="btn" id="huntAll">Показать все ошибки</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 23 · Квиз -->
+  <section class="slide">
+    <span class="kicker">Проверь себя</span>
+    <h2>Мини-квиз</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="qcode">if (score &gt;= 60) { "3" }<br>else if (score &gt;= 90) { "5" }</div>
+        <p><strong>Что получит студент со 95 баллами?</strong></p>
+        <button class="quiz-opt">5 — ведь 95 ≥ 90</button>
+        <button class="quiz-opt" data-correct="true">3 — первая же проверка истинна, остальные не проверяются</button>
+        <button class="quiz-opt">Обе оценки</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <div class="qcode">String s = scanner.nextLine();  // ввели «стоп»<br>if (s == "стоп") { … }</div>
+        <p><strong>Сработает ли условие?</strong></p>
+        <button class="quiz-opt">Да, текст же одинаковый</button>
+        <button class="quiz-opt" data-correct="true">Нет: == сравнивает объекты, а не текст. Нужен equals</button>
+        <button class="quiz-opt">Ошибка компиляции</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>Как записать «x вне диапазона от 1 до 10»?</strong></p>
+        <button class="quiz-opt">x &lt; 1 &amp;&amp; x &gt; 10</button>
+        <button class="quiz-opt" data-correct="true">x &lt; 1 || x &gt; 10</button>
+        <button class="quiz-opt">!(1 &lt;= x &lt;= 10)</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>Почему в switch-выражении обязателен default?</strong></p>
+        <button class="quiz-opt">Так красивее</button>
+        <button class="quiz-opt">Без него будет провал в следующую ветку</button>
+        <button class="quiz-opt" data-correct="true">Выражение должно вернуть значение при любом входе</button>
+        <div class="quiz-fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 24 · Итоги -->
+  <section class="slide">
+    <span class="kicker">Итоги</span>
+    <h2>Что мы узнали</h2>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">🔀</span><strong>if / else / else if</strong><p class="mini">Выполняется не больше одной ветки — первая с истинным условием. Порядок важен, границы проверяем с обеих сторон. Скобки — всегда, <code class="inline">;</code> после <code class="inline">if (…)</code> — никогда.</p></div>
+      <div class="card"><span class="emoji">🧩</span><strong>&amp;&amp; || !</strong><p class="mini">Приоритет <code class="inline">!</code> → <code class="inline">&amp;&amp;</code> → <code class="inline">||</code>. Диапазон: <code class="inline">x &gt;= a &amp;&amp; x &lt;= b</code>. Короткое замыкание: охранник слева. Отрицание — по де Моргану.</p></div>
+      <div class="card"><span class="emoji">📦</span><strong>Область видимости</strong><p class="mini">Переменная живёт до конца своего блока. Нужна после <code class="inline">if</code> — объявляй до него и присваивай во всех ветках.</p></div>
+      <div class="card"><span class="emoji">🔤</span><strong>Сравнения</strong><p class="mini">Строки — <code class="inline">equals</code> / <code class="inline">equalsIgnoreCase</code>. <code class="inline">char</code> — <code class="inline">==</code>. <code class="inline">double</code> — <code class="inline">Math.abs(a - b) &lt; EPS</code>.</p></div>
+      <div class="card"><span class="emoji">🎛️</span><strong>? : и switch</strong><p class="mini">Тернарный — выбор из двух значений. switch — равенство набору констант (<code class="inline">int</code>, <code class="inline">char</code>, <code class="inline">String</code>). Стрелки — без провала, switch-выражение — с обязательным <code class="inline">default</code>.</p></div>
+      <div class="card"><span class="emoji">🛡️</span><strong>Защита ввода</strong><p class="mini"><code class="inline">hasNextInt()</code> / <code class="inline">hasNextDouble()</code> проверяют тип, <code class="inline">if</code> — смысл, <code class="inline">return;</code> завершает программу.</p></div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Урок</th><th>Тема</th><th>Что появится</th></tr>
+      <tr><td>4 ✅</td><td>ввод, операторы, приведение типов</td><td>программа <strong>спрашивает</strong></td></tr>
+      <tr><td><strong>5</strong> ✅</td><td>условия: <code>if</code> / <code>else</code>, <code>switch</code>, <code>&amp;&amp; || !</code></td><td>программа <strong>принимает решения</strong></td></tr>
+      <tr><td><strong>6</strong></td><td>циклы: <code>while</code>, <code>do-while</code>, <code>for</code></td><td>программа <strong>повторяет</strong></td></tr>
+    </table></div>
+    <div class="okbox"><strong>Домашнее задание</strong> — в <code class="inline">home_work.md</code>: анализ числа, оценка по баллам, високосный год, калькулятор, вход в систему, «предскажи и почини» и задача со звёздочкой про треугольник. Как пользоваться отладчиком, проверять все ветки и сдать работу — в <code class="inline">instruction.md</code>.</div>
+    <p class="foot">Урок 5 · Условия: программа принимает решения</p>
+  </section>
+
+</div>
+
+<div id="bottomnav">
+  <button class="btn" id="prevBtn">← Назад</button>
+  <span id="slidecount">1 / 1</span>
+  <button class="btn primary" id="nextBtn">Вперёд →</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- Тема ---------- */
+  var themeBtn = $('themeBtn');
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '☀️ Тема' : '🌙 Тема';
+  }
+  setTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  themeBtn.addEventListener('click', function () {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------- Подсветка синтаксиса Java ---------- */
+  var KW = ['public','private','protected','static','void','class','new','return','if','else',
+            'for','while','do','switch','case','default','break','continue','final','import','package',
+            'this','super','try','catch','null','true','false','yield'];
+  var TYPES = ['int','double','boolean','char','long','float','short','byte','String','Scanner','Locale','Double','Math'];
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var RE = new RegExp(
+    '(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)' +
+    '|("(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\')' +
+    '|\\b(\\d+\\.?\\d*(?:e-?\\d+)?[LlFfDd]?)\\b' +
+    '|\\b(' + KW.join('|') + ')\\b' +
+    '|\\b(' + TYPES.join('|') + ')\\b' +
+    '|\\b([a-zA-Z_][A-Za-z0-9_]*)(?=\\s*\\()', 'g');
+  function highlight(code) {
+    // сначала ищем токены в исходном тексте, экранируем каждый кусок отдельно
+    var out = '', last = 0, m;
+    RE.lastIndex = 0;
+    while ((m = RE.exec(code)) !== null) {
+      out += esc(code.slice(last, m.index));
+      var cls = m[1] ? 'tok-com' : m[2] ? 'tok-str' : m[3] ? 'tok-num' : m[4] ? 'tok-kw' : m[5] ? 'tok-type' : 'tok-mth';
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      last = RE.lastIndex;
+    }
+    return out + esc(code.slice(last));
+  }
+  document.querySelectorAll('code.java').forEach(function (n) { n.innerHTML = highlight(n.textContent); });
+
+  /* ---------- Код с отметками выполнения ---------- */
+  // st[i] = { c: 'run' | 'no' | 'pass' | 'skip', b: 'текст значка', bc: 't' | 'f' | 'n' | 'w', brk: true }
+  function paint(el, lines, st) {
+    el.innerHTML = lines.map(function (c, i) {
+      var s = st[i] || {};
+      return '<div class="pl ' + (s.c || '') + (s.brk ? ' brk' : '') + '" data-i="' + i + '">' +
+        (c ? highlight(c) : ' ') +
+        (s.b ? '<span class="lb ' + (s.bc || 'n') + '">' + esc(s.b) + '</span>' : '') + '</div>';
+    }).join('');
+  }
+  function termOut(el, lines, exitCode) {
+    el.innerHTML = lines.map(function (l) { return esc(l); }).join('\n') +
+      (lines.length ? '\n' : '') + '\n<span class="exit0">Process finished with exit code ' + (exitCode || 0) + '</span>';
+  }
+  function tabs(id, cb) {
+    var wrap = $(id), all = wrap.querySelectorAll('.tab');
+    all.forEach(function (t) {
+      t.addEventListener('click', function () {
+        all.forEach(function (x) { x.classList.toggle('on', x === t); });
+        cb(t.getAttribute('data-v'));
+      });
+    });
+  }
+  function presets(scope, cb) {
+    scope.querySelectorAll('.presets .btn').forEach(function (b) {
+      b.addEventListener('click', function () { cb(b.getAttribute('data-v')); });
+    });
+  }
+  function bool(v) { return v ? 'true' : 'false'; }
+  function tf(v) { return v ? 't' : 'f'; }
+  function jdiv(a, b) { return Math.trunc(a / b); }
+
+  /* ---------- Слайды и навигация ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsWrap = $('navDots'), counter = $('slidecount');
+  slides.forEach(function (s, i) {
+    var d = document.createElement('button');
+    d.className = 'dot'; d.title = 'Слайд ' + (i + 1);
+    d.addEventListener('click', function () { goTo(i); });
+    dotsWrap.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.05 });
+    slides.forEach(function (s) { io.observe(s); });
+  } else {
+    slides.forEach(function (s) { s.classList.add('visible'); });
+  }
+  function current() {
+    var best = 0, bestD = Infinity;
+    slides.forEach(function (s, i) {
+      var d = Math.abs(s.getBoundingClientRect().top - 70);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  }
+  function goTo(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    slides[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function refresh() {
+    var c = current();
+    dots.forEach(function (d, i) { d.classList.toggle('active', i === c); });
+    counter.textContent = (c + 1) + ' / ' + slides.length;
+    var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+    $('progress').style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('resize', refresh);
+  refresh();
+  $('nextBtn').addEventListener('click', function () { goTo(current() + 1); });
+  $('prevBtn').addEventListener('click', function () { goTo(current() - 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;   // не мешаем печатать
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goTo(current() + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current() - 1); }
+    if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    if (e.key === 'End') { e.preventDefault(); goTo(slides.length - 1); }
+  });
+
+  /* ---------- Аккордеоны ---------- */
+  document.querySelectorAll('.acc-head').forEach(function (head) {
+    head.addEventListener('click', function () {
+      var item = head.parentElement, body = item.querySelector('.acc-body');
+      var open = item.classList.toggle('open');
+      body.style.maxHeight = open ? body.scrollHeight + 'px' : 0;
+    });
+  });
+
+  /* ---------- Квизы ---------- */
+  document.querySelectorAll('.card').forEach(function (card) {
+    var opts = card.querySelectorAll('.quiz-opt');
+    if (!opts.length) return;
+    var fb = card.querySelector('.quiz-fb');
+    opts.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        if (card.dataset.answered) return;
+        card.dataset.answered = '1';
+        if (opt.getAttribute('data-correct') === 'true') {
+          opt.classList.add('correct'); fb.textContent = '✅ Верно!'; fb.style.color = 'var(--ok)';
+        } else {
+          opt.classList.add('wrong');
+          fb.textContent = '❌ Не совсем. Правильный ответ подсвечен зелёным.'; fb.style.color = 'var(--err)';
+          opts.forEach(function (o) { if (o.getAttribute('data-correct') === 'true') o.classList.add('correct'); });
+        }
+      });
+    });
+  });
+
+  /* ---------- «Предскажи результат» ---------- */
+  document.querySelectorAll('.expr').forEach(function (row) {
+    row.addEventListener('click', function () {
+      if (row.classList.contains('shown')) return;
+      row.classList.add('shown');
+      row.querySelector('.res').textContent = row.getAttribute('data-res');
+      var why = document.createElement('span');
+      why.className = 'why'; why.textContent = row.getAttribute('data-why');
+      row.appendChild(why);
+    });
+  });
+
+  /* ---------- Кликабельный код ---------- */
+  var cxPanel = $('cxPanel');
+  document.querySelectorAll('.cx').forEach(function (el) {
+    el.addEventListener('click', function () {
+      document.querySelectorAll('.cx.sel').forEach(function (x) { x.classList.remove('sel'); });
+      el.classList.add('sel');
+      cxPanel.querySelector('.et').textContent = el.getAttribute('data-t');
+      cxPanel.querySelector('.ed').textContent = el.getAttribute('data-d');
+    });
+  });
+
+  /* ---------- Java-подобное форматирование чисел ---------- */
+  function javaDouble(v) {
+    if (isNaN(v)) return 'NaN';
+    if (!isFinite(v)) return v > 0 ? 'Infinity' : '-Infinity';
+    var a = Math.abs(v);
+    if (a !== 0 && (a >= 1e7 || a < 1e-3)) {
+      var p = v.toExponential().split('e');
+      var m = p[0].indexOf('.') < 0 ? p[0] + '.0' : p[0];
+      return m + 'E' + (+p[1]);
+    }
+    var s = String(v);
+    return s.indexOf('.') < 0 ? s + '.0' : s;
+  }
+  // %.Nf как в Java: округление «половина вверх» по десятичной записи числа
+  function fixedHalfUp(v, n) {
+    var neg = v < 0, a = Math.abs(v), s = String(a), r;
+    if (s.indexOf('e') < 0) r = Math.round(Number(s + 'e' + n));
+    else r = Math.round(a * Math.pow(10, n));
+    var out = (r / Math.pow(10, n)).toFixed(n);
+    return (neg ? '-' : '') + out;
+  }
+
+  /* ---------- 2 · Блок-схема ---------- */
+  (function () {
+    var inp = $('fcAge'), res = $('fcRes');
+    var ids = ['fcStart','fcP0','fcQ','fcYes','fcNo','fcYesBox','fcNoBox','fcYesJoin','fcNoJoin','fcEndP','fcEnd'];
+    function upd() {
+      ids.forEach(function (id) { $(id).classList.remove('on', 'ok', 'no'); });
+      var t = inp.value.trim();
+      if (!/^-?\d+$/.test(t)) { res.textContent = 'Введи целое число.'; return; }
+      var age = parseInt(t, 10), yes = age >= 18;
+      ['fcStart','fcQ','fcEnd'].forEach(function (id) { $(id).classList.add('on'); });
+      $('fcP0').classList.add('ok'); $('fcEndP').classList.add('ok');
+      $(yes ? 'fcYes' : 'fcNo').classList.add(yes ? 'ok' : 'no');
+      $(yes ? 'fcYesJoin' : 'fcNoJoin').classList.add(yes ? 'ok' : 'no');
+      $(yes ? 'fcYesBox' : 'fcNoBox').classList.add('on');
+      res.innerHTML = esc(age + ' >= 18') + ' → <strong class="' + (yes ? 'tv' : 'fv') + '">' + bool(yes) + '</strong>' +
+        (age === 18 ? '<br><span class="mini">Ровно 18 — уже «да»: оператор <code class="inline">&gt;=</code> включает границу.</span>' : '');
+    }
+    inp.addEventListener('input', upd);
+    presets(inp.closest('.card'), function (v) { inp.value = v; upd(); });
+    upd();
+  })();
+
+  /* ---------- 4 · Ловушки if ---------- */
+  (function () {
+    var V = {
+      braces: {
+        lines: ['if (age >= 18) {', '    System.out.println("Доступ открыт.");', '    System.out.println("Добро пожаловать!");', '}', 'System.out.println("До свидания!");'],
+        kinds: ['cond', 'if', 'if', '', 'always'],
+        outs: [null, 'Доступ открыт.', 'Добро пожаловать!', null, 'До свидания!'],
+        note: function (c) { return c ? '✅ Условие истинно — выполнены обе строки блока.' : '✅ Условие ложно — весь блок пропущен целиком. Так и задумано.'; }
+      },
+      nobraces: {
+        lines: ['if (age >= 18)', '    System.out.println("Доступ открыт.");', '    System.out.println("Добро пожаловать!");   // отступ обманывает', 'System.out.println("До свидания!");'],
+        kinds: ['cond', 'if', 'always', 'always'],
+        outs: [null, 'Доступ открыт.', 'Добро пожаловать!', 'До свидания!'],
+        note: function (c) { return c ? 'На взрослом ошибку не видно: обе строки напечатались. Сдвинь возраст ниже 18.' : '⚠️ Без скобок условию подчиняется только ПЕРВАЯ строка. «Добро пожаловать!» видит и ребёнок, хотя отступ говорит обратное.'; }
+      },
+      semi: {
+        lines: ['if (age >= 18); {', '    System.out.println("Доступ открыт.");', '    System.out.println("Добро пожаловать!");', '}', 'System.out.println("До свидания!");'],
+        kinds: ['cond', 'always', 'always', '', 'always'],
+        outs: [null, 'Доступ открыт.', 'Добро пожаловать!', null, 'До свидания!'],
+        note: function () { return '⚠️ «;» — это пустая инструкция, и она стала телом if: «если age >= 18 — ничего не делать». Блок { } после неё — отдельный блок, который выполняется ВСЕГДА.'; }
+      }
+    };
+    var mode = 'braces', range = $('trapAge');
+    function upd() {
+      var v = V[mode], age = +range.value, c = age >= 18, st = [], out = [];
+      $('trapAgeV').textContent = age;
+      v.kinds.forEach(function (k, i) {
+        if (k === 'cond') st[i] = mode === 'semi' ? { c: 'run', b: bool(c) + ' — но тело пустое', bc: 'w' } : { c: 'run', b: bool(c), bc: tf(c) };
+        else if (k === 'if') st[i] = c ? { c: 'run' } : { c: 'skip' };
+        else if (k === 'always') st[i] = { c: 'run' };
+        if (v.outs[i] && st[i] && st[i].c === 'run') out.push(v.outs[i]);
+      });
+      paint($('trapCode'), v.lines, st);
+      termOut($('trapOut'), out);
+      var note = $('trapNote'), bad = mode !== 'braces' && !c;
+      note.className = (bad || mode === 'semi' ? 'warnbox' : 'okbox') + ' notebox';
+      note.textContent = v.note(c);
+    }
+    tabs('trapTabs', function (m) { mode = m; upd(); });
+    range.addEventListener('input', upd);
+    upd();
+  })();
+
+  /* ---------- 5 · Чётность ---------- */
+  (function () {
+    var mode = '0', inp = $('evenN');
+    var L = {
+      '0': ['if (n % 2 == 0) {', '    System.out.println(n + " — чётное");', '} else {', '    System.out.println(n + " — нечётное");', '}'],
+      '1': ['if (n % 2 == 1) {', '    System.out.println(n + " — нечётное");', '} else {', '    System.out.println(n + " — чётное");', '}']
+    };
+    function upd() {
+      var t = inp.value.trim(), note = $('evenNote');
+      if (!/^-?\d+$/.test(t)) { note.className = 'warnbox notebox'; note.textContent = 'Введи целое число.'; return; }
+      var n = parseInt(t, 10), r = n % 2, c = mode === '0' ? r === 0 : r === 1;
+      var word = mode === '0' ? (c ? 'чётное' : 'нечётное') : (c ? 'нечётное' : 'чётное');
+      paint($('evenCode'), L[mode], [
+        { c: 'run', b: 'n % 2 = ' + (r === 0 ? 0 : r) + ' → ' + bool(c), bc: tf(c) },
+        c ? { c: 'run' } : { c: 'skip' },
+        c ? { c: 'skip' } : { c: 'run', b: 'иначе', bc: 'n' },
+        c ? { c: 'skip' } : { c: 'run' }, {}
+      ]);
+      termOut($('evenOut'), [n + ' — ' + word]);
+      var truth = n % 2 === 0 ? 'чётное' : 'нечётное';
+      if (word !== truth) {
+        note.className = 'warnbox notebox';
+        note.innerHTML = '⚠️ Ошибка! В Java остаток имеет знак делимого: <code class="inline">' + n + ' % 2 = ' + r + '</code>, а не 1. Условие <code class="inline">n % 2 == 1</code> не ловит отрицательные нечётные. Проверяй через <code class="inline">n % 2 == 0</code>.';
+      } else {
+        note.className = 'okbox notebox';
+        note.innerHTML = 'Выполнилась ровно одна ветка из двух. ' + (mode === '1' && n >= 0 ? 'Для положительных чисел этот вариант работает. Попробуй <code class="inline">-7</code>.' : 'Попробуй разные числа — всегда будет одна ветка.');
+      }
+    }
+    tabs('evenTabs', function (m) { mode = m; upd(); });
+    inp.addEventListener('input', upd);
+    presets(inp.closest('.slide'), function (v) { inp.value = v; upd(); });
+    upd();
+  })();
+
+  /* ---------- 6 · Цепочка else if ---------- */
+  (function () {
+    var M = {
+      ok:  { chain: true, th: [90, 75, 60], g: ['5', '4', '3'] },
+      bad: { chain: true, th: [60, 75, 90], g: ['3', '4', '5'] },
+      sep: { chain: false, th: [90, 75, 60], g: ['5', '4', '3'] }
+    };
+    var mode = 'ok', range = $('gradeS');
+    function build(m) {
+      var L = [];
+      m.th.forEach(function (t, k) {
+        var head = m.chain ? (k === 0 ? 'if' : '} else if') : 'if';
+        L.push(head + ' (score >= ' + t + ') {');
+        L.push('    System.out.println("Оценка: ' + m.g[k] + '");');
+        if (!m.chain) L.push('}');
+      });
+      if (m.chain) { L.push('} else {'); L.push('    System.out.println("Оценка: 2");'); L.push('}'); }
+      return L;
+    }
+    function upd() {
+      var m = M[mode], s = +range.value, st = [], out = [], done = false, row = 0;
+      $('gradeV').textContent = s;
+      m.th.forEach(function (t, k) {
+        if (m.chain && done) { st[row] = { c: 'skip', b: 'не проверяется', bc: 'n' }; st[row + 1] = { c: 'skip' }; row += 2; return; }
+        var c = s >= t;
+        st[row] = { c: c ? 'run' : 'no', b: s + ' >= ' + t + ' → ' + bool(c), bc: tf(c) };
+        st[row + 1] = c ? { c: 'run' } : { c: 'skip' };
+        if (c) { out.push('Оценка: ' + m.g[k]); done = true; }
+        row += m.chain ? 2 : 3;
+      });
+      if (m.chain) {
+        st[row] = done ? { c: 'skip' } : { c: 'run', b: 'ни одно не подошло', bc: 'n' };
+        st[row + 1] = done ? { c: 'skip' } : { c: 'run' };
+        if (!done) out.push('Оценка: 2');
+      }
+      paint($('gradeCode'), build(m), st);
+      termOut($('gradeOut'), out);
+      var note = $('gradeNote'), right = s >= 90 ? '5' : s >= 75 ? '4' : s >= 60 ? '3' : '2';
+      if (mode === 'sep' && out.length > 1) {
+        note.className = 'warnbox notebox';
+        note.textContent = '⚠️ Напечатано ' + out.length + ' оценки сразу: отдельные if проверяются все, каждый сам по себе. Для взаимоисключающих вариантов нужна цепочка else if.';
+      } else if (mode === 'sep' && out.length === 0) {
+        note.className = 'warnbox notebox';
+        note.textContent = '⚠️ Ничего не напечатано: у отдельных if нет общего else, и двойка потерялась.';
+      } else if (out[0] !== 'Оценка: ' + right) {
+        note.className = 'warnbox notebox';
+        note.textContent = '⚠️ Должно быть «' + right + '», а получилось «' + out[0].slice(8) + '». Самое широкое условие стоит первым и перехватывает все большие баллы — нижние ветки недостижимы.';
+      } else {
+        note.className = 'okbox notebox';
+        note.textContent = mode === 'ok' ? 'Выполнилась одна ветка — первая с истинным условием. Попробуй границы: 89 и 90, 74 и 75.' : 'На этих баллах ошибка не видна. Попробуй 95.';
+      }
+    }
+    tabs('gradeTabs', function (m) { mode = m; upd(); });
+    range.addEventListener('input', upd);
+    presets(range.closest('.slide'), function (v) { range.value = v; upd(); });
+    upd();
+  })();
+
+  /* ---------- 8 · Вложенные условия ---------- */
+  (function () {
+    var ageIn = $('nestAge'), tk = $('nestTicket');
+    var all = ['nQ1', 'nQ2', 'nNo', 'nYes', 'nBuy', 'nP1', 'nP2', 'nP3', 'nP4'];
+    function upd() {
+      all.forEach(function (id) { $(id).classList.remove('on', 'ok', 'no'); });
+      var t = ageIn.value.trim();
+      if (!/^-?\d+$/.test(t)) return;
+      var adult = parseInt(t, 10) >= 18;
+      $('nQ1').classList.add('on');
+      if (!adult) { $('nP2').classList.add('no'); $('nNo').classList.add('on'); return; }
+      $('nP1').classList.add('ok'); $('nQ2').classList.add('on');
+      if (tk.checked) { $('nP3').classList.add('ok'); $('nYes').classList.add('on'); }
+      else { $('nP4').classList.add('no'); $('nBuy').classList.add('on'); }
+    }
+    ageIn.addEventListener('input', upd); tk.addEventListener('change', upd);
+    upd();
+  })();
+
+  /* ---------- 9 · Таблица истинности ---------- */
+  (function () {
+    var a = true, b = false, bA = $('bA'), bB = $('bB');
+    function setV(el, v) { el.textContent = bool(v); el.className = 'val ' + tf(v); }
+    function upd() {
+      bA.textContent = 'a = ' + bool(a); bA.className = 'bsw ' + tf(a);
+      bB.textContent = 'b = ' + bool(b); bB.className = 'bsw ' + tf(b);
+      setV($('rAnd'), a && b); setV($('rOr'), a || b); setV($('rNotA'), !a); setV($('rNotB'), !b);
+      document.querySelectorAll('#ttable tr.clickable').forEach(function (r) {
+        r.classList.toggle('cur', (r.getAttribute('data-a') === '1') === a && (r.getAttribute('data-b') === '1') === b);
+      });
+    }
+    bA.addEventListener('click', function () { a = !a; upd(); });
+    bB.addEventListener('click', function () { b = !b; upd(); });
+    document.querySelectorAll('#ttable tr.clickable').forEach(function (r) {
+      r.addEventListener('click', function () { a = r.getAttribute('data-a') === '1'; b = r.getAttribute('data-b') === '1'; upd(); });
+    });
+    upd();
+  })();
+
+  /* ---------- 10 · Диапазоны ---------- */
+  (function () {
+    var mode = 'in', range = $('rangeX'), svg = $('rangeSvg');
+    var MIN = -50, MAX = 150, X0 = 30, X1 = 730;
+    function px(v) { return X0 + (v - MIN) / (MAX - MIN) * (X1 - X0); }
+    function seg(a, b, cls) { return '<rect x="' + px(a) + '" y="44" width="' + (px(b) - px(a)) + '" height="20" rx="4" style="fill:' + cls + '"/>'; }
+    function upd() {
+      var x = +range.value, h = '', res, note = $('rangeNote');
+      $('rangeXV').textContent = x;
+      var green = 'rgba(28,156,104,.45)';
+      if (mode === 'in') { h += seg(0, 100, green); res = x >= 0 && x <= 100; }
+      if (mode === 'out') { h += seg(MIN, 0, green) + seg(100, MAX, green); res = x < 0 || x > 100; }
+      if (mode === 'wrong') { res = false; }
+      h += '<line x1="' + X0 + '" y1="54" x2="' + X1 + '" y2="54" class="s-line"/>';
+      [-50, 0, 50, 100, 150].forEach(function (t) {
+        h += '<line x1="' + px(t) + '" y1="46" x2="' + px(t) + '" y2="62" class="s-line"/>' +
+             '<text class="s-m" x="' + px(t) + '" y="86" text-anchor="middle">' + t + '</text>';
+      });
+      if (mode !== 'math') {
+        h += '<circle cx="' + px(x) + '" cy="54" r="10" style="fill:' + (res ? 'var(--ok)' : 'var(--err)') + '"/>' +
+             '<text class="s-t" x="' + px(x) + '" y="28" text-anchor="middle">x = ' + x + '</text>';
+      }
+      svg.innerHTML = h;
+      if (mode === 'math') {
+        note.className = 'warnbox notebox';
+        note.innerHTML = '❌ Ошибка компиляции: <code class="inline">bad operand types for binary operator \'&lt;=\'</code>. Java вычисляет <code class="inline">0 &lt;= ' + x + '</code> → <code class="inline">' + bool(0 <= x) + '</code>, а потом пытается сравнить <code class="inline">' + bool(0 <= x) + ' &lt;= 100</code> — boolean с числом.';
+      } else if (mode === 'wrong') {
+        note.className = 'warnbox notebox';
+        note.innerHTML = '⚠️ Нигде не закрашено: число не может быть одновременно меньше 0 <strong>и</strong> больше 100. Условие всегда <code class="inline">false</code>. Для «вне диапазона» нужен <code class="inline">||</code>.';
+      } else {
+        note.className = 'okbox notebox';
+        note.innerHTML = '<code class="inline">' + (mode === 'in' ? 'x >= 0 && x <= 100' : 'x < 0 || x > 100').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') +
+          '</code> при x = ' + x + ' → <strong class="' + (res ? 'tv' : 'fv') + '">' + bool(res) + '</strong>' +
+          (mode === 'in' ? '. Читается почти по-человечески: «не меньше нуля и не больше ста».' : '. Число может оказаться только с одной из сторон, поэтому «или».');
+      }
+    }
+    tabs('rangeTabs', function (m) { mode = m; upd(); });
+    range.addEventListener('input', upd);
+    upd();
+  })();
+
+  /* ---------- 11 · Короткое замыкание и високосный год ---------- */
+  (function () {
+    var mode = 'guard', aIn = $('scA'), bIn = $('scB'), list = $('scSteps');
+    function li(cls, html) { return '<li class="' + cls + '">' + html + '</li>'; }
+    function c(s) { return '<code>' + esc(s) + '</code>'; }
+    function upd() {
+      var at = aIn.value.trim(), bt = bIn.value.trim();
+      if (!/^-?\d+$/.test(at) || !/^-?\d+$/.test(bt)) { list.innerHTML = li('err', 'Введи два целых числа.'); return; }
+      var a = parseInt(at, 10), b = parseInt(bt, 10), h = '';
+      if (mode === 'guard') {
+        var g = b !== 0;
+        h += li('', 'Шаг 1. Левая часть: ' + c('b != 0') + ' → ' + c(b + ' != 0') + ' → <strong class="' + (g ? 'tv' : 'fv') + '">' + bool(g) + '</strong>');
+        if (!g) {
+          h += li('skipd', '⚡ Шаг 2. ' + c('false && …') + ' всегда false — правая часть ' + c('a / b > 2') + ' <strong>не вычисляется</strong>. Деления на ноль не было.');
+          h += li('fin', 'Результат: false. Программа работает дальше.');
+        } else {
+          var q = jdiv(a, b), r = q > 2;
+          h += li('', 'Шаг 2. Левая часть true — нужно вычислить правую: ' + c('a / b > 2') + ' → ' + c(a + ' / ' + b + ' > 2') + ' → ' + c(q + ' > 2') + ' → <strong class="' + (r ? 'tv' : 'fv') + '">' + bool(r) + '</strong>');
+          h += li('fin', 'Результат: ' + bool(r) + '. Попробуй b = 0.');
+        }
+      } else {
+        if (b === 0) {
+          h += li('err', 'Шаг 1. Левая часть: ' + c('a / b') + ' → ' + c(a + ' / 0') + ' — деление на ноль!');
+          h += li('err', '💥 <code>Exception in thread "main" java.lang.ArithmeticException: / by zero</code><br>До проверки ' + c('b != 0') + ' дело не дошло: охранник стоит справа и опоздал.');
+        } else {
+          var q2 = jdiv(a, b), r2 = q2 > 2;
+          h += li('', 'Шаг 1. Левая часть: ' + c(a + ' / ' + b + ' > 2') + ' → ' + c(q2 + ' > 2') + ' → <strong class="' + (r2 ? 'tv' : 'fv') + '">' + bool(r2) + '</strong>');
+          if (!r2) h += li('skipd', '⚡ Шаг 2. Левая часть false — правая не вычисляется.');
+          else h += li('', 'Шаг 2. ' + c('b != 0') + ' → true');
+          h += li('fin', 'Результат: ' + bool(r2) + '. При b ≠ 0 разницы не видно — поставь b = 0.');
+        }
+      }
+      list.innerHTML = h;
+    }
+    tabs('scTabs', function (m) { mode = m; upd(); });
+    aIn.addEventListener('input', upd); bIn.addEventListener('input', upd);
+    upd();
+
+    var yIn = $('leapY'), ls = $('leapSteps');
+    function leap() {
+      var t = yIn.value.trim();
+      if (!/^-?\d+$/.test(t)) { ls.innerHTML = li('err', 'Введи год целым числом.'); return; }
+      var y = parseInt(t, 10), A = y % 4 === 0, B = y % 100 !== 0, C = y % 400 === 0, AB = A && B, R = AB || C;
+      function v(x) { return '<strong class="' + (x ? 'tv' : 'fv') + '">' + bool(x) + '</strong>'; }
+      var h = '';
+      h += li('', '1. ' + c('year % 4 == 0') + ' → ' + c(y + ' % 4 = ' + (y % 4)) + ' → ' + v(A));
+      if (A) h += li('', '2. ' + c('year % 100 != 0') + ' → ' + c(y + ' % 100 = ' + (y % 100)) + ' → ' + v(B));
+      else h += li('skipd', '2. ' + c('false && …') + ' → правая часть ' + c('year % 100 != 0') + ' не вычисляется (короткое замыкание)');
+      h += li('', '3. Скобка ' + c('(… && …)') + ' → ' + v(AB));
+      if (AB) h += li('skipd', '4. ' + c('true || …') + ' → ' + c('year % 400 == 0') + ' не вычисляется');
+      else h += li('', '4. ' + c('year % 400 == 0') + ' → ' + c(y + ' % 400 = ' + (y % 400)) + ' → ' + v(C));
+      h += li('fin', 'isLeap = ' + bool(R) + ' → ' + y + (R ? ' — високосный, 366 дней' : ' — не високосный, 365 дней'));
+      ls.innerHTML = h;
+    }
+    yIn.addEventListener('input', leap);
+    presets(yIn.closest('.fields'), function (v) { yIn.value = v; leap(); });
+    leap();
+  })();
+
+  /* ---------- 12 · Законы де Моргана ---------- */
+  (function () {
+    var a = true, b = true, A = $('dmA'), B = $('dmB');
+    function setV(el, v) { el.textContent = bool(v); el.className = 'val ' + tf(v); }
+    function upd() {
+      A.textContent = 'a = ' + bool(a); A.className = 'bsw ' + tf(a);
+      B.textContent = 'b = ' + bool(b); B.className = 'bsw ' + tf(b);
+      var v1 = !(a && b), v3 = !a && !b;
+      setV($('dm1'), v1); setV($('dm2'), !a || !b); setV($('dm3'), v3);
+      $('dm3n').textContent = v3 === v1 ? '🤔 сейчас совпало случайно — переключи' : '❌ не то же самое';
+    }
+    A.addEventListener('click', function () { a = !a; upd(); });
+    B.addEventListener('click', function () { b = !b; upd(); });
+    upd();
+  })();
+
+  /* ---------- 13 · Область видимости ---------- */
+  (function () {
+    var panel = $('scopePanel');
+    document.querySelectorAll('#scopeCode .hl[data-ok]').forEach(function (l) {
+      l.addEventListener('click', function () {
+        document.querySelectorAll('#scopeCode .hl').forEach(function (x) { x.classList.remove('found', 'okline'); });
+        var ok = l.getAttribute('data-ok') === '1';
+        l.classList.add(ok ? 'okline' : 'found');
+        panel.classList.remove('scope-ok', 'scope-bad'); panel.classList.add(ok ? 'scope-ok' : 'scope-bad');
+        panel.querySelector('.et').textContent = l.textContent.replace(/^\d+/, '').trim();
+        panel.querySelector('.ed').textContent = l.getAttribute('data-m');
+      });
+    });
+  })();
+
+  /* ---------- 14 · Строки ---------- */
+  (function () {
+    var inp = $('strIn'), src = $('strSrc'), rows = $('strRows');
+    function row(code, val, note) {
+      return '<div class="outrow"><span>' + esc(code) + '</span><span class="ov ' + (val ? 't' : 'f') + '">' + bool(val) + '</span>' +
+        (note ? '<span class="on">' + note + '</span>' : '') + '</div>';
+    }
+    function upd() {
+      var s = inp.value, lit = src.value === 'lit', same = lit && s === 'да';
+      $('strAddr1').textContent = same ? '0x2C4' : (lit ? '0x5E9' : '0x7A1');
+      $('strObj1').textContent = '"' + s + '"';
+      $('strObj1').classList.toggle('same', same); $('strObj2').classList.toggle('same', same);
+      var eq = s === 'да', eqi = s.toLowerCase() === 'да';
+      var h = row('answer == "да"', same,
+        same ? 'Совпало, потому что оба литерала "да" Java хранит в одном объекте. С вводом пользователя так не будет!'
+             : (eq ? 'Текст одинаковый, но это два разных объекта с разными адресами — == даёт false.' : 'Разные объекты.'));
+      h += row('answer.equals("да")', eq, eq ? 'Текст совпадает символ в символ.' : 'Текст отличается (equals учитывает регистр).');
+      h += row('answer.equalsIgnoreCase("да")', eqi, eqi && !eq ? 'Без учёта регистра «Да», «ДА» и «да» — одно и то же.' : '');
+      rows.innerHTML = h;
+    }
+    inp.addEventListener('input', upd); src.addEventListener('change', upd);
+    upd();
+  })();
+
+  /* ---------- 15 · char и double ---------- */
+  (function () {
+    var ch = $('chIn'), cr = $('chRows');
+    function row(code, val, note) {
+      return '<div class="outrow"><span>' + esc(code) + '</span><span class="ov ' + (val === true ? 't' : val === false ? 'f' : '') + '">' + esc(String(val)) + '</span>' +
+        (note ? '<span class="on">' + note + '</span>' : '') + '</div>';
+    }
+    function updCh() {
+      var s = ch.value;
+      if (!s) { cr.innerHTML = '<div class="mini">Введи один символ.</div>'; return; }
+      var c = s.charAt(0), k = c.charCodeAt(0);
+      var dig = c >= '0' && c <= '9', low = c >= 'a' && c <= 'z', up = c >= 'A' && c <= 'Z';
+      var h = row('(int) c', k, 'код символа «' + esc(c) + '»');
+      h += row("c >= '0' && c <= '9'", dig, dig ? 'цифра' : '');
+      h += row("c >= 'a' && c <= 'z'", low, low ? 'строчная латинская буква' : '');
+      h += row("c >= 'A' && c <= 'Z'", up, up ? 'заглавная латинская буква' : (/[а-яё]/i.test(c) ? 'кириллица в другом месте таблицы: у неё свои коды' : ''));
+      cr.innerHTML = h;
+    }
+    ch.addEventListener('input', updCh); updCh();
+
+    var dA = $('dA'), dB = $('dB'), dC = $('dC'), dr = $('dRows');
+    function num(s) { s = s.trim(); return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN; }
+    function updD() {
+      var a = num(dA.value), b = num(dB.value), c = num(dC.value);
+      if (isNaN(a) || isNaN(b) || isNaN(c)) { dr.innerHTML = '<div class="mini">Введи три числа через точку.</div>'; return; }
+      var s = a + b, eq = s === c, close = Math.abs(s - c) < 1e-9;
+      var h = row('a + b', javaDouble(s));
+      h += row('a + b == c', eq, !eq && close ? 'Разница — на уровне 17-го знака, но == её видит.' : '');
+      h += row('Math.abs(a + b - c) < EPS', close, close ? 'Надёжное сравнение с допуском 1e-9.' : '');
+      dr.innerHTML = h;
+    }
+    [dA, dB, dC].forEach(function (x) { x.addEventListener('input', updD); });
+    presets(dA.closest('.card'), function (v) { var p = v.split(','); dA.value = p[0]; dB.value = p[1]; dC.value = p[2]; updD(); });
+    updD();
+  })();
+
+  /* ---------- 16 · Тернарный ---------- */
+  (function () {
+    var range = $('ternN'), box = $('ternRows');
+    function row(cond, condVal, condText, yes, no, prefix) {
+      return '<div class="tern">' + esc(prefix) + '<span class="part cond">' + esc(cond) + '</span> ? ' +
+        '<span class="part ' + (condVal ? 'pick' : 'drop') + '">' + esc(yes) + '</span> : ' +
+        '<span class="part ' + (condVal ? 'drop' : 'pick') + '">' + esc(no) + '</span>;' +
+        '<span class="res">// ' + esc(condText) + ' → ' + bool(condVal) + ' → ' + esc(condVal ? yes : no) + '</span></div>';
+    }
+    function upd() {
+      var n = +range.value;
+      $('ternV').textContent = n;
+      var h = row('n % 2 == 0', n % 2 === 0, n + ' % 2 = ' + (n % 2), '"чётное"', '"нечётное"', 'String parity = ');
+      h += row('n > 10', n > 10, n + ' > 10', 'n', '10', 'int atLeast10 = ');
+      h += row('n >= 0', n >= 0, n + ' >= 0', '"неотрицательное"', '"отрицательное"', 'String sign = ');
+      box.innerHTML = h;
+    }
+    range.addEventListener('input', upd); upd();
+  })();
+
+  /* ---------- 17 · switch и провал ---------- */
+  (function () {
+    var day = 2;
+    var ITEMS = [
+      { t: 'head', c: 'switch (day) {' },
+      { t: 'case', v: [1], c: '    case 1:' },
+      { t: 'print', o: 'Понедельник', c: '        System.out.println("Понедельник");' },
+      { t: 'break', id: 0, c: '        break;' },
+      { t: 'case', v: [2], c: '    case 2:' },
+      { t: 'print', o: 'Вторник', c: '        System.out.println("Вторник");' },
+      { t: 'break', id: 1, c: '        break;' },
+      { t: 'case', v: [3], c: '    case 3:' },
+      { t: 'print', o: 'Среда', c: '        System.out.println("Среда");' },
+      { t: 'break', id: 2, c: '        break;' },
+      { t: 'case', v: [6], c: '    case 6:' },
+      { t: 'case', v: [7], c: '    case 7:' },
+      { t: 'print', o: 'Выходной!', c: '        System.out.println("Выходной!");' },
+      { t: 'break', id: 3, c: '        break;' },
+      { t: 'default', c: '    default:' },
+      { t: 'print', o: 'Другой день', c: '        System.out.println("Другой день");' },
+      { t: 'end', c: '}' }
+    ];
+    var brk = [true, true, true, true];
+    function upd() {
+      var start = -1, i, st = [], out = [], lines = [];
+      ITEMS.forEach(function (it, k) { if (it.t === 'case' && it.v.indexOf(day) >= 0) start = k; });
+      var viaDefault = false;
+      if (start < 0) { ITEMS.forEach(function (it, k) { if (it.t === 'default') start = k; }); viaDefault = true; }
+      ITEMS.forEach(function (it, k) {
+        lines.push(it.t === 'break' && !brk[it.id] ? '        // break;   ← удалён' : it.c);
+        st[k] = { c: 'skip' };
+        if (it.t === 'break') st[k].brk = true;
+      });
+      st[0] = { c: 'run', b: 'day = ' + day, bc: 'n' };
+      st[start] = { c: 'run', b: viaDefault ? 'нет такого case → сюда' : 'прыжок сюда', bc: 'w' };
+      for (i = start + 1; i < ITEMS.length; i++) {
+        var it = ITEMS[i];
+        if (it.t === 'end') { st[i] = { c: 'run' }; break; }
+        if (it.t === 'case' || it.t === 'default') { st[i] = { c: 'pass', b: 'метка пропущена — едем дальше', bc: 'w' }; continue; }
+        if (it.t === 'print') { st[i] = { c: 'run' }; out.push(it.o); continue; }
+        if (it.t === 'break') {
+          if (brk[it.id]) { st[i] = { c: 'run', b: 'выход из switch', bc: 't', brk: true }; break; }
+          st[i] = { c: 'no', b: 'break нет — провал!', bc: 'f', brk: true };
+        }
+      }
+      paint($('swCode'), lines, st);
+      termOut($('swOut'), out);
+      var note = $('swNote');
+      if (out.length > 1) {
+        note.className = 'warnbox notebox';
+        note.textContent = '⚠️ Провал (fall-through): после своей ветки выполнение пошло вниз через чужие метки — напечатано ' + out.length + ' строк.';
+      } else if ((day === 6) && out.length === 1) {
+        note.className = 'okbox notebox';
+        note.textContent = 'У case 6 нет своего кода, и выполнение нарочно проваливается к коду case 7. Так несколько значений ведут к одной ветке.';
+      } else {
+        note.className = 'okbox notebox';
+        note.textContent = 'Напечатана одна строка: break вовремя остановил выполнение. Нажми на строку с break, чтобы удалить его.';
+      }
+      $('swCode').querySelectorAll('.pl.brk').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var it = ITEMS[+el.getAttribute('data-i')];
+          brk[it.id] = !brk[it.id]; upd();
+        });
+      });
+    }
+    document.querySelectorAll('#swDays .btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('#swDays .btn').forEach(function (x) { x.classList.toggle('on', x === b); });
+        day = +b.getAttribute('data-v'); upd();
+      });
+    });
+    $('swReset').addEventListener('click', function () { brk = [true, true, true, true]; upd(); });
+    upd();
+  })();
+
+  /* ---------- 18 · Формы switch ---------- */
+  tabs('swfTabs', function (v) {
+    document.querySelectorAll('.swf').forEach(function (s) { s.hidden = s.getAttribute('data-v') !== v; });
+  });
+
+  /* ---------- Живая консоль ---------- */
+  // Шаги: { prompt, type: 'int' | 'double' | 'word', v, line, guard: () => boolean, msg }
+  function Console(el, prog) {
+    this.run = function () {
+      el.innerHTML = '';
+      var vars = {}, steps = prog.steps(), i = 0, queue = [];
+      function line(html) { el.insertAdjacentHTML('beforeend', html); }
+      function finish(code) {
+        line('\n<span class="' + (code ? 'exit1' : 'exit0') + '">Process finished with exit code ' + code + '</span>');
+      }
+      function crash(st) {
+        var m = st.type === 'int' ? 'nextInt(Scanner.java:2251)' : 'nextDouble(Scanner.java:2575)';
+        line('<span class="errl">Exception in thread "main" java.util.InputMismatchException\n' +
+          '\tat java.base/java.util.Scanner.throwFor(Scanner.java:977)\n' +
+          '\tat java.base/java.util.Scanner.next(Scanner.java:1597)\n' +
+          '\tat java.base/java.util.Scanner.' + m + '\n' +
+          '\tat ' + prog.cls + '.main(' + prog.cls + '.java:' + st.line + ')</span>\n');
+        finish(1);
+      }
+      function valid(st, tok) {
+        if (st.type === 'int') return /^[+-]?\d+$/.test(tok) && Math.abs(+tok) <= 2147483647;
+        if (st.type === 'double') return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(tok);
+        return true;
+      }
+      function consume(st) {
+        var tok = queue[0];
+        if (!valid(st, tok)) {
+          if (st.guard && st.guard()) { line(esc(st.msg) + '\n'); finish(0); }
+          else crash(st);
+          return;
+        }
+        queue.shift();
+        vars[st.v] = st.type === 'word' ? tok : Number(tok);
+        i++; next();
+      }
+      function take(st) {
+        if (queue.length) { consume(st); return; }
+        var inp = document.createElement('input');
+        inp.className = 'tin'; inp.setAttribute('autocomplete', 'off'); inp.setAttribute('spellcheck', 'false');
+        el.appendChild(inp);
+        inp.focus({ preventScroll: true });
+        inp.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          var raw = inp.value, span = document.createElement('span');
+          span.className = 'inl'; span.textContent = raw;
+          inp.replaceWith(span); line('\n');
+          queue = queue.concat(raw.trim().split(/\s+/).filter(Boolean));
+          take(st);   // пустая строка — Scanner просто ждёт дальше
+        });
+      }
+      function next() {
+        if (i >= steps.length) { line(esc(prog.output(vars))); finish(0); return; }
+        line(esc(steps[i].prompt));
+        take(steps[i]);
+      }
+      next();
+    };
+  }
+
+  var guardOn = $('guardOn');
+  var con1 = new Console($('con1'), {
+    cls: 'AgeGuard',
+    steps: function () { return [
+      { prompt: 'Сколько тебе лет? ', type: 'int', v: 'age', line: 13, guard: function () { return guardOn.checked; }, msg: 'Ошибка: нужно целое число.' }
+    ]; },
+    output: function (v) {
+      if (guardOn.checked && (v.age < 0 || v.age > 150)) return 'Ошибка: возраст от 0 до 150.\n';
+      return 'Через 10 лет тебе будет ' + (v.age + 10) + '\n';
+    }
+  });
+  $('con1Run').addEventListener('click', con1.run);
+  guardOn.addEventListener('change', function () { $('con1').innerHTML = '<span class="dim">Нажми «Запустить».</span>'; });
+  $('con1').innerHTML = '<span class="dim">Нажми «Запустить».</span>';
+
+  var con2 = new Console($('con2'), {
+    cls: 'Calculator',
+    steps: function () {
+      var always = function () { return true; };
+      return [
+        { prompt: 'Первое число: ', type: 'double', v: 'a', line: 13, guard: always, msg: 'Ошибка: это не число.' },
+        { prompt: 'Операция (+ - * /): ', type: 'word', v: 'op', line: 15 },
+        { prompt: 'Второе число: ', type: 'double', v: 'b', line: 22, guard: always, msg: 'Ошибка: это не число.' }
+      ];
+    },
+    output: function (v) {
+      var a = v.a, b = v.b, op = v.op, r;
+      if (op === '/' && b === 0) return 'Ошибка: делить на ноль нельзя.\n';
+      switch (op) {
+        case '+': r = a + b; break;
+        case '-': r = a - b; break;
+        case '*': r = a * b; break;
+        case '/': r = a / b; break;
+        default: return 'Ошибка: неизвестная операция «' + op + '».\n';
+      }
+      return fixedHalfUp(a, 2) + ' ' + op + ' ' + fixedHalfUp(b, 2) + ' = ' + fixedHalfUp(r, 2) + '\n';
+    }
+  });
+  $('con2Run').addEventListener('click', con2.run);
+  $('con2').innerHTML = '<span class="dim">Нажми «Запустить». Попробуй 7 / 2, деление на ноль, операцию % и буквы вместо числа.</span>';
+
+  /* ---------- 22 · Охота на ошибки ---------- */
+  (function () {
+    var BUGS = {
+      1: 'Строка 6: <code class="inline">age = 0</code> — присваивание, а не сравнение. Ошибка компиляции <code class="inline">incompatible types: int cannot be converted to boolean</code>. Нужно <code class="inline">age == 0</code>.',
+      2: 'Строка 10: <code class="inline">;</code> после <code class="inline">if (age &gt; 65)</code>. Тело if пустое, а блок с <code class="inline">price = 0</code> выполняется для всех, независимо от возраста.',
+      3: 'Строка 13: строки сравниваются через <code class="inline">==</code>. Для слова, введённого с клавиатуры, условие всегда ложно. Нужно <code class="inline">day.equals("воскресенье")</code>.',
+      4: 'Строка 15: <code class="inline">7 &lt;= age &lt;= 18</code> — ошибка компиляции <code class="inline">bad operand types</code>. Нужно <code class="inline">age &gt;= 7 &amp;&amp; age &lt;= 18</code>.',
+      5: 'Строки 9 и 18: когда уберёшь <code class="inline">;</code> в строке 10, компилятор скажет <code class="inline">variable price might not have been initialized</code>: если ни одно условие не сработало, у price нет значения. Дай значение по умолчанию: <code class="inline">int price = 100;</code>',
+      6: 'Строки 18–20: у <code class="inline">if</code> нет фигурных скобок. Условию подчиняется только «Дорого!», а «Совет…» печатается при любой цене, хотя отступ говорит обратное.'
+    };
+    var found = {}, count = 0, list = $('huntList');
+    function reveal(id) {
+      if (found[id]) return;
+      found[id] = true; count++;
+      document.querySelectorAll('#hunt .hl[data-bug="' + id + '"]').forEach(function (x) { x.classList.add('found'); });
+      list.insertAdjacentHTML('beforeend', '<li>' + BUGS[id] + '</li>');
+      $('huntCount').textContent = count;
+      if (count === 6) list.insertAdjacentHTML('beforeend', '<li style="border-left-color:var(--ok)">🎉 Все шесть найдены! Заметь: компилятор поймал бы только часть из них. Остальные программа пропустила бы молча и просто считала бы неправильно.</li>');
+    }
+    document.querySelectorAll('#hunt .hl').forEach(function (l) {
+      l.addEventListener('click', function () {
+        var id = l.getAttribute('data-bug');
+        if (id) { reveal(id); return; }
+        l.classList.add('okline');
+        setTimeout(function () { l.classList.remove('okline'); }, 600);
+      });
+    });
+    $('huntAll').addEventListener('click', function () { for (var k = 1; k <= 6; k++) reveal(String(k)); });
+  })();
+})();
+</script>
+</body>
+</html>
