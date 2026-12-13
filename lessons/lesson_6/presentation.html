@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Урок 6 — Циклы: программа повторяет действия</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --bg-2: #ffffff;
+    --fg: #16203a;
+    --fg-soft: #55627e;
+    --accent: #e8622a;        /* «кофейно-оранжевый» Java */
+    --accent-2: #2f6fed;
+    --accent-soft: #ffece2;
+    --border: #dbe2ef;
+    --shadow: 0 10px 40px rgba(25,45,110,.10);
+    --code-bg: #1b2135;
+    --ok: #1c9c68;
+    --warn: #e08a0c;
+    --err: #dc3f6b;
+  }
+  html[data-theme="dark"] {
+    --bg: #0d1120;
+    --bg-2: #161c2e;
+    --fg: #e9edf7;
+    --fg-soft: #9ba7bf;
+    --accent: #ff8054;
+    --accent-2: #7fa8ff;
+    --accent-soft: #33211a;
+    --border: #29314c;
+    --shadow: 0 10px 40px rgba(0,0,0,.5);
+    --code-bg: #090d18;
+    --ok: #35c98c;
+    --warn: #f0a92c;
+    --err: #ff6b93;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--fg); line-height: 1.65;
+    transition: background .3s, color .3s; -webkit-font-smoothing: antialiased;
+  }
+
+  #progress { position: fixed; top:0; left:0; height:4px; width:0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2)); z-index:120; transition: width .15s ease; }
+  #topbar { position: fixed; top:12px; right:14px; z-index:120; display:flex; gap:8px; }
+  .btn { background: var(--bg-2); color: var(--fg); border:1px solid var(--border); border-radius:10px;
+    padding:8px 12px; font-size:14px; cursor:pointer; box-shadow: var(--shadow);
+    transition: transform .15s, background .2s; user-select:none; font-family:inherit; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { background: var(--accent); color:#fff; border-color: var(--accent); font-weight:600; }
+  .btn.ghost { background: transparent; }
+
+  .deck { max-width: 1000px; margin: 0 auto; padding: 0 18px 140px; }
+  .slide { min-height: 100vh; display:flex; flex-direction:column; justify-content:center;
+    padding: 76px 0 40px; opacity:0; transform: translateY(28px);
+    transition: opacity .6s ease, transform .6s ease; }
+  .slide.visible { opacity:1; transform: translateY(0); }
+  .kicker { display:inline-block; font-size:12.5px; letter-spacing:.13em; text-transform:uppercase;
+    color: var(--accent); font-weight:700; margin-bottom:12px; }
+  h1 { font-size: clamp(28px, 6vw, 54px); line-height:1.08; margin-bottom:16px; letter-spacing:-.02em; }
+  h2 { font-size: clamp(22px, 4.6vw, 37px); line-height:1.15; margin-bottom:18px; letter-spacing:-.01em; }
+  h3 { font-size: clamp(17px, 2.6vw, 20px); margin: 16px 0 8px; }
+  p { color: var(--fg-soft); margin-bottom:13px; font-size: clamp(15px, 2.1vw, 17px); }
+  .lead { font-size: clamp(17px, 2.6vw, 20px); color: var(--fg); }
+  strong { color: var(--fg); }
+  ul, ol { margin: 8px 0 14px 22px; color: var(--fg-soft); font-size: clamp(15px,2.1vw,17px); }
+  li { margin-bottom: 7px; }
+  code.inline { background: var(--accent-soft); color: var(--accent); padding:1px 6px; border-radius:6px;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size:.9em; word-break: break-word; }
+
+  .card { background: var(--bg-2); border:1px solid var(--border); border-radius:16px;
+    padding:20px 22px; box-shadow: var(--shadow); margin-bottom:14px; }
+  .grid { display:grid; gap:14px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 820px) { .grid-3, .grid-4 { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 620px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .pill { display:inline-block; padding:4px 12px; border-radius:999px; background: var(--accent-soft);
+    color: var(--accent); font-size:13px; font-weight:600; margin:0 6px 6px 0; }
+  .emoji { font-size:28px; display:block; margin-bottom:6px; }
+
+  .analogy { background: linear-gradient(135deg, var(--accent-soft), transparent);
+    border-left:4px solid var(--accent-2); border-radius:10px; padding:12px 16px; margin:12px 0;
+    font-style: italic; color: var(--fg); font-size: clamp(14.5px,2.1vw,17px); }
+  .warnbox { background: linear-gradient(135deg, rgba(224,138,12,.16), transparent);
+    border-left:4px solid var(--warn); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+  .okbox { background: linear-gradient(135deg, rgba(28,156,104,.14), transparent);
+    border-left:4px solid var(--ok); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+
+  /* Код */
+  pre { background: var(--code-bg); color:#e6e9f2; border-radius:14px; padding:16px 18px;
+    overflow-x:auto; -webkit-overflow-scrolling: touch;
+    font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-size: clamp(12.5px, 1.7vw, 14px); line-height:1.75; box-shadow: var(--shadow); margin-bottom:14px; }
+  pre code { font-family: inherit; }
+  .tok-kw   { color:#ff8bbd; font-weight:600; }
+  .tok-type { color:#7fd1ff; }
+  .tok-str  { color:#9ae88a; }
+  .tok-num  { color:#f5c451; }
+  .tok-com  { color:#6f7a99; font-style:italic; }
+  .tok-mth  { color:#c9a2ff; }
+
+  /* Кликабельный код */
+  .codeexp { background: var(--code-bg); border-radius:14px; padding:16px 18px; overflow-x:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14.5px);
+    line-height:2.1; box-shadow: var(--shadow); color:#e6e9f2; margin-bottom:12px; }
+  .cx { border-radius:6px; padding:2px 4px; cursor:pointer; transition: background .2s, outline .2s;
+    outline: 2px dashed transparent; outline-offset:2px; }
+  .cx:hover { background: rgba(255,255,255,.13); }
+  .cx.sel { background: rgba(255,255,255,.2); outline-color: var(--accent); }
+  .exp-panel { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--accent);
+    border-radius:12px; padding:14px 16px; min-height:96px; box-shadow: var(--shadow); }
+  .exp-panel .et { font-weight:700; margin-bottom:4px; font-family:"SF Mono",Menlo,Consolas,monospace;
+    color: var(--accent); font-size:15px; }
+  .exp-panel .ed { color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .tap-hint { font-size:13px; color:var(--fg-soft); margin-bottom:10px; }
+
+  /* Консоль */
+  .term { background:#0b0f1c; border-radius:14px; box-shadow: var(--shadow); overflow:hidden; margin-bottom:12px; }
+  .term-bar { background:#191f33; padding:8px 13px; display:flex; align-items:center; gap:7px; }
+  .term-bar i { width:11px; height:11px; border-radius:50%; display:block; }
+  .term-bar .r{background:#ff5f56;} .term-bar .y{background:#ffbd2e;} .term-bar .g{background:#27c93f;}
+  .term-bar .tt { color:#8893b3; font-size:12px; margin-left:6px;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .term-body { padding:14px 16px; min-height:110px; color:#d8deee;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14px); line-height:1.8;
+    white-space: pre-wrap; word-break: break-word; }
+  .term-body .out { color:#9ae88a; }
+  .term-body .errl { color:#ff7ea6; }
+  .term-body .dim { color:#6f7a99; }
+
+  /* Конвейер компиляции */
+  .pipe { display:flex; align-items:stretch; gap:8px; overflow-x:auto; padding:4px 2px 10px; }
+  .stage { flex:1 0 128px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    padding:12px 10px; text-align:center; transition: all .35s; position:relative; }
+  .stage.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); transform: translateY(-4px); }
+  .stage.fail { border-color: var(--err); box-shadow:0 0 0 4px rgba(220,63,107,.18); }
+  .stage .si { font-size:24px; display:block; margin-bottom:4px; }
+  .stage .sn { font-weight:700; font-size:14px; }
+  .stage .sd { font-size:12px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .pipe-arrow { align-self:center; color: var(--accent); font-weight:700; flex:0 0 auto; }
+  .ctrls { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+
+  /* Переменная-коробка */
+  .boxview { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .varbox { width:150px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    text-align:center; padding:12px; transition: all .3s; }
+  .varbox.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .varbox .vname { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--accent-2);
+    font-weight:700; }
+  .varbox .vtype { font-size:11.5px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .varbox .vval { font-size:30px; font-weight:800; margin-top:6px; min-height:42px;
+    display:flex; align-items:center; justify-content:center; }
+  .varbox .vval.empty { color: var(--fg-soft); font-size:15px; font-weight:500; font-style:italic; }
+  .stepline { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#9ae88a;
+    padding:10px 14px; border-radius:10px; font-size: clamp(13px,1.8vw,14.5px); flex:1 1 220px;
+    display:flex; align-items:center; min-height:44px; }
+  .stepnote { color: var(--fg-soft); font-size: clamp(14px,2vw,16px); margin-top:10px; min-height:48px; }
+
+  /* Переключатель типов */
+  .tabs { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab { background: var(--bg-2); border:1.5px solid var(--border); border-radius:10px; padding:8px 14px;
+    cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--fg);
+    transition: all .2s; font-weight:600; }
+  .tab:hover { border-color: var(--accent); }
+  .tab.on { background: var(--accent); color:#fff; border-color: var(--accent); }
+  .typegrid { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  @media (max-width: 620px) { .typegrid { grid-template-columns: 1fr; } }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:7px 0;
+    border-bottom:1px dashed var(--border); font-size: clamp(14px,2vw,15.5px); }
+  .kv:last-child { border-bottom:none; }
+  .kv .k { color: var(--fg-soft); }
+  .kv .v { font-family:"SF Mono",Menlo,Consolas,monospace; text-align:right; word-break:break-word; }
+
+  /* Демо-кнопки выражений */
+  .exprlist { display:grid; gap:9px; }
+  .expr { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; padding:11px 14px;
+    cursor:pointer; transition: all .2s; }
+  .expr:hover { border-color: var(--accent); }
+  .expr .code { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px);
+    flex:1 1 190px; color: var(--fg); }
+  .expr .res { font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:700; font-size:15px;
+    padding:3px 11px; border-radius:8px; background: var(--border); color: var(--fg-soft);
+    min-width:74px; text-align:center; transition: all .25s; }
+  .expr.shown .res { background: rgba(28,156,104,.16); color: var(--ok); }
+  .expr.shown.bad .res { background: rgba(220,63,107,.16); color: var(--err); }
+  .expr .why { flex-basis:100%; font-size:13.5px; color: var(--fg-soft); display:none; }
+  .expr.shown .why { display:block; }
+
+  /* Проверка имён */
+  .namelist { display:grid; gap:9px; }
+  .nm { display:flex; align-items:center; gap:11px; flex-wrap:wrap; background: var(--bg-2);
+    border:1.5px solid var(--border); border-radius:12px; padding:10px 14px; cursor:pointer; transition:all .2s; }
+  .nm:hover { border-color: var(--accent); }
+  .nm .n { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; flex:1 1 150px; }
+  .nm .verdict { font-size:20px; opacity:0; transition:opacity .25s; }
+  .nm.shown .verdict { opacity:1; }
+  .nm .rsn { flex-basis:100%; font-size:13.5px; color:var(--fg-soft); display:none; }
+  .nm.shown .rsn { display:block; }
+
+  /* Аккордеон */
+  .accordion { border:1px solid var(--border); border-radius:14px; overflow:hidden;
+    background: var(--bg-2); box-shadow: var(--shadow); }
+  .acc-item { border-bottom:1px solid var(--border); }
+  .acc-item:last-child { border-bottom:none; }
+  .acc-head { display:flex; align-items:center; gap:11px; padding:14px 16px; cursor:pointer;
+    font-weight:600; font-size: clamp(15px,2.1vw,17px); transition: background .2s; }
+  .acc-head:hover { background: var(--accent-soft); }
+  .acc-head .chev { margin-left:auto; transition: transform .3s; color: var(--accent); font-size:19px; }
+  .acc-item.open .chev { transform: rotate(90deg); }
+  .acc-body { max-height:0; overflow:hidden; transition: max-height .35s ease; }
+  .acc-body-inner { padding: 0 16px 16px; color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .acc-body-inner pre { margin-top:10px; }
+  .acc-icon { font-size:21px; }
+
+  /* Таблица */
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:14px;
+    box-shadow: var(--shadow); border:1px solid var(--border); margin-bottom:14px; }
+  table { border-collapse: collapse; width:100%; background: var(--bg-2);
+    font-size: clamp(13.5px,1.9vw,15px); min-width: 520px; }
+  th, td { padding:11px 13px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { background: var(--accent-soft); color: var(--fg); font-weight:700; }
+  td code, th code { font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  /* Квиз */
+  .quiz-opt { display:block; width:100%; text-align:left; padding:13px 16px; margin-bottom:9px;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; cursor:pointer;
+    font-size: clamp(14.5px,2vw,16px); color: var(--fg); transition: all .2s; font-family:inherit; }
+  .quiz-opt:hover { border-color: var(--accent); }
+  .quiz-opt.correct { border-color: var(--ok); background: rgba(28,156,104,.13); }
+  .quiz-opt.wrong { border-color: var(--err); background: rgba(220,63,107,.13); }
+  .quiz-fb { margin-top:6px; font-weight:600; min-height:24px; font-size:15px; }
+  .qcode { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#e6e9f2;
+    padding:12px 14px; border-radius:10px; margin-bottom:12px; overflow-x:auto;
+    font-size: clamp(13px,1.8vw,14.5px); }
+
+  /* SVG */
+  .svg-wrap { display:flex; justify-content:center; background: var(--bg-2); border:1px solid var(--border);
+    border-radius:16px; padding:14px; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:14px; }
+  svg { max-width:100%; height:auto; }
+
+  /* Навигация */
+  .nav-dots { position: fixed; right:14px; top:50%; transform: translateY(-50%); z-index:110;
+    display:flex; flex-direction:column; gap:9px; }
+  .dot { width:10px; height:10px; border-radius:50%; background: var(--border); cursor:pointer;
+    transition: all .2s; border:none; padding:0; }
+  .dot.active { background: var(--accent); transform: scale(1.45); }
+  @media (max-width: 1100px) { .nav-dots { display:none; } }
+
+  #bottomnav { position: fixed; bottom:0; left:0; right:0; z-index:115;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    padding:9px 12px; background: var(--bg-2);
+    background: color-mix(in srgb, var(--bg-2) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-top:1px solid var(--border); }
+  #bottomnav .btn { padding:9px 16px; font-size:15px; }
+  #slidecount { font-size:13px; color: var(--fg-soft); min-width:62px; text-align:center;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  .hint { font-size:13.5px; color: var(--fg-soft); text-align:center; margin-top:26px; }
+  .foot { text-align:center; color: var(--fg-soft); font-size:14px; padding:22px 10px 6px; }
+  .split { display:grid; grid-template-columns: 1fr 1fr; gap:14px; align-items:start; }
+  @media (max-width: 780px) { .split { grid-template-columns: 1fr; } }
+  .mini { font-size:13.5px; }
+  .center { text-align:center; }
+  @media (max-width: 620px) {
+    .slide { min-height: auto; padding: 66px 0 34px; }
+    .deck { padding-bottom: 110px; }
+  }
+
+
+  /* ===== Общие элементы из прошлых уроков ===== */
+  /* SVG-элементы */
+  .s-box { fill: var(--bg-2); stroke: var(--border); stroke-width:2; }
+  .s-box-a { fill: var(--accent-soft); stroke: var(--accent); stroke-width:2.5; }
+  .s-box-b { fill: var(--bg); stroke: var(--accent-2); stroke-width:2; stroke-dasharray:6 5; }
+  .s-t { fill: var(--fg); font: 700 17px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .s-s { fill: var(--fg-soft); font: 14px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .s-m { fill: var(--fg-soft); font: 13px "SF Mono", Menlo, Consolas, monospace; }
+  .s-line { stroke: var(--fg-soft); stroke-width:2; fill:none; }
+  .s-acc { stroke: var(--accent); stroke-width:3; fill:none; }
+  .s-acc2 { stroke: var(--accent-2); stroke-width:3; fill:none; }
+  .s-ok { stroke: var(--ok); stroke-width:3; fill:none; }
+  .s-dot-main { fill: var(--accent-2); }
+  .s-dot-br { fill: var(--accent); }
+  .s-fill-acc { fill: var(--accent); }
+  .s-fill-acc2 { fill: var(--accent-2); }
+  .s-fill-ok { fill: var(--ok); }
+  .sdlc-node { cursor:pointer; }
+  .sdlc-node circle { fill: var(--bg-2); stroke: var(--border); stroke-width:2.5; transition: all .25s; }
+  .sdlc-node:hover circle { stroke: var(--accent); }
+  .sdlc-node.on circle { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3.5; }
+  .sdlc-node text { pointer-events:none; }
+
+  /* Охота на ошибки */
+  .hunt { background: var(--code-bg); border-radius:14px; padding:12px 0; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:12px; }
+  .hl { display:flex; gap:12px; padding:2px 16px; cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace;
+    font-size: clamp(12.5px,1.7vw,14px); line-height:1.9; color:#e6e9f2; white-space:pre; transition: background .2s; }
+  .hl:hover { background: rgba(255,255,255,.07); }
+  .hl .ln { color:#5d6886; min-width:22px; text-align:right; user-select:none; }
+  .hl.found { background: rgba(220,63,107,.38); box-shadow: inset 4px 0 0 #ff6b93; }
+  .hl.okline { background: rgba(28,156,104,.18); }
+  #huntList { list-style:none; margin:0 0 14px 0; padding:0; }
+  #huntList li { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--err);
+    border-radius:10px; padding:9px 13px; margin-bottom:8px; font-size: clamp(14px,2vw,15.5px); animation: pop .3s ease; }
+  .counter-big { font-size:22px; font-weight:800; color: var(--accent); }
+
+  /* Живая консоль */
+  .term-body .inl { color:#9ae88a; }
+  .term-body input.tin { background:transparent; border:none; outline:none; color:#9ae88a; caret-color:#9ae88a;
+    font:inherit; width: 60%; min-width:140px; padding:0; border-bottom:1px dashed #3d4a6b; }
+  .term-body .exit0 { color:#6f7a99; }
+  .term-body .exit1 { color:#ff7ea6; }
+  .optrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0 12px; font-size:15px; color: var(--fg-soft); }
+  .optrow label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+
+  /* Формы-песочницы */
+  .play { display:grid; gap:10px; }
+  .field { display:flex; flex-direction:column; gap:4px; font-size:13.5px; color: var(--fg-soft); }
+  .field input, .field select { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:16px; padding:9px 12px;
+    border-radius:10px; border:1.5px solid var(--border); background: var(--bg-2); color: var(--fg); min-width:0; }
+  .field input:focus, .field select:focus { outline:none; border-color: var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .fields { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap:10px; }
+  .field, .play, .play > * { min-width:0; }
+  .field select { width:100%; max-width:100%; text-overflow:ellipsis; }
+  .outrow { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+    padding:9px 13px; border-radius:10px; background: var(--bg-2); border:1px solid var(--border);
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px); }
+  .outrow .ov { font-weight:700; }
+  .outrow .ov.t { color: var(--ok); }
+  .outrow .ov.f { color: var(--err); }
+  .outrow .ov.x { color: var(--err); font-weight:600; font-size:.92em; }
+  .outrow .on { color: var(--fg-soft); font-weight:400; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; font-size:13px; width:100%; }
+  .presets { display:flex; gap:6px; flex-wrap:wrap; }
+  .presets .btn { padding:6px 10px; font-size:13px; box-shadow:none; }
+
+
+  /* Блок-схема и деревья */
+  .fc-path { stroke: var(--border); stroke-width:3; fill:none; transition: stroke .3s, stroke-width .3s; }
+  .fc-path.ok { stroke: var(--ok); stroke-width:5; }
+  .fc-path.no { stroke: var(--err); stroke-width:5; }
+  .fc-node rect, .fc-node polygon { fill: var(--bg-2); stroke: var(--border); stroke-width:2; transition: all .3s; }
+  .fc-node.on rect, .fc-node.on polygon { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3; }
+  .fc-node text { pointer-events:none; }
+  .fc-lbl { fill: var(--fg-soft); font: 700 14px -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* ===== Новое для урока 6 ===== */
+  @keyframes pop { from { transform: scale(.7); opacity:0; } to { transform: scale(1); opacity:1; } }
+  .code-lines { background: var(--code-bg); border-radius:14px; padding:10px 0; box-shadow: var(--shadow);
+    overflow-x:auto; margin-bottom:12px; }
+  .code-lines .pl { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14px);
+    color:#c8cfe0; padding:1px 16px 1px 12px; white-space:pre; border-left:4px solid transparent;
+    line-height:1.9; transition: background .25s, border-color .25s, opacity .25s; }
+  .code-lines .pl.run { background: rgba(28,156,104,.22); border-left-color:#35c98c; }
+  .code-lines .pl.no { background: rgba(220,63,107,.2); border-left-color:#ff6b93; }
+  .code-lines .pl.pass { background: rgba(240,169,44,.14); border-left-color:#f0a92c; }
+  .code-lines .pl.skip { opacity:.36; }
+  .lb { display:inline-block; margin-left:14px; font-size:11.5px; padding:0 8px; border-radius:6px;
+    font-weight:700; line-height:1.7; vertical-align:middle; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .lb.t { background: rgba(53,201,140,.22); color:#7ef0b9; }
+  .lb.f { background: rgba(255,107,147,.2); color:#ff9cb8; }
+  .lb.n { background: rgba(255,255,255,.09); color:#9aa5c4; }
+  .lb.w { background: rgba(240,169,44,.22); color:#ffd27a; }
+  input[type=range] { width:100%; accent-color: var(--accent); }
+  .rangebox { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0 12px; }
+  .rangebox input[type=range] { flex:1 1 220px; }
+  .rangebox .rv { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:24px; font-weight:800;
+    color: var(--accent); min-width:64px; text-align:center; }
+  .notebox { min-height:48px; }
+
+  /* Пошаговый исполнитель */
+  .tbar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:4px 0 12px; }
+  .tbar .btn { box-shadow:none; padding:7px 12px; font-size:14px; }
+  .tbar .tcount { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; color: var(--fg-soft); margin-left:auto; }
+  .vars { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; min-height:38px; }
+  .vchip { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px); padding:6px 12px;
+    border-radius:10px; border:2px solid var(--border); background: var(--bg-2); transition: all .25s; }
+  .vchip b { color: var(--accent-2); }
+  .vchip.ch { border-color: var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .vchip.gone { opacity:.45; text-decoration: line-through; }
+  .snote { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--accent-2);
+    border-radius:10px; padding:10px 14px; min-height:54px; color: var(--fg); font-size: clamp(14px,2vw,15.5px); margin-bottom:10px; }
+  .snote.warn { border-left-color: var(--err); background: linear-gradient(135deg, rgba(220,63,107,.12), transparent); }
+  .snote.fin { border-left-color: var(--ok); }
+  .ttable { max-height:260px; overflow:auto; }
+  .ttable table { min-width: 360px; }
+  .ttable td, .ttable th { padding:6px 10px; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13.5px; }
+  .ttable tr.cur td { background: var(--accent-soft); }
+  .term-body.tall { max-height:300px; overflow:auto; }
+  .legend { display:flex; gap:10px; flex-wrap:wrap; font-size:13px; color: var(--fg-soft); margin-bottom:8px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+
+  /* Сравнение «копипаст / цикл» */
+  .cmp-n { font-size:44px; font-weight:800; color: var(--accent); line-height:1; }
+  .cmp-n.ok { color: var(--ok); }
+  pre.small { font-size: clamp(11.5px,1.5vw,13px); line-height:1.6; max-height:280px; overflow:auto; }
+
+  /* Заголовок for */
+  .forhdr { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(14px,2.4vw,20px); background: var(--code-bg);
+    color:#e6e9f2; border-radius:14px; padding:16px 18px; overflow-x:auto; white-space:nowrap; box-shadow: var(--shadow); margin-bottom:12px; line-height:2; }
+  .forhdr .fp { padding:3px 7px; border-radius:7px; transition: all .25s; position:relative; }
+  .forhdr .fp sup { color:#f5c451; font-size:.62em; margin-right:3px; }
+  .forhdr .fp.on { background: rgba(53,201,140,.28); outline:2px solid #35c98c; }
+  .forhdr .fp.onf { background: rgba(255,107,147,.25); outline:2px solid #ff6b93; }
+  .forhdr .fbody { display:block; padding-left:28px; }
+  .seq { display:flex; gap:6px; flex-wrap:wrap; min-height:40px; margin-bottom:10px; }
+  .seq span { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; padding:5px 9px; border-radius:8px;
+    background: var(--bg-2); border:1px solid var(--border); animation: pop .25s ease; }
+  .seq span.c1 { border-color: var(--accent-2); }
+  .seq span.c2t { border-color: var(--ok); }
+  .seq span.c2f { border-color: var(--err); }
+  .seq span.c3 { border-color: var(--accent); }
+  .seq span.c4 { border-color: var(--warn); }
+
+  /* Забор */
+  .fence-post { fill: var(--accent); }
+  .fence-span { stroke: var(--accent-2); stroke-width:4; }
+  .fence-ground { stroke: var(--border); stroke-width:3; }
+  .trail { background: rgba(220,63,107,.35); color:#fff; border-radius:4px; padding:0 2px; }
+
+  /* Сетка (i, j) */
+  .ijgrid { display:grid; gap:8px; margin-bottom:12px; }
+  .ijcell { border:2px solid var(--border); border-radius:12px; padding:12px 6px; text-align:center;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; background: var(--bg-2); transition: all .25s; }
+  .ijcell.v { border-color: var(--ok); background: rgba(28,156,104,.13); }
+  .ijcell.b { border-color: var(--warn); background: rgba(224,138,12,.18); font-weight:700; }
+  .ijcell.s { opacity:.35; border-style:dashed; }
+  .ijcell small { display:block; font-size:11px; color: var(--fg-soft); font-family:-apple-system,"Segoe UI",Roboto,sans-serif; }
+
+  /* Делители */
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 12px; min-height:34px; }
+  .chip { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; padding:5px 9px; border-radius:8px;
+    border:1.5px solid var(--border); background: var(--bg-2); animation: pop .25s ease; }
+  .chip.hit { border-color: var(--err); background: rgba(220,63,107,.14); font-weight:700; }
+
+  /* Угадай число */
+  .rbar { position:relative; height:34px; background: var(--bg); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:8px 0; }
+  .rbar .seg { position:absolute; top:0; bottom:0; background: linear-gradient(90deg, var(--accent-soft), rgba(47,111,237,.2));
+    border-left:3px solid var(--accent); border-right:3px solid var(--accent); transition: all .4s ease; }
+  .rbar .mk { position:absolute; top:4px; bottom:4px; width:2px; background: var(--fg-soft); opacity:.6; }
+  .rbar-lbl { display:flex; justify-content:space-between; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:12px; color: var(--fg-soft); }
+  .bigstat { display:grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap:10px; margin:10px 0; }
+  .bigstat .card { margin:0; text-align:center; padding:12px 8px; }
+  .bigstat .k { font-size:12.5px; color: var(--fg-soft); }
+  .bigstat .v { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:24px; font-weight:800; color: var(--accent); }
+
+  .ovf { color: var(--err); font-weight:700; }
+  .okv { color: var(--ok); }
+  .chk { display:flex; align-items:center; gap:8px; cursor:pointer; color: var(--fg-soft); font-size:15px; }
+  .chk input { width:18px; height:18px; accent-color: var(--accent); }
+  .sel-inline { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; padding:8px 10px; border-radius:10px;
+    border:1.5px solid var(--border); background: var(--bg-2); color: var(--fg); }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="topbar">
+  <button class="btn" id="themeBtn" title="Светлая / тёмная тема">🌙 Тема</button>
+</div>
+<div class="nav-dots" id="navDots"></div>
+
+<div class="deck">
+
+  <!-- 1 · Титул -->
+  <section class="slide">
+    <span class="kicker">Урок 6 · Основы программирования</span>
+    <h1>Циклы: программа повторяет действия</h1>
+    <p class="lead">До сих пор каждая строка программы выполнялась <strong>не больше одного раза</strong>. Чтобы вывести числа от 1 до 100, пришлось бы написать 100 строк. Сегодня программа научится <strong>повторять</strong>: считать суммы, искать максимум, разбирать числа на цифры, рисовать фигуры и переспрашивать пользователя, пока он не введёт правильный ответ.</p>
+    <div>
+      <span class="pill">while</span>
+      <span class="pill">do-while</span>
+      <span class="pill">for</span>
+      <span class="pill">Накопители</span>
+      <span class="pill">Бесконечный цикл</span>
+      <span class="pill">Ошибка на единицу</span>
+      <span class="pill">break / continue</span>
+      <span class="pill">Вложенные циклы</span>
+      <span class="pill">Угадай число</span>
+    </div>
+    <p class="hint">↓ Листай вниз, жми стрелки ← → или кнопки внизу экрана. Почти везде есть кнопка <strong>▶ Шаг</strong>: выполняй программы по одной строке и смотри, как меняются переменные.</p>
+  </section>
+
+  <!-- 2 · Зачем -->
+  <section class="slide">
+    <span class="kicker">1 · Зачем программе повторять</span>
+    <h2>Копипаст против цикла</h2>
+    <p>Двигай ползунок: сколько чисел нужно вывести? Слева — как это пришлось бы писать со знаниями прошлых уроков. Справа — с циклом. Повторяемый кусок называется <strong>телом цикла</strong>, одно его выполнение — <strong>итерацией</strong>.</p>
+    <div class="rangebox"><span>Вывести числа от 1 до</span><input type="range" id="cpN" min="1" max="1000" value="5"><span class="rv" id="cpNv">5</span></div>
+    <div class="split">
+      <div class="card">
+        <strong>Без цикла</strong>
+        <div class="cmp-n" id="cpLines">5</div><p class="mini">строк кода</p>
+        <pre class="small"><code id="cpCode"></code></pre>
+      </div>
+      <div class="card">
+        <strong>С циклом</strong>
+        <div class="cmp-n ok">5</div><p class="mini">строк кода — для любого n</p>
+        <pre class="small"><code class="java" id="cpLoop"></code></pre>
+      </div>
+    </div>
+    <div class="analogy">Принцип DRY — Don't Repeat Yourself, «не повторяйся». Если ты копируешь одну строку несколько раз, ей место в цикле. А найдёшь в ней ошибку — исправлять придётся в каждой копии.</div>
+  </section>
+
+  <!-- 3 · while: синтаксис -->
+  <section class="slide">
+    <span class="kicker">2 · while</span>
+    <h2>«Пока условие истинно — повторяй»</h2>
+    <p><code class="inline">while</code> выглядит почти как <code class="inline">if</code>. Разница одна: <code class="inline">if</code> проверяет условие <strong>один раз</strong>, а <code class="inline">while</code> после тела <strong>возвращается назад</strong> и проверяет его снова. Нажимай на части кода.</p>
+    <p class="tap-hint">👆 Нажми на любую подсвеченную часть</p>
+    <div class="codeexp"><span class="cx" data-t="int i = 1;" data-d="① Инициализация: счётчик получает начальное значение. Выполняется ОДИН раз, до цикла.">int i = 1;</span>
+<span class="cx" data-t="while" data-d="Ключевое слово «пока». Говорит Java: повторяй блок ниже, пока условие в скобках истинно.">while</span> <span class="cx" data-t="(i <= 5)" data-d="② Условие: любое выражение типа boolean. Проверяется ПЕРЕД каждой итерацией. Если оно сразу ложно, тело не выполнится ни разу.">(i &lt;= 5)</span> <span class="cx" data-t="{ … }" data-d="Тело цикла — то, что повторяется. Фигурные скобки ставим всегда, как у if.">{</span>
+    <span class="cx" data-t="System.out.println(i);" data-d="Полезная работа: то, ради чего цикл существует.">System.out.println(i);</span>
+    <span class="cx" data-t="i++;" data-d="③ Изменение: приближает условие к false. Забудешь эту строку — получишь бесконечный цикл.">i++;</span>
+<span class="cx" data-t="}" data-d="Конец тела. Отсюда выполнение прыгает НАЗАД, к проверке условия.">}</span></div>
+    <div class="exp-panel" id="cxPanel"><div class="et">Нажми на часть кода</div><div class="ed">Здесь появится объяснение.</div></div>
+    <div class="grid grid-2" style="margin-top:14px">
+      <div class="card"><span class="emoji">🔀</span><strong>if</strong><p class="mini">Проверил → выполнил блок 0 или 1 раз → пошёл дальше.</p></div>
+      <div class="card"><span class="emoji">🔁</span><strong>while</strong><p class="mini">Проверил → выполнил блок → <strong>вернулся проверить снова</strong> → … пока не false. Блок выполняется 0, 1 или много раз.</p></div>
+    </div>
+  </section>
+
+  <!-- 4 · while пошагово -->
+  <section class="slide" id="sWhile">
+    <span class="kicker">2 · while</span>
+    <h2>Выполняем цикл по шагам</h2>
+    <p>Нажимай <strong>▶ Шаг</strong> и следи за подсвеченной строкой, блок-схемой и <strong>трассировочной таблицей</strong> — так программисты проверяют циклы вручную. Попробуй <code class="inline">n = 0</code>: цикл не выполнится ни разу.</p>
+    <div class="rangebox"><span>n =</span><input type="range" id="wN" min="0" max="6" value="3"><span class="rv" id="wNv">3</span></div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="vars" data-r="vars"></div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+      <div>
+        <div class="svg-wrap" style="padding:8px">
+          <svg viewBox="0 0 360 420" width="340">
+            <path class="fc-path" id="fcP0" d="M180 56 V90"/>
+            <path class="fc-path" id="fcYes" d="M180 170 V200"/>
+            <path class="fc-path" id="fcB2" d="M180 236 V270"/>
+            <path class="fc-path" id="fcBack" d="M100 288 H30 V130 H100"/>
+            <path class="fc-path" id="fcExit" d="M260 130 H335 V378 H260"/>
+            <g class="fc-node" id="fcInit"><rect x="100" y="20" width="160" height="36" rx="10"/><text x="180" y="43" text-anchor="middle" class="s-m">int i = 1</text></g>
+            <g class="fc-node" id="fcCond"><polygon points="180,90 260,130 180,170 100,130"/><text x="180" y="135" text-anchor="middle" class="s-m">i &lt;= n ?</text></g>
+            <g class="fc-node" id="fcBody"><rect x="90" y="200" width="180" height="36" rx="10"/><text x="180" y="223" text-anchor="middle" class="s-m">println("Шаг " + i)</text></g>
+            <g class="fc-node" id="fcInc"><rect x="100" y="270" width="160" height="36" rx="10"/><text x="180" y="293" text-anchor="middle" class="s-m">i++</text></g>
+            <g class="fc-node" id="fcEnd"><rect x="100" y="360" width="160" height="36" rx="10"/><text x="180" y="383" text-anchor="middle" class="s-m">println("Готово!")</text></g>
+            <text x="188" y="190" class="fc-lbl">да</text>
+            <text x="276" y="122" class="fc-lbl">нет</text>
+            <text x="38" y="210" class="fc-lbl" transform="rotate(-90 38 210)">назад ↑</text>
+          </svg>
+        </div>
+        <div class="table-wrap ttable" data-r="table"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · Три части и бесконечный цикл -->
+  <section class="slide" id="sInf">
+    <span class="kicker">3–4 · Анатомия и бесконечный цикл</span>
+    <h2>Три обязательные части — и что будет, если одну сломать</h2>
+    <p>У каждого цикла со счётчиком есть <strong>① инициализация</strong>, <strong>② условие</strong> и <strong>③ изменение</strong>. Тело обязано приближать условие к <code class="inline">false</code>. Переключай варианты и нажимай <strong>⏭ До конца</strong>.</p>
+    <div class="tabs" id="infTabs">
+      <button class="tab on" data-v="ok">✅ правильно</button>
+      <button class="tab" data-v="noinc">❌ забыли i++</button>
+      <button class="tab" data-v="dec">❌ i-- вместо i++</button>
+      <button class="tab" data-v="skip">❌ k != 10, шаг 2</button>
+      <button class="tab" data-v="semi">❌ ; после while</button>
+      <button class="tab" data-v="dbl">❌ double != 1.0</button>
+    </div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="vars" data-r="vars"></div>
+      </div>
+      <div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body tall" data-r="out"></div></div>
+      </div>
+    </div>
+    <div class="warnbox">Программа с бесконечным циклом не падает — она просто <strong>не заканчивается</strong>. Остановить: кнопка <strong>Stop</strong> (<code class="inline">Cmd + F2</code>) в IDEA или <code class="inline">Ctrl + C</code> в терминале. Правило: в условии цикла со счётчиком пиши <code class="inline">&lt;</code>, <code class="inline">&lt;=</code>, <code class="inline">&gt;</code>, <code class="inline">&gt;=</code>, а не <code class="inline">!=</code>.</div>
+  </section>
+
+  <!-- 6 · Накопители -->
+  <section class="slide" id="sAcc">
+    <span class="kicker">5 · Счётчики и накопители</span>
+    <h2>Копилка: сумма от 1 до n</h2>
+    <p><strong>Накопитель</strong> живёт в три момента: получает начальное значение <strong>до</strong> цикла, обновляется <strong>в теле</strong>, используется <strong>после</strong>. Сравни с ошибочной версией, где копилка объявлена внутри цикла.</p>
+    <div class="tabs" id="accTabs">
+      <button class="tab on" data-v="ok">✅ sum до цикла</button>
+      <button class="tab" data-v="bad">❌ sum внутри цикла</button>
+    </div>
+    <div class="rangebox"><span>n =</span><input type="range" id="accN" min="1" max="8" value="5"><span class="rv" id="accNv">5</span></div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="vars" data-r="vars"></div>
+        <div class="snote" data-r="note"></div>
+      </div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+        <div class="table-wrap ttable" data-r="table"></div>
+      </div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Что считаем</th><th>Начальное значение</th><th>Обновление</th></tr>
+      <tr><td>Сумма</td><td><code>0</code></td><td><code>sum += x;</code></td></tr>
+      <tr><td>Произведение</td><td><code>1</code> (с нулём всегда будет 0!)</td><td><code>product *= x;</code></td></tr>
+      <tr><td>Количество</td><td><code>0</code></td><td><code>count++;</code> — обычно внутри <code>if</code></td></tr>
+      <tr><td>Максимум / минимум</td><td>первое значение</td><td><code>if (x &gt; max) max = x;</code></td></tr>
+    </table></div>
+  </section>
+
+  <!-- 7 · Факториал и переполнение -->
+  <section class="slide">
+    <span class="kicker">5 · Произведение</span>
+    <h2>Факториал и переполнение</h2>
+    <p><code class="inline">n! = 1 · 2 · 3 · … · n</code>. Произведение растёт так быстро, что перестаёт помещаться в тип. Java <strong>не сообщает</strong> об ошибке: число молча «заворачивается», как одометр после 999 999 км. Это называется <strong>переполнением</strong>.</p>
+    <pre><code class="java">long factorial = 1;            // произведение начинаем с 1
+for (int i = 1; i &lt;= n; i++) {
+    factorial *= i;
+}</code></pre>
+    <div class="rangebox"><span>n =</span><input type="range" id="fN" min="1" max="25" value="14"><span class="rv" id="fNv">14</span></div>
+    <div class="table-wrap ttable" style="max-height:330px"><table id="fTable"></table></div>
+    <div class="notebox" id="fNote"></div>
+  </section>
+
+  <!-- 8 · Максимум -->
+  <section class="slide" id="sMax">
+    <span class="kicker">6 · Максимум и минимум</span>
+    <h2>Лучший из увиденных</h2>
+    <p>Держим в переменной <code class="inline">max</code> лучшее число из уже просмотренных и сравниваем с ним каждое новое. Главный вопрос — <strong>с чего начать</strong>. Введи свои числа и переключи вариант.</p>
+    <div class="tabs" id="maxTabs">
+      <button class="tab on" data-v="first">✅ max = первое число</button>
+      <button class="tab" data-v="zero">❌ max = 0</button>
+    </div>
+    <div class="field" style="margin-bottom:10px"><label for="maxIn">Числа через пробел (до 8 штук)</label><input id="maxIn" type="text" value="-5 -2 -9 -3 -7"></div>
+    <div class="presets" style="margin-bottom:10px">
+      <button class="btn" data-v="-5 -2 -9 -3 -7">все отрицательные</button>
+      <button class="btn" data-v="3 17 8 17 2">с повтором</button>
+      <button class="btn" data-v="42">одно число</button>
+    </div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+      </div>
+      <div>
+        <div class="vars" data-r="vars"></div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+    </div>
+    <div class="analogy">Как рекрутер на собеседованиях: он помнит лучшего кандидата и меняет его, только если пришёл кто-то сильнее. А если он «придумает» несуществующего кандидата с оценкой 0, то среди слабых претендентов лучшим окажется призрак.</div>
+  </section>
+
+  <!-- 9 · Цифры числа -->
+  <section class="slide" id="sDig">
+    <span class="kicker">7 · Неизвестное число повторений</span>
+    <h2>Разбираем число на цифры</h2>
+    <p>Сколько итераций сделает цикл, заранее неизвестно — столько, сколько цифр в числе. Условие говорит не «сколько раз», а «до каких пор»: <strong>пока число не станет нулём</strong>. <code class="inline">n % 10</code> — последняя цифра, <code class="inline">n / 10</code> — отрезать её.</p>
+    <div class="tabs" id="digTabs">
+      <button class="tab on" data-v="sum">сумма цифр</button>
+      <button class="tab" data-v="rev">перевернуть число</button>
+    </div>
+    <div class="fields" style="margin-bottom:8px"><div class="field"><label for="digIn">n (попробуй 0 и отрицательное)</label><input id="digIn" type="number" value="4071"></div></div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="vars" data-r="vars"></div>
+        <div class="snote" data-r="note"></div>
+      </div>
+      <div>
+        <div class="table-wrap ttable" data-r="table"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · Стоп-значение -->
+  <section class="slide">
+    <span class="kicker">7 · Стоп-значение</span>
+    <h2>Читаем, пока не введут 0</h2>
+    <p>Сколько чисел введёт пользователь — неизвестно. Договоримся, что <strong>0 означает «хватит»</strong>. Такое особое значение называют <strong>стоп-значением</strong> (sentinel). Это живая консоль: вводи числа и нажимай <code class="inline">Enter</code>. Можно несколько через пробел.</p>
+    <div class="split">
+      <div>
+        <pre><code class="java">int sum = 0, count = 0;
+System.out.print("Число (0 — конец): ");
+int x = scanner.nextInt();        // чтение ДО цикла
+
+while (x != 0) {
+    sum += x;
+    count++;
+    System.out.print("Число (0 — конец): ");
+    x = scanner.nextInt();        // чтение в КОНЦЕ тела
+}
+System.out.println("Чисел: " + count + ", сумма: " + sum);
+if (count &gt; 0) {
+    System.out.printf("Среднее: %.2f%n", (double) sum / count);
+}</code></pre>
+      </div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run — SumUntilZero</span></div><div class="term-body tall" id="snOut"></div></div>
+        <div class="bigstat">
+          <div class="card"><div class="k">count</div><div class="v" id="snCount">0</div></div>
+          <div class="card"><div class="k">sum</div><div class="v" id="snSum">0</div></div>
+          <div class="card"><div class="k">x</div><div class="v" id="snX">—</div></div>
+        </div>
+        <button class="btn" id="snRestart">↻ Запустить заново</button>
+      </div>
+    </div>
+    <div class="okbox">Чтение стоит в <strong>двух местах</strong> — перед циклом и в конце тела, — поэтому ноль проверяется сразу после ввода и не попадает в сумму. Проверка <code class="inline">count &gt; 0</code> защищает от деления на ноль, если первым введён 0.</div>
+  </section>
+
+  <!-- 11 · do-while -->
+  <section class="slide">
+    <span class="kicker">8 · do-while</span>
+    <h2>Сначала сделай, потом проверь</h2>
+    <p><code class="inline">do-while</code> проверяет условие <strong>после</strong> тела, поэтому тело выполняется <strong>хотя бы один раз</strong>. Двигай начальное значение и сравнивай.</p>
+    <div class="rangebox"><span>int i =</span><input type="range" id="dwS" min="0" max="8" value="3"><span class="rv" id="dwSv">3</span></div>
+    <div class="split">
+      <div class="card">
+        <strong>while — проверка ДО</strong>
+        <pre><code class="java" id="dwC1"></code></pre>
+        <div class="term"><div class="term-body" id="dwO1" style="min-height:60px"></div></div>
+        <p class="mini" id="dwN1"></p>
+      </div>
+      <div class="card">
+        <strong>do-while — проверка ПОСЛЕ</strong>
+        <pre><code class="java" id="dwC2"></code></pre>
+        <div class="term"><div class="term-body" id="dwO2" style="min-height:60px"></div></div>
+        <p class="mini" id="dwN2"></p>
+      </div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th></th><th><code>while</code></th><th><code>do-while</code></th></tr>
+      <tr><td>Проверка условия</td><td>до тела</td><td>после тела</td></tr>
+      <tr><td>Минимум итераций</td><td>0</td><td>1</td></tr>
+      <tr><td><code>;</code> после <code>while (…)</code></td><td>❌ ошибка логики — пустое тело</td><td>✅ обязательна: <code>} while (…);</code></td></tr>
+      <tr><td>Типичное применение</td><td>«повторяй, пока надо»</td><td>меню, «сыграть ещё?», количество цифр (у нуля — одна)</td></tr>
+    </table></div>
+    <div class="warnbox">Переменная из условия <code class="inline">} while (choice != 0);</code> должна быть объявлена <strong>до</strong> <code class="inline">do</code>: блок закончился, и всё, что объявлено внутри, в условии уже не видно.</div>
+  </section>
+
+  <!-- 12 · Проверка ввода -->
+  <section class="slide">
+    <span class="kicker">9 · Проверка ввода</span>
+    <h2>Переспрашивать, а не сдаваться</h2>
+    <p>На прошлом уроке при неправильном вводе программа завершалась через <code class="inline">return</code>. С циклом она может <strong>переспрашивать</strong>. Но <code class="inline">hasNextInt()</code> только <strong>смотрит</strong> на слово в буфере и не забирает его. Сними галочку и введи <code class="inline">abc</code>.</p>
+    <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="ivNext" checked> в цикле есть <code class="inline">scanner.next();</code></label>
+    <div class="split">
+      <div><pre><code class="java" id="ivCode"></code></pre></div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run — AgeInput</span></div><div class="term-body tall" id="ivOut"></div></div>
+        <button class="btn" id="ivRestart">↻ Запустить заново</button>
+      </div>
+    </div>
+    <div class="analogy">Буфер ввода — лента на кассе. <code class="inline">hasNextInt()</code> смотрит на ближайший товар: «это молоко?» Если на ленте лежит кирпич, а его никто не убирает (<code class="inline">next()</code>), кассир будет смотреть на него вечно.</div>
+  </section>
+
+  <!-- 13 · for: порядок -->
+  <section class="slide" id="sFor">
+    <span class="kicker">10 · for</span>
+    <h2>Три части в одной строке</h2>
+    <p><code class="inline">for</code> собирает инициализацию, условие и изменение в заголовок. Но выполняются они <strong>не слева направо подряд</strong>: ① один раз, потом ② → ③ тело → ④ → ② → … Нажимай <strong>▶ Шаг</strong>.</p>
+    <div class="rangebox"><span>n =</span><input type="range" id="forN" min="0" max="5" value="3"><span class="rv" id="forNv">3</span></div>
+    <div class="forhdr" id="forHdr"></div>
+    <div class="tbar"><button class="btn" id="forReset">⏮ Сброс</button><button class="btn primary" id="forStep">▶ Шаг</button><button class="btn" id="forAuto">⏯ Авто</button><span class="tcount" id="forCount"></span></div>
+    <div class="seq" id="forSeq"></div>
+    <div class="split">
+      <div class="snote" id="forNote"></div>
+      <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="forOut"></div></div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card"><strong>Это то же самое, что while</strong><pre><code class="java">int i = 1;            // ①
+while (i &lt;= n) {      // ②
+    System.out.println(i);  // ③
+    i++;              // ④
+}</code></pre></div>
+      <div class="card"><strong>Счётчик живёт только внутри for</strong><pre><code class="java">for (int i = 1; i &lt;= n; i++) {
+    System.out.println(i);
+}
+System.out.println(i); // ❌ cannot find symbol</code></pre><p class="mini">Нужен после цикла — объявляй до него.</p></div>
+    </div>
+  </section>
+
+  <!-- 14 · Конструктор for -->
+  <section class="slide">
+    <span class="kicker">10 · for</span>
+    <h2>Конструктор цикла</h2>
+    <p>Собери свой заголовок <code class="inline">for</code> и посмотри, какие значения пройдёт счётчик. Самая распространённая форма в Java — <code class="inline">for (int i = 0; i &lt; n; i++)</code>: она выполняется <strong>ровно n раз</strong>.</p>
+    <div class="presets" style="margin-bottom:10px" id="fbPresets">
+      <button class="btn" data-v="0|<|10|i++">0 … n-1</button>
+      <button class="btn" data-v="1|<=|10|i++">1 … n</button>
+      <button class="btn" data-v="10|>=|1|i--">обратный отсчёт</button>
+      <button class="btn" data-v="0|<=|20|i += 2">шаг 2</button>
+      <button class="btn" data-v="1|<=|1024|i *= 2">степени двойки</button>
+      <button class="btn" data-v="1|!=|10|i += 2">⚠️ != и шаг 2</button>
+      <button class="btn" data-v="0|<=|100|i *= 2">⚠️ 0 * 2</button>
+      <button class="btn" data-v="5|<|5|i++">0 итераций</button>
+    </div>
+    <div class="fields">
+      <div class="field"><label for="fbA">начало: int i =</label><input id="fbA" type="number" value="0"></div>
+      <div class="field"><label for="fbOp">условие</label><select id="fbOp"><option>&lt;</option><option>&lt;=</option><option>&gt;</option><option>&gt;=</option><option>!=</option></select></div>
+      <div class="field"><label for="fbB">граница</label><input id="fbB" type="number" value="10"></div>
+      <div class="field"><label for="fbU">изменение</label><select id="fbU"><option>i++</option><option>i--</option><option>i += 2</option><option>i += 3</option><option>i -= 2</option><option>i *= 2</option></select></div>
+    </div>
+    <pre style="margin-top:12px"><code id="fbCode"></code></pre>
+    <div class="bigstat">
+      <div class="card"><div class="k">итераций</div><div class="v" id="fbIt">0</div></div>
+      <div class="card"><div class="k">первое i</div><div class="v" id="fbFirst">—</div></div>
+      <div class="card"><div class="k">последнее i в теле</div><div class="v" id="fbLast">—</div></div>
+    </div>
+    <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="fbOut"></div></div>
+    <div class="notebox" id="fbNote"></div>
+  </section>
+
+  <!-- 15 · Ошибка на единицу и забор -->
+  <section class="slide">
+    <span class="kicker">11 · Ошибка на единицу</span>
+    <h2>Задача о заборе</h2>
+    <p>Забор длиной <strong>L</strong> метров, столб через каждый метр. Сколько столбов? Не L, а <strong>L + 1</strong>: столб стоит и в начале, и в конце. Такие промахи на одну итерацию называются <strong>ошибкой на единицу</strong> (off-by-one) — самой частой ошибкой в циклах.</p>
+    <div class="rangebox"><span>L =</span><input type="range" id="fenL" min="1" max="12" value="5"><span class="rv" id="fenLv">5</span></div>
+    <div class="svg-wrap"><svg viewBox="0 0 680 150" width="680" id="fenSvg"></svg></div>
+    <p class="center" id="fenTxt"></p>
+    <h3>Та же ловушка при выводе через запятую</h3>
+    <div class="tabs" id="comTabs">
+      <button class="tab on" data-v="naive">❌ print(i + ", ")</button>
+      <button class="tab" data-v="fix">✅ запятая перед числом, кроме первого</button>
+    </div>
+    <div class="split">
+      <pre><code class="java" id="comCode"></code></pre>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="comOut" style="min-height:60px"></div></div>
+        <div class="notebox" id="comNote"></div>
+      </div>
+    </div>
+    <div class="okbox"><strong>Как проверить себя:</strong> подставь первое и последнее значение счётчика. <code class="inline">for (int i = a; i &lt; b; i++)</code> выполняется <code class="inline">b − a</code> раз, а <code class="inline">i &lt;= b</code> — <code class="inline">b − a + 1</code> раз.</div>
+  </section>
+
+  <!-- 16 · Какой цикл выбрать -->
+  <section class="slide">
+    <span class="kicker">12 · Выбор цикла</span>
+    <h2>Какой цикл здесь подходит?</h2>
+    <p>Главный вопрос: <strong>«Я знаю, сколько раз повторять?»</strong> Да → <code class="inline">for</code>. Нет → <code class="inline">while</code>. Нет, но хотя бы раз точно → <code class="inline">do-while</code>. Подумай над каждой задачей, потом нажми на неё.</p>
+    <div class="exprlist">
+      <div class="expr" data-res="for" data-why="Количество известно заранее: 10 строк таблицы."><span class="code">Вывести таблицу умножения на 7 (10 строк)</span><span class="res">?</span></div>
+      <div class="expr" data-res="while" data-why="Сколько цифр — неизвестно, а для отрицательного числа может не понадобиться ни одной итерации."><span class="code">Сложить цифры числа, пока оно не станет 0</span><span class="res">?</span></div>
+      <div class="expr" data-res="do-while" data-why="Меню нужно показать хотя бы один раз — и только потом решать, повторять ли."><span class="code">Показывать меню, пока не выбран «Выход»</span><span class="res">?</span></div>
+      <div class="expr" data-res="for" data-why="n известно до начала цикла: ровно n вопросов."><span class="code">Спросить у пользователя n чисел</span><span class="res">?</span></div>
+      <div class="expr" data-res="while (true) + break" data-why="Выход посередине тела: после чтения, но до обработки. Так чтение пишется один раз."><span class="code">Читать числа, пока не введут 0</span><span class="res">?</span></div>
+      <div class="expr" data-res="while" data-why="Через сколько лет — неизвестно: это и есть вопрос задачи. while (sum &lt; 2 * start) { … years++; }"><span class="code">Через сколько лет вклад под 10 % удвоится</span><span class="res">?</span></div>
+    </div>
+  </section>
+
+  <!-- 17 · break и continue -->
+  <section class="slide" id="sBrk">
+    <span class="kicker">13 · break и continue</span>
+    <h2>Досрочный выход и пропуск итерации</h2>
+    <p><code class="inline">break</code> немедленно завершает <strong>весь цикл</strong>. <code class="inline">continue</code> пропускает <strong>остаток текущей итерации</strong>: в <code class="inline">for</code> после него выполняется <code class="inline">i++</code> и снова проверяется условие. Последний вариант — ловушка.</p>
+    <div class="tabs" id="brkTabs">
+      <button class="tab on" data-v="brk">break при i == 5</button>
+      <button class="tab" data-v="cont">continue при i % 3 == 0</button>
+      <button class="tab" data-v="wcont">❌ continue в while</button>
+    </div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="vars" data-r="vars"></div>
+      </div>
+      <div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body tall" data-r="out"></div></div>
+      </div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th></th><th><code>break</code></th><th><code>continue</code></th></tr>
+      <tr><td>Что прерывает</td><td>весь цикл</td><td>одну текущую итерацию</td></tr>
+      <tr><td>Куда переходит</td><td>к строке после цикла</td><td>к следующей итерации (в <code>for</code> — сначала <code>i++</code>)</td></tr>
+      <tr><td>Аналогия</td><td>уйти с концерта</td><td>пропустить одну песню</td></tr>
+    </table></div>
+  </section>
+
+  <!-- 18 · Вложенные циклы -->
+  <section class="slide" id="sNest">
+    <span class="kicker">14 · Вложенные циклы</span>
+    <h2>Цикл внутри цикла: рисуем звёздочками</h2>
+    <p>На <strong>каждую</strong> итерацию внешнего цикла внутренний выполняется <strong>целиком</strong>, как минутная стрелка делает полный круг, пока часовая сдвигается на деление. Внешний цикл — строки, внутренний — символы в строке.</p>
+    <div class="tabs" id="nestTabs">
+      <button class="tab on" data-v="rect">прямоугольник</button>
+      <button class="tab" data-v="tri">треугольник</button>
+      <button class="tab" data-v="pyr">пирамида</button>
+      <button class="tab" data-v="frame">рамка</button>
+      <button class="tab" data-v="mult">таблица умножения</button>
+    </div>
+    <div class="rangebox"><span>размер =</span><input type="range" id="nestH" min="1" max="7" value="4"><span class="rv" id="nestHv">4</span></div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="vars" data-r="vars"></div>
+        <div class="snote" data-r="note"></div>
+      </div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body tall" data-r="out" style="min-height:200px"></div></div>
+      </div>
+    </div>
+    <div class="analogy">Как придумывать фигуры: нарисуй на бумаге, пронумеруй строки и для каждой выпиши, сколько в ней пробелов и звёздочек. Найди формулу через номер строки — цикл станет последним и самым простым шагом.</div>
+  </section>
+
+  <!-- 19 · break во вложенных -->
+  <section class="slide">
+    <span class="kicker">14 · Вложенные циклы</span>
+    <h2>Из какого цикла выходит break?</h2>
+    <p><code class="inline">break</code> выходит только из <strong>самого внутреннего</strong> цикла. Чтобы выйти сразу из обоих, ставят <strong>метку</strong> перед внешним циклом и пишут <code class="inline">break метка;</code>. Каждая клетка — одна пара <code class="inline">(i, j)</code>.</p>
+    <div class="tabs" id="ijTabs">
+      <button class="tab on" data-v="none">без break</button>
+      <button class="tab" data-v="inner">break при j == 2</button>
+      <button class="tab" data-v="outer">break outer при i * j == 4</button>
+      <button class="tab" data-v="cont">continue при j == 2</button>
+    </div>
+    <div class="split">
+      <div>
+        <pre><code class="java" id="ijCode"></code></pre>
+        <div class="legend"><span><i style="background:rgba(28,156,104,.4)"></i>выполнено</span><span><i style="background:rgba(224,138,12,.5)"></i>здесь сработал break / continue</span><span><i style="background:var(--border)"></i>не дошли</span></div>
+      </div>
+      <div>
+        <div class="ijgrid" id="ijGrid" style="grid-template-columns: repeat(3, 1fr)"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="ijOut"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20 · Алгоритмы -->
+  <section class="slide">
+    <span class="kicker">15 · Классические алгоритмы</span>
+    <h2>Простые числа и алгоритм Евклида</h2>
+    <div class="split">
+      <div class="card">
+        <strong>Простое ли число?</strong>
+        <p class="mini">Ищем делитель от 2 до √n. Нашли — <code class="inline">break</code>: число составное. Если у числа есть делитель больше корня, то в паре с ним есть и делитель меньше корня (<code class="inline">91 = 7 · 13</code>).</p>
+        <pre><code class="java">boolean isPrime = n &gt;= 2;
+for (int d = 2; d * d &lt;= n; d++) {
+    if (n % d == 0) {
+        isPrime = false;
+        break;
+    }
+}</code></pre>
+        <div class="field"><label for="prN">n</label><input id="prN" type="number" value="91"></div>
+        <div class="presets" style="margin-top:8px"><button class="btn" data-v="1">1</button><button class="btn" data-v="2">2</button><button class="btn" data-v="91">91</button><button class="btn" data-v="97">97</button><button class="btn" data-v="7919">7919</button><button class="btn" data-v="1000003">1000003</button></div>
+        <div class="chips" id="prChips"></div>
+        <div class="notebox" id="prNote"></div>
+      </div>
+      <div class="card">
+        <strong>НОД: алгоритм Евклида</strong>
+        <p class="mini">НОД(a, b) = НОД(b, a % b). Повторяем, пока второе число не станет нулём. Алгоритму больше двух тысяч лет.</p>
+        <pre><code class="java">while (b != 0) {
+    int remainder = a % b;
+    a = b;
+    b = remainder;
+}
+// ответ — в a</code></pre>
+        <div class="fields"><div class="field"><label for="euA">a</label><input id="euA" type="number" value="48"></div><div class="field"><label for="euB">b</label><input id="euB" type="number" value="18"></div></div>
+        <div class="table-wrap ttable" style="margin-top:10px"><table id="euTable"></table></div>
+        <div class="notebox" id="euNote"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 21 · Угадай число -->
+  <section class="slide">
+    <span class="kicker">16 · Собираем всё вместе</span>
+    <h2>Игра «Угадай число»</h2>
+    <p>Внешний <code class="inline">do-while</code> — партии, внутренний <code class="inline">while (true)</code> — попытки, <code class="inline">break</code> — победа, <code class="inline">continue</code> — неправильный ввод не тратит попытку. Сыграй! Полоска показывает, где ещё может быть число.</p>
+    <div class="split">
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run — GuessNumber</span></div><div class="term-body tall" id="gnOut" style="min-height:240px"></div></div>
+        <div class="ctrls"><button class="btn" id="gnSmart">🧠 Умный ход (середина)</button><button class="btn" id="gnRestart">↻ Заново</button></div>
+      </div>
+      <div>
+        <div class="rbar" id="gnBar"><div class="seg" id="gnSeg"></div></div>
+        <div class="rbar-lbl"><span>1</span><span>50</span><span>100</span></div>
+        <div class="bigstat">
+          <div class="card"><div class="k">попыток</div><div class="v" id="gnAtt">0</div></div>
+          <div class="card"><div class="k">осталось вариантов</div><div class="v" id="gnLeft">100</div></div>
+        </div>
+        <div class="okbox"><strong>Двоичный поиск.</strong> Если всегда называть середину оставшегося диапазона, каждая попытка отсекает половину: 100 → 50 → 25 → 13 → 7 → 4 → 2 → 1. Хватит <strong>7 попыток</strong> для любого числа от 1 до 100, а для миллиона — 20.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 22 · Частые ошибки -->
+  <section class="slide">
+    <span class="kicker">17 · Частые ошибки</span>
+    <h2>Грабли, на которые наступают все</h2>
+    <div class="accordion">
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🪤</span>Точка с запятой после while (…) или for (…)<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner"><code class="inline">;</code> становится пустым телом цикла. <code class="inline">while (i &lt;= 5);</code> зависает молча, а <code class="inline">for (...);</code> прокручивается впустую, и «тело» выполняется один раз.<pre><code class="java">for (int i = 1; i &lt;= 5; i++); {   // ❌
+    System.out.println("Привет");  // напечатается один раз
+}</code></pre></div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">♾️</span>Счётчик не меняется<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Забыли <code class="inline">i++</code>, изменяем в другую сторону или <code class="inline">continue</code> перепрыгивает изменение в <code class="inline">while</code>. Проверяй три части: инициализация, условие, изменение.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">±1</span>Ошибка на единицу<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner"><code class="inline">&lt;</code> вместо <code class="inline">&lt;=</code>, начало с 0 вместо 1, лишняя запятая в конце. Подставь в голове первое и последнее значение счётчика.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🫙</span>Накопитель внутри цикла<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner"><code class="inline">int sum = 0;</code> внутри тела обнуляется на каждой итерации и не виден после цикла. Всё, что должно пережить итерацию, объявляется до цикла.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">0️⃣</span>Неправильное начальное значение<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Произведение с <code class="inline">0</code> всегда будет 0. Максимум с <code class="inline">0</code> ломается на отрицательных числах — начинай с первого значения или <code class="inline">Integer.MIN_VALUE</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">≠</span>!= со счётчиком или с double<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner"><code class="inline">while (k != 10)</code> с шагом 2 и <code class="inline">while (x != 1.0)</code> с шагом 0.1 проскакивают границу и не останавливаются. В условии — <code class="inline">&lt;=</code>, <code class="inline">&gt;=</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🧱</span>hasNextInt() без next()<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Неправильное слово остаётся в буфере, <code class="inline">hasNextInt()</code> снова и снова видит его. Внутри цикла проверки обязательно <code class="inline">scanner.next();</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">💥</span>Переполнение<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner"><code class="inline">13!</code> не помещается в <code class="inline">int</code>, <code class="inline">21!</code> — в <code class="inline">long</code>. Java не сообщает об этом, а молча выдаёт неверное число.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">↩️</span>println во внутреннем цикле<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Каждая звёздочка окажется на своей строке. Во внутреннем цикле — <code class="inline">print</code>, перевод строки — один раз после него.</div></div></div>
+    </div>
+  </section>
+
+  <!-- 23 · Охота на ошибки -->
+  <section class="slide">
+    <span class="kicker">Практика</span>
+    <h2>Охота на ошибки</h2>
+    <p>Программа должна спросить, сколько будет чисел, прочитать их и вывести среднее. В ней <strong>5 ошибок</strong>. Нажимай на строки, где видишь ошибку. Найдено: <span class="counter-big" id="huntCount">0</span> из 5.</p>
+    <div class="split">
+      <div class="hunt" id="hunt">
+        <div class="hl"><span class="ln">1</span><span>Scanner scanner = new Scanner(System.in);</span></div>
+        <div class="hl"><span class="ln">2</span><span>System.out.print("Сколько чисел? ");</span></div>
+        <div class="hl"><span class="ln">3</span><span>while (!scanner.hasNextInt()) {</span></div>
+        <div class="hl" data-bug="1"><span class="ln">4</span><span>    System.out.print("Нужно целое число: ");</span></div>
+        <div class="hl"><span class="ln">5</span><span>}</span></div>
+        <div class="hl"><span class="ln">6</span><span>int n = scanner.nextInt();</span></div>
+        <div class="hl"><span class="ln">7</span><span>int count = 0;</span></div>
+        <div class="hl" data-bug="2"><span class="ln">8</span><span>for (int i = 0; i &lt;= n; i++) {</span></div>
+        <div class="hl" data-bug="3"><span class="ln">9</span><span>    int sum = 0;</span></div>
+        <div class="hl"><span class="ln">10</span><span>    System.out.print("Число: ");</span></div>
+        <div class="hl"><span class="ln">11</span><span>    sum += scanner.nextInt();</span></div>
+        <div class="hl"><span class="ln">12</span><span>    count++;</span></div>
+        <div class="hl"><span class="ln">13</span><span>}</span></div>
+        <div class="hl" data-bug="4"><span class="ln">14</span><span>double avg = sum / count;</span></div>
+        <div class="hl" data-bug="5"><span class="ln">15</span><span>System.out.printf("Среднее: %.2f%n", avg);</span></div>
+      </div>
+      <div>
+        <ul id="huntList"></ul>
+        <button class="btn" id="huntAll">Показать все ошибки</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 24 · Квиз -->
+  <section class="slide">
+    <span class="kicker">Проверь себя</span>
+    <h2>Мини-квиз</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <p><strong>1.</strong> Сколько раз выполнится тело?</p>
+        <div class="qcode">for (int i = 0; i &lt; 10; i += 3) { … }</div>
+        <button class="quiz-opt">3</button>
+        <button class="quiz-opt" data-correct="true">4 — значения 0, 3, 6, 9</button>
+        <button class="quiz-opt">10</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>2.</strong> Что выведет программа?</p>
+        <div class="qcode">int i = 5;<br>do { System.out.print(i); i++; } while (i &lt; 5);</div>
+        <button class="quiz-opt">Ничего — условие сразу ложно</button>
+        <button class="quiz-opt" data-correct="true">5 — тело do-while выполняется хотя бы раз</button>
+        <button class="quiz-opt">5678… — бесконечный цикл</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>3.</strong> Чему равен sum?</p>
+        <div class="qcode">int sum = 0;<br>for (int i = 1; i &lt;= 4; i++) { sum += i * i; }</div>
+        <button class="quiz-opt">10</button>
+        <button class="quiz-opt">16</button>
+        <button class="quiz-opt" data-correct="true">30 — 1 + 4 + 9 + 16</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>4.</strong> Сколько звёздочек напечатается?</p>
+        <div class="qcode">for (int i = 0; i &lt; 3; i++)<br>&nbsp;&nbsp;for (int j = 0; j &lt; 4; j++)<br>&nbsp;&nbsp;&nbsp;&nbsp;System.out.print("*");</div>
+        <button class="quiz-opt">7</button>
+        <button class="quiz-opt" data-correct="true">12 — итерации вложенных циклов перемножаются</button>
+        <button class="quiz-opt">4</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>5.</strong> Что делает <code class="inline">continue</code> внутри <code class="inline">for</code>?</p>
+        <button class="quiz-opt">Завершает цикл</button>
+        <button class="quiz-opt" data-correct="true">Пропускает остаток тела, выполняет i++ и снова проверяет условие</button>
+        <button class="quiz-opt">Начинает цикл заново с i = 0</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>6.</strong> Почему этот цикл не останавливается?</p>
+        <div class="qcode">int k = 1;<br>while (k != 10) { k += 2; }</div>
+        <button class="quiz-opt">Нет фигурных скобок</button>
+        <button class="quiz-opt" data-correct="true">k проходит 9, 11, … и никогда не равно 10</button>
+        <button class="quiz-opt">k не меняется</button>
+        <div class="quiz-fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 25 · Итоги -->
+  <section class="slide">
+    <span class="kicker">Итоги</span>
+    <h2>Что мы узнали</h2>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">🔁</span><strong>Три цикла</strong><p class="mini"><code class="inline">while</code> — проверка до тела (0+ раз). <code class="inline">do-while</code> — после (1+ раз, <code class="inline">;</code> в конце). <code class="inline">for</code> — всё в заголовке: ① → ② → тело → ④ → ② …</p></div>
+      <div class="card"><span class="emoji">🧩</span><strong>Анатомия</strong><p class="mini">Инициализация, условие, изменение. Тело обязано приближать условие к <code class="inline">false</code>. В условии счётчика — <code class="inline">&lt;=</code>, а не <code class="inline">!=</code>.</p></div>
+      <div class="card"><span class="emoji">🫙</span><strong>Накопители</strong><p class="mini">Сумма с 0, произведение с 1, максимум — с первого значения. Объявляются до цикла, используются после. Следи за переполнением.</p></div>
+      <div class="card"><span class="emoji">🛡️</span><strong>Ввод в цикле</strong><p class="mini">Стоп-значение, <code class="inline">while (true)</code> + <code class="inline">break</code>, <code class="inline">hasNextInt()</code> + <code class="inline">next()</code> — программа переспрашивает, а не падает.</p></div>
+      <div class="card"><span class="emoji">✂️</span><strong>break / continue</strong><p class="mini"><code class="inline">break</code> — выйти из самого внутреннего цикла. <code class="inline">continue</code> — к следующей итерации. Ловушка: <code class="inline">continue</code> перед <code class="inline">i++</code> в <code class="inline">while</code>.</p></div>
+      <div class="card"><span class="emoji">🔲</span><strong>Вложенные циклы</strong><p class="mini">Внутренний выполняется целиком на каждую итерацию внешнего, итерации перемножаются. Внутри — <code class="inline">print</code>, после — <code class="inline">println</code>.</p></div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Урок</th><th>Тема</th><th>Что появится</th></tr>
+      <tr><td>5 ✅</td><td>условия: <code>if</code> / <code>else</code>, <code>switch</code></td><td>программа <strong>принимает решения</strong></td></tr>
+      <tr><td><strong>6</strong> ✅</td><td>циклы: <code>while</code>, <code>do-while</code>, <code>for</code>, <code>break</code> / <code>continue</code></td><td>программа <strong>повторяет</strong></td></tr>
+      <tr><td><strong>7</strong></td><td>массивы</td><td>программа <strong>хранит много значений</strong></td></tr>
+    </table></div>
+    <div class="okbox"><strong>Домашнее задание</strong> — в <code class="inline">home_work.md</code>: счётная машина, статистика ввода, цифры числа, «Угадай число» с уровнями, фигуры из звёздочек, «предскажи и почини» и задача со звёздочкой про простые числа и НОД. Как остановить зависшую программу, отлаживать циклы и сдать работу — в <code class="inline">instruction.md</code>.</div>
+    <p class="foot">Урок 6 · Циклы: программа повторяет действия</p>
+  </section>
+
+</div>
+
+<div id="bottomnav">
+  <button class="btn" id="prevBtn">← Назад</button>
+  <span id="slidecount">1 / 1</span>
+  <button class="btn primary" id="nextBtn">Вперёд →</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- Тема ---------- */
+  var themeBtn = $('themeBtn');
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '☀️ Тема' : '🌙 Тема';
+  }
+  setTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  themeBtn.addEventListener('click', function () {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------- Подсветка синтаксиса Java ---------- */
+  var KW = ['public','private','protected','static','void','class','new','return','if','else',
+            'for','while','do','switch','case','default','break','continue','final','import','package',
+            'this','super','try','catch','null','true','false','yield'];
+  var TYPES = ['int','double','boolean','char','long','float','short','byte','String','Scanner','Math','Integer'];
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var RE = new RegExp(
+    '(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)' +
+    '|("(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\')' +
+    '|\\b(\\d+\\.?\\d*(?:e-?\\d+)?[LlFfDd]?)\\b' +
+    '|\\b(' + KW.join('|') + ')\\b' +
+    '|\\b(' + TYPES.join('|') + ')\\b' +
+    '|\\b([a-zA-Z_][A-Za-z0-9_]*)(?=\\s*\\()', 'g');
+  function highlight(code) {
+    var out = '', last = 0, m;
+    RE.lastIndex = 0;
+    while ((m = RE.exec(code)) !== null) {
+      out += esc(code.slice(last, m.index));
+      var cls = m[1] ? 'tok-com' : m[2] ? 'tok-str' : m[3] ? 'tok-num' : m[4] ? 'tok-kw' : m[5] ? 'tok-type' : 'tok-mth';
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      last = RE.lastIndex;
+    }
+    return out + esc(code.slice(last));
+  }
+  function hlAll(root) { (root || document).querySelectorAll('code.java').forEach(function (n) { n.innerHTML = highlight(n.textContent); }); }
+  hlAll();
+
+  function paint(el, lines, st) {
+    el.innerHTML = lines.map(function (c, i) {
+      var s = st[i] || {};
+      return '<div class="pl ' + (s.c || '') + '">' + (c ? highlight(c) : ' ') +
+        (s.b ? '<span class="lb ' + (s.bc || 'n') + '">' + esc(s.b) + '</span>' : '') + '</div>';
+    }).join('');
+  }
+  function tabs(id, cb) {
+    var wrap = $(id), all = wrap.querySelectorAll('.tab');
+    all.forEach(function (t) {
+      t.addEventListener('click', function () {
+        all.forEach(function (x) { x.classList.toggle('on', x === t); });
+        cb(t.getAttribute('data-v'));
+      });
+    });
+  }
+  function presets(scope, cb) {
+    scope.querySelectorAll('.presets .btn').forEach(function (b) {
+      b.addEventListener('click', function () { cb(b.getAttribute('data-v')); });
+    });
+  }
+  function bool(v) { return v ? 'true' : 'false'; }
+  function tf(v) { return v ? 't' : 'f'; }
+  function jdiv(a, b) { return Math.trunc(a / b); }
+  function jmod(a, b) { var r = a % b; return r === 0 ? 0 : r; }   // убираем -0
+  function isIntTok(t) { return /^[-+]?\d+$/.test(t) && Math.abs(parseInt(t, 10)) <= 2147483647; }
+  function grp(s) { return String(s).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+  /* ---------- Слайды и навигация ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsWrap = $('navDots'), counter = $('slidecount');
+  slides.forEach(function (s, i) {
+    var d = document.createElement('button');
+    d.className = 'dot'; d.title = 'Слайд ' + (i + 1);
+    d.addEventListener('click', function () { goTo(i); });
+    dotsWrap.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.05 });
+    slides.forEach(function (s) { io.observe(s); });
+  } else {
+    slides.forEach(function (s) { s.classList.add('visible'); });
+  }
+  function current() {
+    var best = 0, bestD = Infinity;
+    slides.forEach(function (s, i) {
+      var d = Math.abs(s.getBoundingClientRect().top - 70);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  }
+  function goTo(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    slides[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function refresh() {
+    var c = current();
+    dots.forEach(function (d, i) { d.classList.toggle('active', i === c); });
+    counter.textContent = (c + 1) + ' / ' + slides.length;
+    var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+    $('progress').style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('resize', refresh);
+  refresh();
+  $('nextBtn').addEventListener('click', function () { goTo(current() + 1); });
+  $('prevBtn').addEventListener('click', function () { goTo(current() - 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goTo(current() + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current() - 1); }
+    if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    if (e.key === 'End') { e.preventDefault(); goTo(slides.length - 1); }
+  });
+
+  /* ---------- Аккордеоны ---------- */
+  document.querySelectorAll('.acc-head').forEach(function (head) {
+    head.addEventListener('click', function () {
+      var item = head.parentElement, body = item.querySelector('.acc-body');
+      var open = item.classList.toggle('open');
+      body.style.maxHeight = open ? body.scrollHeight + 'px' : 0;
+    });
+  });
+
+  /* ---------- Квизы ---------- */
+  document.querySelectorAll('.card').forEach(function (card) {
+    var opts = card.querySelectorAll('.quiz-opt');
+    if (!opts.length) return;
+    var fb = card.querySelector('.quiz-fb');
+    opts.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        if (card.dataset.answered) return;
+        card.dataset.answered = '1';
+        if (opt.getAttribute('data-correct') === 'true') {
+          opt.classList.add('correct'); fb.textContent = '✅ Верно!'; fb.style.color = 'var(--ok)';
+        } else {
+          opt.classList.add('wrong');
+          fb.textContent = '❌ Не совсем. Правильный ответ подсвечен зелёным.'; fb.style.color = 'var(--err)';
+          opts.forEach(function (o) { if (o.getAttribute('data-correct') === 'true') o.classList.add('correct'); });
+        }
+      });
+    });
+  });
+
+  /* ---------- «Подумай и нажми» ---------- */
+  document.querySelectorAll('.expr').forEach(function (row) {
+    row.addEventListener('click', function () {
+      if (row.classList.contains('shown')) return;
+      row.classList.add('shown');
+      row.querySelector('.res').textContent = row.getAttribute('data-res');
+      var why = document.createElement('span');
+      why.className = 'why'; why.textContent = row.getAttribute('data-why');
+      row.appendChild(why);
+    });
+  });
+
+  /* ---------- Кликабельный код ---------- */
+  var cxPanel = $('cxPanel');
+  document.querySelectorAll('.cx').forEach(function (el) {
+    el.addEventListener('click', function () {
+      document.querySelectorAll('.cx.sel').forEach(function (x) { x.classList.remove('sel'); });
+      el.classList.add('sel');
+      cxPanel.querySelector('.et').textContent = el.getAttribute('data-t');
+      cxPanel.querySelector('.ed').textContent = el.getAttribute('data-d');
+    });
+  });
+
+  /* =====================================================================
+     Пошаговый исполнитель: симуляция записывает шаги, плеер их показывает
+     ===================================================================== */
+  var HANG = { hang: true };
+  function Rec(max) { this.steps = []; this.out = ''; this.max = max || 300; }
+  Rec.prototype.s = function (line, vars, note, x) {
+    if (this.steps.length >= this.max) throw HANG;
+    var o = { line: line, vars: JSON.parse(JSON.stringify(vars)), out: this.out, note: note || '' };
+    if (x) for (var k in x) o[k] = x[k];
+    this.steps.push(o);
+    return o;
+  };
+  Rec.prototype.p = function (t) { this.out += t; };
+  Rec.prototype.run = function (fn, hangLine, hangNote) {
+    try { fn(); } catch (e) {
+      if (e !== HANG) throw e;
+      var last = this.steps[this.steps.length - 1] || { vars: {} };
+      this.steps.push({ line: hangLine, vars: last.vars, out: this.out + (this.out ? '…' : ''), cls: 'no', hang: true,
+        end: 'Программа не закончится сама → Stop (Cmd + F2), exit code 130',
+        note: '⚠️ <strong>Бесконечный цикл.</strong> ' + hangNote });
+    }
+    return this.steps;
+  };
+
+  function Tracer(root, build) {
+    function q(r) { return root.querySelector('[data-r="' + r + '"]'); }
+    var codeEl = q('code'), outEl = q('out'), varsEl = q('vars'), noteEl = q('note'), tableEl = q('table'), countEl = q('count');
+    var data = null, k = 0, timer = null, autoBtn = root.querySelector('[data-act="auto"]');
+    function stop() { if (timer) { clearInterval(timer); timer = null; } if (autoBtn) autoBtn.textContent = '⏯ Авто'; }
+    function render() {
+      var s = data.steps[k], prev = k > 0 ? data.steps[k - 1] : null, st = [];
+      st[s.line] = { c: s.cls || 'run', b: s.badge, bc: s.bc || 'n' };
+      paint(codeEl, data.lines, st);
+      outEl.innerHTML = esc(s.out) + (s.end ? (s.out && !/\n$/.test(s.out) ? '\n' : '') + '<span class="' + (s.hang ? 'exit1' : 'exit0') + '">' + esc(s.end) + '</span>' : '');
+      outEl.scrollTop = outEl.scrollHeight;
+      if (varsEl) {
+        var names = Object.keys(s.vars), html = names.map(function (n) {
+          var ch = !prev || !(n in prev.vars) || prev.vars[n] !== s.vars[n];
+          return '<span class="vchip' + (ch ? ' ch' : '') + '"><b>' + esc(n) + '</b> = ' + esc(s.vars[n]) + '</span>';
+        });
+        if (prev) Object.keys(prev.vars).forEach(function (n) {
+          if (!(n in s.vars)) html.push('<span class="vchip gone"><b>' + esc(n) + '</b> исчезла</span>');
+        });
+        varsEl.innerHTML = html.length ? html.join('') : '<span class="mini" style="color:var(--fg-soft)">переменных пока нет</span>';
+      }
+      noteEl.innerHTML = s.note;
+      noteEl.className = 'snote' + (s.hang || s.warn ? ' warn' : (k === data.steps.length - 1 ? ' fin' : ''));
+      if (tableEl && data.cols) {
+        var rows = [];
+        for (var i = 0; i <= k; i++) if (data.steps[i].row) rows.push(data.steps[i].row);
+        tableEl.innerHTML = '<table><tr>' + data.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>' +
+          rows.map(function (r, ri) {
+            return '<tr' + (ri === rows.length - 1 ? ' class="cur"' : '') + '>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
+          }).join('') + (rows.length ? '' : '<tr><td colspan="' + data.cols.length + '" style="color:var(--fg-soft)">строки появятся по ходу выполнения</td></tr>') + '</table>';
+        tableEl.scrollTop = tableEl.scrollHeight;
+      }
+      countEl.textContent = 'шаг ' + (k + 1) + ' / ' + data.steps.length;
+      if (data.hook) data.hook(s);
+    }
+    function act(a) {
+      if (a === 'reset') { stop(); k = 0; }
+      else if (a === 'back') { stop(); if (k > 0) k--; }
+      else if (a === 'step') { stop(); if (k < data.steps.length - 1) k++; }
+      else if (a === 'end') { stop(); k = data.steps.length - 1; }
+      else if (a === 'auto') {
+        if (timer) { stop(); return; }
+        if (k >= data.steps.length - 1) k = 0;
+        autoBtn.textContent = '⏸ Пауза';
+        timer = setInterval(function () {
+          if (k >= data.steps.length - 1) { stop(); return; }
+          k++; render();
+        }, 650);
+      }
+      render();
+    }
+    root.querySelectorAll('[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () { act(b.getAttribute('data-act')); });
+    });
+    return { rebuild: function () { stop(); data = build(); k = 0; render(); } };
+  }
+
+  /* =====================================================================
+     Живая консоль: печать, ожидание ввода, токены как у Scanner
+     ===================================================================== */
+  function LiveConsole(body) {
+    this.body = body; this.queue = []; this.gen = 0; this.inp = null; this.active = false;
+    var self = this;
+    body.addEventListener('click', function () { if (self.inp) self.inp.focus(); });
+  }
+  LiveConsole.prototype.reset = function () { this.gen++; this.body.innerHTML = ''; this.queue = []; this.inp = null; };
+  LiveConsole.prototype.print = function (t) {
+    this.body.insertAdjacentHTML('beforeend', esc(t));
+    if (this.body.childNodes.length > 1400) { this.body.removeChild(this.body.firstChild); }
+    this.body.scrollTop = this.body.scrollHeight;
+  };
+  LiveConsole.prototype.printHtml = function (h) { this.body.insertAdjacentHTML('beforeend', h); this.body.scrollTop = this.body.scrollHeight; };
+  // need(cb): дождаться, пока в буфере появится хотя бы одно слово, и показать его (не забирая)
+  LiveConsole.prototype.need = function (cb) {
+    var self = this, g = this.gen;
+    if (this.queue.length) { setTimeout(function () { if (g === self.gen) cb(self.queue[0]); }, 0); return; }
+    var inp = document.createElement('input');
+    inp.className = 'tin'; inp.setAttribute('aria-label', 'Ввод в консоль');
+    this.body.appendChild(inp); this.inp = inp;
+    this.body.scrollTop = this.body.scrollHeight;
+    if (this.active) inp.focus({ preventScroll: true });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (g !== self.gen) return;
+      self.active = true;
+      var line = inp.value, span = document.createElement('span');
+      span.className = 'inl'; span.textContent = line;
+      self.body.replaceChild(span, inp); self.inp = null;
+      self.print('\n');
+      self.queue = self.queue.concat(line.trim().split(/\s+/).filter(Boolean));
+      self.need(cb);
+    });
+  };
+  LiveConsole.prototype.take = function () { return this.queue.shift(); };
+  LiveConsole.prototype.submit = function (text) {
+    if (!this.inp) return;
+    this.inp.value = text;
+    this.inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  };
+  LiveConsole.prototype.end = function (code) {
+    this.printHtml('<span class="' + (code ? 'exit1' : 'exit0') + '">\nProcess finished with exit code ' + code + '</span>');
+  };
+
+  /* ---------- 2 · Копипаст против цикла ---------- */
+  (function () {
+    var r = $('cpN');
+    function upd() {
+      var n = +r.value, show = Math.min(n, 8), lines = [];
+      for (var i = 1; i <= show; i++) lines.push('System.out.println(' + i + ');');
+      if (n > show) lines.push('// … ещё ' + grp(n - show) + ' таких строк …');
+      $('cpNv').textContent = n; $('cpLines').textContent = grp(n);
+      $('cpCode').innerHTML = highlight(lines.join('\n'));
+      $('cpLoop').innerHTML = highlight('int i = 1;\nwhile (i <= ' + n + ') {\n    System.out.println(i);\n    i++;\n}');
+    }
+    r.addEventListener('input', upd); upd();
+  })();
+
+  /* ---------- 4 · while пошагово ---------- */
+  (function () {
+    var range = $('wN');
+    var FC = ['fcInit', 'fcCond', 'fcBody', 'fcInc', 'fcEnd'], FP = ['fcP0', 'fcYes', 'fcB2', 'fcBack', 'fcExit'];
+    var tr = Tracer($('sWhile'), function () {
+      var n = +range.value, r = new Rec(), v = { n: n }, it = 0;
+      var lines = ['int n = ' + n + ';', 'int i = 1;', 'while (i <= n) {', '    System.out.println("Шаг " + i);', '    i++;', '}', 'System.out.println("Готово!");'];
+      r.s(0, v, 'Создаём переменную <code class="inline">n</code> — сколько шагов сделать.', { fc: [] });
+      v.i = 1; r.s(1, v, '① <strong>Инициализация</strong>: счётчик <code class="inline">i</code> начинается с 1. Эта строка выполняется один раз.', { fc: ['fcInit'] });
+      while (true) {
+        var c = v.i <= n;
+        r.s(2, v, '② <strong>Проверка условия</strong>: <code class="inline">' + v.i + ' &lt;= ' + n + '</code> → <strong>' + bool(c) + '</strong>. ' + (c ? 'Заходим в тело.' : 'Условие ложно — выходим из цикла.'),
+          { badge: v.i + ' <= ' + n + ' → ' + bool(c), bc: tf(c), fc: ['fcCond'], fp: it ? ['fcBack'] : ['fcP0'],
+            row: c ? null : ['—', v.i, 'false', '—', '—'] });
+        if (!c) break;
+        it++;
+        r.p('Шаг ' + v.i + '\n');
+        r.s(3, v, 'Тело, итерация ' + it + ': печатаем «Шаг ' + v.i + '».', { fc: ['fcBody'], fp: ['fcYes'] });
+        v.i++;
+        r.s(4, v, '③ <strong>Изменение</strong>: <code class="inline">i</code> стало ' + v.i + '. Конец тела — прыгаем <strong>назад</strong> к условию ↑', { fc: ['fcInc'], fp: ['fcB2'], row: [it, v.i - 1, 'true', 'Шаг ' + (v.i - 1), v.i] });
+      }
+      r.p('Готово!\n');
+      r.s(6, v, 'После цикла. Тело выполнилось <strong>' + it + '</strong> раз(а), условие проверялось <strong>' + (it + 1) + '</strong> раз(а). В <code class="inline">i</code> осталось ' + v.i + ', а не ' + n + '.' + (it === 0 ? ' Условие было ложным с самого начала — цикл не выполнился ни разу, и это нормально.' : ''),
+        { fc: ['fcEnd'], fp: ['fcExit'], end: 'Process finished with exit code 0' });
+      return { lines: lines, steps: r.steps, cols: ['Итерация', 'i до', 'i <= n', 'Напечатано', 'i после'],
+        hook: function (s) {
+          FC.forEach(function (id) { $(id).classList.toggle('on', s.fc.indexOf(id) >= 0); });
+          FP.forEach(function (id) { $(id).classList.toggle('ok', (s.fp || []).indexOf(id) >= 0); });
+        } };
+    });
+    range.addEventListener('input', function () { $('wNv').textContent = range.value; tr.rebuild(); });
+    tr.rebuild();
+  })();
+
+  /* ---------- 5 · Бесконечные циклы ---------- */
+  (function () {
+    var mode = 'ok';
+    var M = {
+      ok: { lines: ['int i = 1;              // ① инициализация', 'while (i <= 5) {         // ② условие', '    System.out.print(i + " ");', '    i++;                 // ③ изменение', '}', 'System.out.println("— конец");'] },
+      noinc: { lines: ['int i = 1;', 'while (i <= 5) {', '    System.out.print(i + " ");', '    // забыли i++', '}', 'System.out.println("— конец");'] },
+      dec: { lines: ['int i = 1;', 'while (i <= 5) {', '    System.out.print(i + " ");', '    i--;                 // не в ту сторону', '}', 'System.out.println("— конец");'] },
+      skip: { lines: ['int k = 1;', 'while (k != 10) {        // ждём ровно 10', '    System.out.print(k + " ");', '    k += 2;              // 1, 3, 5, 7, 9, 11…', '}', 'System.out.println("— конец");'] },
+      semi: { lines: ['int i = 1;', 'while (i <= 5); {        // ← ; = пустое тело', '    System.out.print(i + " ");', '    i++;', '}', 'System.out.println("— конец");'] },
+      dbl: { lines: ['double x = 0;', 'while (x != 1.0) {', '    System.out.print(x + " ");', '    x += 0.1;', '}', 'System.out.println("— конец");'] }
+    };
+    function jd(x) { var s = String(x); return s.indexOf('.') < 0 && s.indexOf('e') < 0 ? s + '.0' : s; }
+    var tr = Tracer($('sInf'), function () {
+      var r = new Rec(mode === 'dbl' ? 90 : 70), v = {}, name = mode === 'skip' ? 'k' : 'i';
+      var hangNote = {
+        noinc: '<code class="inline">i</code> всё время равна 1, условие <code class="inline">1 &lt;= 5</code> истинно всегда.',
+        dec: '<code class="inline">i</code> уменьшается: 1, 0, −1, −2… и всегда остаётся <code class="inline">&lt;= 5</code>.',
+        skip: '<code class="inline">k</code> перепрыгнула 10: после 9 сразу 11. Условие <code class="inline">k != 10</code> истинно всегда. С <code class="inline">k &lt;= 10</code> цикл бы остановился.',
+        semi: 'Телом цикла стала пустая инструкция <code class="inline">;</code>. Она не меняет <code class="inline">i</code>, поэтому проверка <code class="inline">1 &lt;= 5</code> повторяется вечно, а до блока в фигурных скобках дело не доходит. Программа «висит» молча.',
+        dbl: '0.1 нельзя точно записать в двоичном виде. Сумма проходит 0.9999999999999999 и 1.0999999999999999, но ровно 1.0 не бывает. Правильно: <code class="inline">x &lt; 1.0</code> или целый счётчик.'
+      };
+      r.run(function () {
+        if (mode === 'dbl') {
+          v.x = '0.0'; var x = 0;
+          r.s(0, v, '① <code class="inline">x = 0.0</code>');
+          while (true) {
+            var cd = x !== 1.0;
+            r.s(1, v, '② <code class="inline">' + jd(x) + ' != 1.0</code> → ' + bool(cd), { badge: bool(cd), bc: tf(cd) });
+            if (!cd) break;
+            r.p(jd(x) + ' '); r.s(2, v, 'Печатаем ' + jd(x));
+            x += 0.1; v.x = jd(x); r.s(3, v, '③ <code class="inline">x += 0.1</code> → ' + jd(x));
+          }
+        } else {
+          var i = 1, step = mode === 'skip' ? 2 : mode === 'dec' ? -1 : mode === 'noinc' ? 0 : 1, lim = mode === 'skip' ? 10 : 5;
+          v[name] = i;
+          r.s(0, v, '① Инициализация: <code class="inline">' + name + ' = 1</code>.');
+          while (true) {
+            var c = mode === 'skip' ? i !== lim : i <= lim;
+            var expr = mode === 'skip' ? i + ' != 10' : i + ' <= 5';
+            r.s(1, v, '② Условие <code class="inline">' + esc(expr) + '</code> → ' + bool(c), { badge: expr + ' → ' + bool(c), bc: tf(c) });
+            if (!c) break;
+            if (mode === 'semi') continue;
+            r.p(i + ' '); r.s(2, v, 'Тело: печатаем ' + i + '.');
+            i += step; v[name] = i;
+            r.s(3, v, mode === 'noinc' ? '③ Изменения нет — <code class="inline">i</code> осталась ' + i + '.' : '③ Изменение: <code class="inline">' + name + '</code> = ' + i + '.', mode === 'noinc' ? { warn: true } : null);
+          }
+        }
+        r.p('— конец\n');
+        r.s(5, v, '✅ Условие стало ложным — цикл закончился. Тело приближало условие к false на каждой итерации.', { end: 'Process finished with exit code 0' });
+      }, 1, hangNote[mode]);
+      return { lines: M[mode].lines, steps: r.steps };
+    });
+    tabs('infTabs', function (m) { mode = m; tr.rebuild(); });
+    tr.rebuild();
+  })();
+
+  /* ---------- 6 · Накопители ---------- */
+  (function () {
+    var mode = 'ok', range = $('accN');
+    var tr = Tracer($('sAcc'), function () {
+      var n = +range.value, r = new Rec(), v = { n: n }, lines;
+      if (mode === 'ok') {
+        lines = ['int sum = 0;              // ① копилка пуста', 'int i = 1;', 'while (i <= n) {', '    sum += i;             // ② докладываем', '    i++;', '}', 'System.out.println("Сумма: " + sum);   // ③ результат'];
+        v.sum = 0; r.s(0, v, 'Копилка <code class="inline">sum</code> создаётся <strong>до</strong> цикла и получает 0: прибавление нуля ничего не меняет.');
+        v.i = 1; r.s(1, v, 'Счётчик <code class="inline">i = 1</code>.');
+        while (true) {
+          var c = v.i <= n;
+          r.s(2, v, 'Проверка <code class="inline">' + v.i + ' &lt;= ' + n + '</code> → ' + bool(c), { badge: bool(c), bc: tf(c) });
+          if (!c) break;
+          var before = v.sum; v.sum += v.i;
+          r.s(3, v, '<code class="inline">sum = ' + before + ' + ' + v.i + ' = ' + v.sum + '</code>', { row: [v.i, v.i, before, v.sum] });
+          v.i++; r.s(4, v, '<code class="inline">i</code> = ' + v.i + '.');
+        }
+        r.p('Сумма: ' + v.sum + '\n');
+        r.s(6, v, '✅ Результат используется <strong>после</strong> цикла. Проверка формулой: n·(n+1)/2 = ' + (n * (n + 1) / 2) + '.', { end: 'Process finished with exit code 0' });
+      } else {
+        lines = ['int i = 1;', 'while (i <= n) {', '    int sum = 0;          // ❌ создаётся заново', '    sum += i;', '    System.out.println("sum = " + sum);', '    i++;', '}', '// System.out.println(sum);  ← не скомпилируется'];
+        v.i = 1; r.s(0, v, 'Счётчик <code class="inline">i = 1</code>.');
+        while (true) {
+          var c2 = v.i <= n;
+          r.s(1, v, 'Проверка <code class="inline">' + v.i + ' &lt;= ' + n + '</code> → ' + bool(c2), { badge: bool(c2), bc: tf(c2) });
+          if (!c2) break;
+          v.sum = 0; r.s(2, v, '❌ <code class="inline">sum</code> создаётся <strong>заново</strong> и снова равна 0. Всё, что накопили раньше, потеряно.', { warn: true });
+          v.sum += v.i; r.s(3, v, '<code class="inline">sum = 0 + ' + v.i + ' = ' + v.sum + '</code>', { row: [v.i, v.i, 0, v.sum] });
+          r.p('sum = ' + v.sum + '\n'); r.s(4, v, 'Печатаем — копилка содержит только текущее число.');
+          v.i++; delete v.sum;
+          r.s(5, v, 'Конец итерации: блок закончился, <code class="inline">sum</code> <strong>исчезла</strong> (область видимости из урока 5).', { warn: true });
+        }
+        r.s(7, v, '❌ После цикла <code class="inline">sum</code> не существует: <code class="inline">cannot find symbol</code>. Накопитель нужно объявлять <strong>до</strong> цикла.', { warn: true, end: 'Process finished with exit code 0' });
+      }
+      return { lines: lines, steps: r.steps, cols: ['Итерация', 'i', 'sum до', 'sum после'] };
+    });
+    tabs('accTabs', function (m) { mode = m; tr.rebuild(); });
+    range.addEventListener('input', function () { $('accNv').textContent = range.value; tr.rebuild(); });
+    tr.rebuild();
+  })();
+
+  /* ---------- 7 · Факториал ---------- */
+  (function () {
+    var r = $('fN');
+    var hasBig = typeof BigInt === 'function';
+    function upd() {
+      var n = +r.value; $('fNv').textContent = n;
+      if (!hasBig) { $('fTable').innerHTML = '<tr><td>Браузер слишком старый для этого примера.</td></tr>'; return; }
+      var f = BigInt(1), rows = '<tr><th>n</th><th>настоящее n!</th><th>в int</th><th>в long</th></tr>', firstI = 0, firstL = 0;
+      for (var i = 1; i <= n; i++) {
+        f *= BigInt(i);
+        var iv = BigInt.asIntN(32, f), lv = BigInt.asIntN(64, f);
+        var iok = iv === f, lok = lv === f;
+        if (!iok && !firstI) firstI = i;
+        if (!lok && !firstL) firstL = i;
+        rows += '<tr' + (i === n ? ' class="cur"' : '') + '><td>' + i + '</td><td>' + grp(f.toString()) + '</td><td class="' + (iok ? 'okv' : 'ovf') + '">' + grp(iv.toString()) + '</td><td class="' + (lok ? 'okv' : 'ovf') + '">' + grp(lv.toString()) + '</td></tr>';
+      }
+      $('fTable').innerHTML = rows;
+      var t = $('fTable').parentElement; t.scrollTop = t.scrollHeight;
+      var note = $('fNote');
+      if (n < 13) { note.className = 'okbox notebox'; note.innerHTML = 'Пока всё помещается даже в <code class="inline">int</code> (до 2 147 483 647). Двигай дальше 12.'; }
+      else if (n < 21) { note.className = 'warnbox notebox'; note.innerHTML = 'С <strong>13!</strong> <code class="inline">int</code> переполнен: красные числа — то, что Java выдаст <strong>без всякой ошибки</strong>. Иногда даже отрицательные. <code class="inline">long</code> держится до 20!.'; }
+      else { note.className = 'warnbox notebox'; note.innerHTML = 'С <strong>21!</strong> переполнен и <code class="inline">long</code> (до 9 223 372 036 854 775 807). Для таких чисел в Java есть класс <code class="inline">BigInteger</code> — о нём в будущем.'; }
+    }
+    r.addEventListener('input', upd); upd();
+  })();
+
+  /* ---------- 8 · Максимум ---------- */
+  (function () {
+    var mode = 'first', inp = $('maxIn');
+    var tr = Tracer($('sMax'), function () {
+      var nums = inp.value.trim().split(/[\s,;]+/).filter(isIntTok).slice(0, 8).map(function (t) { return parseInt(t, 10); });
+      var r = new Rec(), v = {}, lines;
+      if (!nums.length) {
+        return { lines: ['// введи хотя бы одно целое число'], steps: [{ line: 0, vars: {}, out: '', note: 'Введи числа через пробел.', warn: true }] };
+      }
+      var cnt = nums.length, pos = 0;
+      if (mode === 'first') {
+        lines = ['int max = scanner.nextInt();    // первое число', 'int i = 2;', 'while (i <= ' + cnt + ') {', '    int x = scanner.nextInt();', '    if (x > max) {', '        max = x;', '    }', '    i++;', '}', 'System.out.println("Максимум: " + max);'];
+        v.max = nums[pos++]; r.s(0, v, 'Первое число <strong>' + v.max + '</strong> — пока лучшее из виденных.');
+        v.i = 2; r.s(1, v, 'Остальные ' + (cnt - 1) + ' числа — в цикле.');
+      } else {
+        lines = ['int max = 0;                    // ❌ придумали значение', 'int i = 1;', 'while (i <= ' + cnt + ') {', '    int x = scanner.nextInt();', '    if (x > max) {', '        max = x;', '    }', '    i++;', '}', 'System.out.println("Максимум: " + max);'];
+        v.max = 0; r.s(0, v, '❌ <code class="inline">max = 0</code> — числа, которого среди введённых может и не быть.', { warn: true });
+        v.i = 1; r.s(1, v, 'Читаем все ' + cnt + ' чисел в цикле.');
+      }
+      while (true) {
+        var c = v.i <= cnt;
+        r.s(2, v, 'Проверка <code class="inline">' + v.i + ' &lt;= ' + cnt + '</code> → ' + bool(c), { badge: bool(c), bc: tf(c) });
+        if (!c) break;
+        v.x = nums[pos++]; r.s(3, v, 'Прочитали <code class="inline">x = ' + v.x + '</code>.');
+        var gt = v.x > v.max;
+        r.s(4, v, '<code class="inline">' + v.x + ' &gt; ' + v.max + '</code> → ' + bool(gt) + (gt ? ': новый лидер!' : ': лидер остаётся.'), { badge: bool(gt), bc: tf(gt) });
+        if (gt) { v.max = v.x; r.s(5, v, 'Теперь <code class="inline">max = ' + v.max + '</code>.'); }
+        v.i++; delete v.x; r.s(7, v, '<code class="inline">i = ' + v.i + '</code>.');
+      }
+      var real = Math.max.apply(null, nums), ok = real === v.max;
+      r.p('Максимум: ' + v.max + '\n');
+      r.s(9, v, ok ? '✅ Максимум найден правильно.' : '❌ Программа ответила ' + v.max + ', а настоящий максимум — ' + real + '. Ни одно число не оказалось больше придуманного нуля.', { warn: !ok, end: 'Process finished with exit code 0' });
+      return { lines: lines, steps: r.steps };
+    });
+    tabs('maxTabs', function (m) { mode = m; tr.rebuild(); });
+    inp.addEventListener('input', function () { tr.rebuild(); });
+    presets($('sMax'), function (v) { inp.value = v; tr.rebuild(); });
+    tr.rebuild();
+  })();
+
+  /* ---------- 9 · Цифры числа ---------- */
+  (function () {
+    var mode = 'sum', inp = $('digIn');
+    var tr = Tracer($('sDig'), function () {
+      var t = inp.value.trim();
+      if (!isIntTok(t)) return { lines: ['// введи целое число'], steps: [{ line: 0, vars: {}, out: '', note: 'Нужно целое число в пределах int.', warn: true }] };
+      var n0 = parseInt(t, 10), r = new Rec(), v = { n: n0 }, it = 0, lines, cols;
+      if (mode === 'sum') {
+        lines = ['int n = ' + n0 + ';', 'int sum = 0;', 'while (n > 0) {', '    int digit = n % 10;', '    sum += digit;', '    n /= 10;', '}', 'System.out.println("Сумма цифр: " + sum);'];
+        cols = ['Итерация', 'n до', 'digit', 'sum', 'n после'];
+        r.s(0, v, 'Исходное число.');
+        v.sum = 0; r.s(1, v, 'Накопитель суммы — 0.');
+        while (true) {
+          var c = v.n > 0;
+          r.s(2, v, 'Проверка <code class="inline">' + v.n + ' &gt; 0</code> → ' + bool(c) + (c ? '' : (it ? ' — цифры закончились.' : (n0 < 0 ? ' — для отрицательного числа цикл не выполнится ни разу! Нужен <code class="inline">Math.abs(n)</code>.' : ' — у нуля цикл не выполнится ни разу.'))), { badge: bool(c), bc: tf(c), warn: !c && !it });
+          if (!c) break;
+          it++; var before = v.n;
+          v.digit = jmod(v.n, 10); r.s(3, v, '<code class="inline">' + v.n + ' % 10 = ' + v.digit + '</code> — последняя цифра.');
+          v.sum += v.digit; r.s(4, v, '<code class="inline">sum = ' + v.sum + '</code>');
+          v.n = jdiv(v.n, 10); r.s(5, v, '<code class="inline">' + before + ' / 10 = ' + v.n + '</code> — отрезали последнюю цифру.', { row: [it, before, v.digit, v.sum, v.n] });
+          delete v.digit;
+        }
+        r.p('Сумма цифр: ' + v.sum + '\n');
+        r.s(7, v, 'Итераций: <strong>' + it + '</strong> — столько, сколько цифр' + (it ? '' : ' обработано') + '. Заметь: цикл «испортил» <code class="inline">n</code> — там теперь ' + v.n + '. Нужно исходное число — работай с копией.', { end: 'Process finished with exit code 0' });
+      } else {
+        lines = ['int n = ' + n0 + ';', 'int reversed = 0;', 'while (n > 0) {', '    reversed = reversed * 10 + n % 10;', '    n /= 10;', '}', 'System.out.println(reversed);'];
+        cols = ['Итерация', 'n до', 'n % 10', 'reversed', 'n после'];
+        r.s(0, v, 'Исходное число.');
+        v.reversed = 0; r.s(1, v, '<code class="inline">reversed = 0</code>.');
+        while (true) {
+          var c3 = v.n > 0;
+          r.s(2, v, 'Проверка <code class="inline">' + v.n + ' &gt; 0</code> → ' + bool(c3) + (!c3 && n0 < 0 && !it ? ' — отрицательное число: нужен <code class="inline">Math.abs</code>.' : ''), { badge: bool(c3), bc: tf(c3), warn: !c3 && !it && n0 !== 0 });
+          if (!c3) break;
+          it++; var b2 = v.n, d = jmod(v.n, 10), old = v.reversed;
+          v.reversed = v.reversed * 10 + d;
+          r.s(3, v, '<code class="inline">' + old + ' * 10 + ' + d + ' = ' + v.reversed + '</code> — сдвинули влево и дописали цифру.');
+          v.n = jdiv(v.n, 10); r.s(4, v, 'Отрезали цифру: <code class="inline">n = ' + v.n + '</code>.', { row: [it, b2, d, v.reversed, v.n] });
+        }
+        r.p(v.reversed + '\n');
+        r.s(6, v, 'Готово: ' + n0 + ' → ' + v.reversed + '.' + (/0$/.test(String(Math.abs(n0))) && n0 !== 0 ? ' Нули в конце исходного числа стали ведущими нулями — а их у int не бывает, поэтому они пропали.' : ''), { end: 'Process finished with exit code 0' });
+      }
+      return { lines: lines, steps: r.steps, cols: cols };
+    });
+    tabs('digTabs', function (m) { mode = m; tr.rebuild(); });
+    inp.addEventListener('input', function () { tr.rebuild(); });
+    tr.rebuild();
+  })();
+
+  /* ---------- 10 · Стоп-значение (живая консоль) ---------- */
+  (function () {
+    var c = new LiveConsole($('snOut'));
+    function stat(cnt, sum, x) { $('snCount').textContent = cnt; $('snSum').textContent = sum; $('snX').textContent = x; }
+    function run() {
+      c.reset(); var sum = 0, count = 0; stat(0, 0, '—');
+      function read(cb) {
+        c.print('Число (0 — конец): ');
+        c.need(function (t) {
+          c.take();
+          if (!isIntTok(t)) { c.printHtml('<span class="errl">Exception in thread "main" java.util.InputMismatchException\n  (проверку ввода добавим на следующем слайде)</span>'); c.end(1); return; }
+          cb(parseInt(t, 10));
+        });
+      }
+      function loop(x) {
+        stat(count, sum, x);
+        if (x === 0) {
+          c.print('Чисел: ' + count + ', сумма: ' + sum + '\n');
+          if (count > 0) c.print('Среднее: ' + (sum / count).toFixed(2).replace('.', ',') + '\n');
+          c.end(0); return;
+        }
+        sum += x; count++; stat(count, sum, x);
+        read(loop);
+      }
+      read(loop);
+    }
+    $('snRestart').addEventListener('click', run);
+    run();
+  })();
+
+  /* ---------- 11 · do-while ---------- */
+  (function () {
+    var r = $('dwS');
+    function upd() {
+      var s = +r.value; $('dwSv').textContent = s;
+      $('dwC1').innerHTML = highlight('int i = ' + s + ';\nwhile (i < 5) {\n    System.out.print(i + " ");\n    i++;\n}');
+      $('dwC2').innerHTML = highlight('int i = ' + s + ';\ndo {\n    System.out.print(i + " ");\n    i++;\n} while (i < 5);');
+      var o1 = [], i = s; while (i < 5) { o1.push(i); i++; }
+      var o2 = [], j = s; do { o2.push(j); j++; } while (j < 5);
+      $('dwO1').textContent = o1.length ? o1.join(' ') : '(ничего не напечатано)';
+      $('dwO2').textContent = o2.join(' ');
+      $('dwN1').innerHTML = 'Итераций: <strong>' + o1.length + '</strong>';
+      $('dwN2').innerHTML = 'Итераций: <strong>' + o2.length + '</strong>' + (o1.length !== o2.length ? ' — <span class="ovf">тело выполнилось, хотя условие ' + s + ' &lt; 5 ложно</span>' : ' — результат одинаковый');
+    }
+    r.addEventListener('input', upd); upd();
+  })();
+
+  /* ---------- 12 · Проверка ввода ---------- */
+  (function () {
+    var c = new LiveConsole($('ivOut')), chk = $('ivNext');
+    function code() {
+      var withNext = chk.checked;
+      $('ivCode').innerHTML = highlight('System.out.print("Введите возраст: ");\nwhile (!scanner.hasNextInt()) {\n' +
+        (withNext ? '    String wrong = scanner.next();   // забираем слово\n    System.out.print("«" + wrong + "» — не число. Ещё раз: ");\n'
+                  : '    // scanner.next() забыли!\n    System.out.print("Не число. Ещё раз: ");\n') +
+        '}\nint age = scanner.nextInt();\nSystem.out.println("Принято: " + age);');
+    }
+    function run() {
+      code(); c.reset();
+      var withNext = chk.checked, g = c.gen;
+      c.print('Введите возраст: ');
+      (function check() {
+        c.need(function (t) {
+          if (isIntTok(t)) { c.take(); c.print('Принято: ' + parseInt(t, 10) + '\n'); c.end(0); return; }
+          if (withNext) { c.take(); c.print('«' + t + '» — не число. Ещё раз: '); check(); return; }
+          var n = 0;
+          (function spam() {
+            if (g !== c.gen) return;
+            for (var k = 0; k < 6; k++) c.print('Не число. Ещё раз: ');
+            n++;
+            if (n < 12) { setTimeout(spam, 60); return; }
+            c.printHtml('<span class="errl">\n… и так бесконечно: «' + esc(t) + '» всё ещё лежит в буфере, hasNextInt() видит его снова и снова.</span>');
+            c.printHtml('<span class="exit1">\nProcess finished with exit code 130 (остановлено кнопкой Stop)</span>');
+          })();
+        });
+      })();
+    }
+    chk.addEventListener('change', run);
+    $('ivRestart').addEventListener('click', run);
+    run();
+  })();
+
+  /* ---------- 13 · for: порядок частей ---------- */
+  (function () {
+    var range = $('forN'), seq = [], k = 0, timer = null;
+    function build() {
+      var n = +range.value; seq = [];
+      seq.push({ p: 1, i: 1, lbl: '① i = 1', note: '① Инициализация выполняется <strong>один раз</strong>, в самом начале.' });
+      var i = 1;
+      while (true) {
+        var c = i <= n;
+        seq.push({ p: 2, i: i, c: c, lbl: '② ' + i + ' <= ' + n + ' ' + bool(c), note: '② Условие <code class="inline">' + i + ' &lt;= ' + n + '</code> → <strong>' + bool(c) + '</strong>' + (c ? '' : '. Цикл закончен — <code class="inline">i</code> исчезает вместе с ним.') });
+        if (!c) break;
+        seq.push({ p: 3, i: i, out: i, lbl: '③ тело (i = ' + i + ')', note: '③ Тело выполняется с <code class="inline">i = ' + i + '</code>.' });
+        i++;
+        seq.push({ p: 4, i: i, lbl: '④ i++ → ' + i, note: '④ Изменение выполняется <strong>после</strong> тела, хотя написано в заголовке раньше. Теперь <code class="inline">i = ' + i + '</code>, снова к условию.' });
+      }
+      k = 0; render();
+    }
+    function render() {
+      var n = +range.value, s = seq[k];
+      var on = function (p) { return s.p === p ? (p === 2 && !s.c ? ' onf' : ' on') : ''; };
+      $('forHdr').innerHTML = '<span class="tok-kw">for</span> (<span class="fp' + on(1) + '"><sup>①</sup><span class="tok-type">int</span> i = <span class="tok-num">1</span></span>; ' +
+        '<span class="fp' + on(2) + '"><sup>②</sup>i &lt;= <span class="tok-num">' + n + '</span></span>; ' +
+        '<span class="fp' + on(4) + '"><sup>④</sup>i++</span>) {<span class="fbody"><span class="fp' + on(3) + '"><sup>③</sup>System.out.<span class="tok-mth">println</span>(i);</span></span>}';
+      $('forSeq').innerHTML = seq.slice(0, k + 1).map(function (x) {
+        var cl = x.p === 1 ? 'c1' : x.p === 2 ? (x.c ? 'c2t' : 'c2f') : x.p === 3 ? 'c3' : 'c4';
+        return '<span class="' + cl + '">' + esc(x.lbl) + '</span>';
+      }).join('');
+      $('forNote').innerHTML = s.note;
+      var outs = seq.slice(0, k + 1).filter(function (x) { return x.p === 3; }).map(function (x) { return x.out; });
+      $('forOut').innerHTML = esc(outs.join('\n')) + (k === seq.length - 1 ? (outs.length ? '\n' : '') + '<span class="exit0">Process finished with exit code 0</span>' : '');
+      $('forCount').textContent = 'шаг ' + (k + 1) + ' / ' + seq.length;
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } $('forAuto').textContent = '⏯ Авто'; }
+    $('forStep').addEventListener('click', function () { stop(); if (k < seq.length - 1) k++; render(); });
+    $('forReset').addEventListener('click', function () { stop(); k = 0; render(); });
+    $('forAuto').addEventListener('click', function () {
+      if (timer) { stop(); return; }
+      if (k >= seq.length - 1) k = 0;
+      $('forAuto').textContent = '⏸ Пауза';
+      timer = setInterval(function () { if (k >= seq.length - 1) { stop(); return; } k++; render(); }, 700);
+    });
+    range.addEventListener('input', function () { stop(); $('forNv').textContent = range.value; build(); });
+    build();
+  })();
+
+  /* ---------- 14 · Конструктор for ---------- */
+  (function () {
+    var A = $('fbA'), OP = $('fbOp'), B = $('fbB'), U = $('fbU');
+    function cond(i, op, b) { return op === '<' ? i < b : op === '<=' ? i <= b : op === '>' ? i > b : op === '>=' ? i >= b : i !== b; }
+    function upd() {
+      var a = parseInt(A.value, 10), b = parseInt(B.value, 10), op = OP.value, u = U.value;
+      if (isNaN(a) || isNaN(b)) return;
+      $('fbCode').innerHTML = highlight('for (int i = ' + a + '; i ' + op + ' ' + b + '; ' + u + ') {\n    System.out.print(i + " ");\n}');
+      var i = a, vals = [], CAP = 300;
+      while (cond(i, op, b) && vals.length < CAP) {
+        vals.push(i);
+        if (u === 'i++') i++; else if (u === 'i--') i--; else if (u === 'i += 2') i += 2; else if (u === 'i += 3') i += 3; else if (u === 'i -= 2') i -= 2; else i *= 2;
+        if (Math.abs(i) > 2147483647) { i = i > 0 ? i - 4294967296 : i + 4294967296; }
+      }
+      var hang = vals.length >= CAP && cond(i, op, b);
+      $('fbIt').textContent = hang ? '∞' : vals.length;
+      $('fbFirst').textContent = vals.length ? vals[0] : '—';
+      $('fbLast').textContent = hang ? '—' : (vals.length ? vals[vals.length - 1] : '—');
+      var shown = vals.slice(0, 60).join(' ');
+      $('fbOut').innerHTML = (vals.length ? esc(shown) + (vals.length > 60 ? ' …' : '') : '<span class="dim">(ничего — тело не выполнилось ни разу)</span>') +
+        (hang ? '<span class="errl">\n… программа не заканчивается</span>' : '\n<span class="exit0">Process finished with exit code 0</span>');
+      var note = $('fbNote');
+      if (hang) {
+        note.className = 'warnbox notebox';
+        note.innerHTML = '⚠️ <strong>Бесконечный цикл.</strong> ' + (op === '!=' ? 'Счётчик перепрыгивает через ' + b + ' и никогда ему не равен. Замени <code class="inline">!=</code> на <code class="inline">&lt;=</code> или <code class="inline">&gt;=</code>.' :
+          u === 'i *= 2' && a === 0 ? '0 * 2 = 0: счётчик не меняется.' : 'Изменение уводит счётчик <strong>от</strong> границы, условие остаётся истинным.');
+      } else if (!vals.length) {
+        note.className = 'warnbox notebox';
+        note.innerHTML = 'Условие <code class="inline">' + a + ' ' + esc(op) + ' ' + b + '</code> ложно с самого начала — <strong>0 итераций</strong>. Это не ошибка, а свойство цикла с предусловием.';
+      } else {
+        note.className = 'okbox notebox';
+        var f = '';
+        if (u === 'i++' && op === '<') f = ' Формула: b − a = ' + b + ' − ' + a + ' = ' + (b - a) + '.';
+        if (u === 'i++' && op === '<=') f = ' Формула: b − a + 1 = ' + (b - a + 1) + '.';
+        if (u === 'i--' && op === '>=') f = ' Формула: a − b + 1 = ' + (a - b + 1) + '.';
+        note.innerHTML = 'Итераций: <strong>' + vals.length + '</strong>.' + f + ' После выхода счётчик равен ' + i + ', но снаружи <code class="inline">for</code> его уже не видно.';
+      }
+    }
+    [A, B].forEach(function (x) { x.addEventListener('input', upd); });
+    [OP, U].forEach(function (x) { x.addEventListener('change', upd); });
+    $('fbPresets').querySelectorAll('.btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var p = btn.getAttribute('data-v').split('|');
+        A.value = p[0]; OP.value = p[1]; B.value = p[2]; U.value = p[3]; upd();
+      });
+    });
+    upd();
+  })();
+
+  /* ---------- 15 · Забор и запятые ---------- */
+  (function () {
+    var r = $('fenL'), mode = 'naive';
+    function upd() {
+      var L = +r.value; $('fenLv').textContent = L;
+      var x0 = 40, x1 = 640, step = (x1 - x0) / L, svg = '<line class="fence-ground" x1="20" y1="120" x2="660" y2="120"/>';
+      for (var i = 0; i < L; i++) {
+        var xa = x0 + i * step, xb = xa + step;
+        svg += '<line class="fence-span" x1="' + xa + '" y1="55" x2="' + xb + '" y2="55"/><line class="fence-span" x1="' + xa + '" y1="85" x2="' + xb + '" y2="85"/>';
+        svg += '<text x="' + (xa + step / 2) + '" y="145" text-anchor="middle" class="s-m">1 м</text>';
+      }
+      for (var j = 0; j <= L; j++) {
+        var x = x0 + j * step;
+        svg += '<rect class="fence-post" x="' + (x - 6) + '" y="30" width="12" height="90" rx="3"/><text x="' + x + '" y="22" text-anchor="middle" class="s-m">' + (j + 1) + '</text>';
+      }
+      $('fenSvg').innerHTML = svg;
+      $('fenTxt').innerHTML = 'Пролётов: <strong>' + L + '</strong>, столбов: <strong>' + (L + 1) + '</strong>. Чисел ' + L + ' — запятых между ними ' + (L - 1) + '.';
+      var nums = []; for (var k = 1; k <= L; k++) nums.push(k);
+      if (mode === 'naive') {
+        $('comCode').innerHTML = highlight('for (int i = 1; i <= ' + L + '; i++) {\n    System.out.print(i + ", ");\n}');
+        $('comOut').innerHTML = esc(nums.join(', ')) + '<span class="trail">, </span>';
+        $('comNote').className = 'warnbox notebox';
+        $('comNote').innerHTML = 'Запятых ' + L + ', а нужно ' + (L - 1) + ': лишняя висит в конце.';
+      } else {
+        $('comCode').innerHTML = highlight('for (int i = 1; i <= ' + L + '; i++) {\n    if (i > 1) {\n        System.out.print(", ");\n    }\n    System.out.print(i);\n}');
+        $('comOut').textContent = nums.join(', ');
+        $('comNote').className = 'okbox notebox';
+        $('comNote').innerHTML = 'Запятая ставится <strong>перед</strong> каждым числом, кроме первого: ровно ' + (L - 1) + ' шт.';
+      }
+    }
+    tabs('comTabs', function (m) { mode = m; upd(); });
+    r.addEventListener('input', upd); upd();
+  })();
+
+  /* ---------- 17 · break и continue ---------- */
+  (function () {
+    var mode = 'brk';
+    var L = {
+      brk: ['for (int i = 1; i <= 10; i++) {', '    if (i == 5) {', '        break;', '    }', '    System.out.print(i + " ");', '}', 'System.out.println("| после цикла");'],
+      cont: ['for (int i = 1; i <= 10; i++) {', '    if (i % 3 == 0) {', '        continue;', '    }', '    System.out.print(i + " ");', '}', 'System.out.println("| после цикла");'],
+      wcont: ['int i = 1;', 'while (i <= 10) {', '    if (i % 3 == 0) {', '        continue;        // ❌ перепрыгивает i++', '    }', '    System.out.print(i + " ");', '    i++;', '}', 'System.out.println("| после цикла");']
+    };
+    var tr = Tracer($('sBrk'), function () {
+      var r = new Rec(mode === 'wcont' ? 60 : 300), v = {};
+      r.run(function () {
+        if (mode === 'wcont') {
+          v.i = 1; r.s(0, v, 'Счётчик <code class="inline">i = 1</code>.');
+          while (true) {
+            var c = v.i <= 10;
+            r.s(1, v, 'Проверка <code class="inline">' + v.i + ' &lt;= 10</code> → ' + bool(c), { badge: bool(c), bc: tf(c) });
+            if (!c) break;
+            var m3 = v.i % 3 === 0;
+            r.s(2, v, '<code class="inline">' + v.i + ' % 3 == 0</code> → ' + bool(m3), { badge: bool(m3), bc: tf(m3) });
+            if (m3) { r.s(3, v, '<code class="inline">continue</code> → сразу к условию. Строка <code class="inline">i++</code> <strong>пропущена</strong>, <code class="inline">i</code> осталась ' + v.i + '!', { warn: true, cls: 'pass' }); continue; }
+            r.p(v.i + ' '); r.s(5, v, 'Печатаем ' + v.i + '.');
+            v.i++; r.s(6, v, '<code class="inline">i = ' + v.i + '</code>.');
+          }
+          r.p('| после цикла\n'); r.s(8, v, 'Конец.', { end: 'Process finished with exit code 0' });
+        } else {
+          v.i = 1; var first = true;
+          while (true) {
+            var cc = v.i <= 10;
+            r.s(0, v, (first ? '① <code class="inline">i = 1</code>, ' : '') + '② <code class="inline">' + v.i + ' &lt;= 10</code> → ' + bool(cc), { badge: (first ? 'i = 1; ' : '') + v.i + ' <= 10 → ' + bool(cc), bc: tf(cc) });
+            first = false;
+            if (!cc) break;
+            var hit = mode === 'brk' ? v.i === 5 : v.i % 3 === 0;
+            r.s(1, v, '<code class="inline">' + (mode === 'brk' ? v.i + ' == 5' : v.i + ' % 3 == 0') + '</code> → ' + bool(hit), { badge: bool(hit), bc: tf(hit) });
+            if (hit && mode === 'brk') { r.s(2, v, '<code class="inline">break</code>: цикл заканчивается <strong>немедленно</strong>. Числа 5–10 не будут ни напечатаны, ни проверены.', { cls: 'pass' }); break; }
+            if (hit) {
+              r.s(2, v, '<code class="inline">continue</code>: печать пропущена, переходим к <code class="inline">i++</code>.', { cls: 'pass' });
+            } else {
+              r.p(v.i + ' '); r.s(4, v, 'Печатаем ' + v.i + '.');
+            }
+            v.i++; r.s(0, v, '④ <code class="inline">i++</code> → ' + v.i + (hit ? ' — в for изменение выполняется даже после continue.' : '.'), { badge: 'i++ → ' + v.i, bc: 'n' });
+          }
+          delete v.i;
+          r.p('| после цикла\n'); r.s(6, v, mode === 'brk' ? 'Выполнение продолжилось с первой строки после цикла.' : 'Пропущены 3, 6 и 9, остальные напечатаны.', { end: 'Process finished with exit code 0' });
+        }
+      }, mode === 'wcont' ? 2 : 0, 'При <code class="inline">i = 3</code> срабатывает <code class="inline">continue</code>, <code class="inline">i++</code> не выполняется, и проверка <code class="inline">3 % 3 == 0</code> повторяется вечно. Исправление: увеличивать счётчик до <code class="inline">continue</code> или использовать <code class="inline">for</code>.');
+      return { lines: L[mode], steps: r.steps };
+    });
+    tabs('brkTabs', function (m) { mode = m; tr.rebuild(); });
+    tr.rebuild();
+  })();
+
+  /* ---------- 18 · Вложенные циклы ---------- */
+  (function () {
+    var mode = 'rect', range = $('nestH');
+    var tr = Tracer($('sNest'), function () {
+      var h = +range.value, w = h + 2, r = new Rec(800), v = {}, lines, inner = 0;
+      function rowEnd(line, row) { r.p('\n'); r.s(line, v, 'Внутренний цикл закончился → <code class="inline">println()</code> переводит строку. Строка ' + row + ' готова.'); }
+      if (mode === 'rect') {
+        lines = ['for (int row = 1; row <= ' + h + '; row++) {', '    for (int col = 1; col <= ' + w + '; col++) {', '        System.out.print("* ");', '    }', '    System.out.println();', '}'];
+        for (var row = 1; row <= h; row++) { v.row = row; for (var col = 1; col <= w; col++) { v.col = col; inner++; r.p('* '); r.s(2, v, 'row = ' + row + ', col = ' + col + '. Выполнений тела внутреннего цикла: <strong>' + inner + '</strong> из ' + (h * w) + ' (' + h + ' × ' + w + ').'); } delete v.col; rowEnd(4, row); }
+      } else if (mode === 'tri') {
+        lines = ['for (int row = 1; row <= ' + h + '; row++) {', '    for (int col = 1; col <= row; col++) {   // граница = row', '        System.out.print("* ");', '    }', '    System.out.println();', '}'];
+        for (var r2 = 1; r2 <= h; r2++) { v.row = r2; for (var c2 = 1; c2 <= r2; c2++) { v.col = c2; inner++; r.p('* '); r.s(2, v, 'row = ' + r2 + ', col = ' + c2 + '. Граница внутреннего цикла зависит от внешнего: в строке ' + r2 + ' ровно ' + r2 + ' звёздочек.'); } delete v.col; rowEnd(4, r2); }
+      } else if (mode === 'pyr') {
+        lines = ['for (int row = 1; row <= ' + h + '; row++) {', '    for (int s = 1; s <= ' + h + ' - row; s++) {', '        System.out.print(" ");', '    }', '    for (int st = 1; st <= 2 * row - 1; st++) {', '        System.out.print("*");', '    }', '    System.out.println();', '}'];
+        for (var r3 = 1; r3 <= h; r3++) {
+          v.row = r3;
+          for (var s = 1; s <= h - r3; s++) { v.s = s; r.p(' '); r.s(2, v, 'Строка ' + r3 + ': пробел ' + s + ' из ' + (h - r3) + ' (h − row).'); }
+          delete v.s;
+          for (var st = 1; st <= 2 * r3 - 1; st++) { v.st = st; r.p('*'); r.s(5, v, 'Строка ' + r3 + ': звёздочка ' + st + ' из ' + (2 * r3 - 1) + ' (2·row − 1).'); }
+          delete v.st; rowEnd(7, r3);
+        }
+      } else if (mode === 'frame') {
+        lines = ['for (int row = 1; row <= ' + h + '; row++) {', '    for (int col = 1; col <= ' + h + '; col++) {', '        if (row == 1 || row == ' + h + ' || col == 1 || col == ' + h + ') {', '            System.out.print("* ");', '        } else {', '            System.out.print("  ");', '        }', '    }', '    System.out.println();', '}'];
+        for (var r4 = 1; r4 <= h; r4++) { v.row = r4; for (var c4 = 1; c4 <= h; c4++) { v.col = c4; var edge = r4 === 1 || r4 === h || c4 === 1 || c4 === h; r.p(edge ? '* ' : '  '); r.s(edge ? 3 : 5, v, 'Клетка (' + r4 + ', ' + c4 + ') ' + (edge ? 'на краю → звёздочка.' : 'внутри → пробелы.'), { badge: bool(edge), bc: tf(edge) }); } delete v.col; rowEnd(8, r4); }
+      } else {
+        lines = ['for (int i = 1; i <= ' + h + '; i++) {', '    for (int j = 1; j <= ' + h + '; j++) {', '        System.out.printf("%4d", i * j);', '    }', '    System.out.println();', '}'];
+        for (var i = 1; i <= h; i++) { v.i = i; for (var j = 1; j <= h; j++) { v.j = j; var p = String(i * j); r.p(('    ' + p).slice(-4)); r.s(2, v, '<code class="inline">' + i + ' * ' + j + ' = ' + (i * j) + '</code>, <code class="inline">%4d</code> дополняет число пробелами слева до 4 символов.'); } delete v.j; rowEnd(4, i); }
+      }
+      var last = r.steps[r.steps.length - 1];
+      last.end = 'Process finished with exit code 0';
+      return { lines: lines, steps: r.steps };
+    });
+    tabs('nestTabs', function (m) { mode = m; tr.rebuild(); });
+    range.addEventListener('input', function () { $('nestHv').textContent = range.value; tr.rebuild(); });
+    tr.rebuild();
+  })();
+
+  /* ---------- 19 · break во вложенных ---------- */
+  (function () {
+    var C = {
+      none: 'for (int i = 1; i <= 3; i++) {\n    for (int j = 1; j <= 3; j++) {\n        System.out.println(i + " " + j);\n    }\n}',
+      inner: 'for (int i = 1; i <= 3; i++) {\n    for (int j = 1; j <= 3; j++) {\n        if (j == 2) {\n            break;          // только из цикла по j\n        }\n        System.out.println(i + " " + j);\n    }\n}',
+      outer: 'outer:\nfor (int i = 1; i <= 3; i++) {\n    for (int j = 1; j <= 3; j++) {\n        if (i * j == 4) {\n            break outer;    // из обоих циклов\n        }\n        System.out.println(i + " " + j);\n    }\n}',
+      cont: 'for (int i = 1; i <= 3; i++) {\n    for (int j = 1; j <= 3; j++) {\n        if (j == 2) {\n            continue;       // к следующему j\n        }\n        System.out.println(i + " " + j);\n    }\n}'
+    };
+    function upd(mode) {
+      $('ijCode').innerHTML = highlight(C[mode]);
+      var state = {}, out = [], stopAll = false;
+      for (var i = 1; i <= 3 && !stopAll; i++) {
+        for (var j = 1; j <= 3; j++) {
+          var hit = (mode === 'inner' || mode === 'cont') ? j === 2 : mode === 'outer' ? i * j === 4 : false;
+          if (hit) { state[i + ',' + j] = 'b'; if (mode === 'cont') continue; if (mode === 'outer') stopAll = true; break; }
+          state[i + ',' + j] = 'v'; out.push(i + ' ' + j);
+        }
+      }
+      var html = '';
+      for (var a = 1; a <= 3; a++) for (var b = 1; b <= 3; b++) {
+        var s = state[a + ',' + b] || 's';
+        html += '<div class="ijcell ' + s + '">(' + a + ', ' + b + ')<small>' + (s === 'v' ? 'напечатано' : s === 'b' ? (mode === 'cont' ? 'continue' : 'break') : 'не дошли') + '</small></div>';
+      }
+      $('ijGrid').innerHTML = html;
+      $('ijOut').innerHTML = esc(out.join('\n')) + '\n<span class="exit0">Process finished with exit code 0</span>';
+    }
+    tabs('ijTabs', upd); upd('none');
+  })();
+
+  /* ---------- 20 · Простые числа и Евклид ---------- */
+  (function () {
+    var inp = $('prN');
+    function upd() {
+      var t = inp.value.trim(), note = $('prNote'), chips = $('prChips');
+      if (!isIntTok(t)) { chips.innerHTML = ''; note.className = 'warnbox notebox'; note.textContent = 'Введи целое число.'; return; }
+      var n = parseInt(t, 10), prime = n >= 2, checks = 0, html = '', found = 0;
+      for (var d = 2; d * d <= n; d++) {
+        checks++;
+        var rem = n % d;
+        if (checks <= 40) html += '<span class="chip' + (rem === 0 ? ' hit' : '') + '">' + n + ' % ' + d + ' = ' + rem + '</span>';
+        if (rem === 0) { prime = false; found = d; break; }
+      }
+      if (checks > 40) html += '<span class="chip">… ещё ' + (checks - 40) + '</span>';
+      chips.innerHTML = html || '<span class="mini" style="color:var(--fg-soft)">ни одной проверки: условие d * d &lt;= n сразу ложно</span>';
+      var naive = n > 2 ? (found ? found - 1 : n - 2) : 0;
+      if (n < 2) { note.className = 'warnbox notebox'; note.innerHTML = n + ' — не простое: простые числа начинаются с 2.'; }
+      else if (prime) { note.className = 'okbox notebox'; note.innerHTML = '<strong>' + n + ' — простое.</strong> Проверок: ' + checks + '. С условием <code class="inline">d &lt; n</code> было бы ' + grp(naive) + '.'; }
+      else { note.className = 'okbox notebox'; note.innerHTML = '<strong>' + n + ' — составное</strong>, делится на ' + found + ' (' + n + ' = ' + found + ' · ' + (n / found) + '). <code class="inline">break</code> после ' + checks + ' проверок.'; }
+    }
+    inp.addEventListener('input', upd);
+    presets(inp.closest('.card'), function (v) { inp.value = v; upd(); });
+    upd();
+
+    function eu() {
+      var a = parseInt($('euA').value, 10), b = parseInt($('euB').value, 10), note = $('euNote');
+      if (isNaN(a) || isNaN(b) || a <= 0 || b <= 0 || a > 1e9 || b > 1e9) { $('euTable').innerHTML = ''; note.className = 'warnbox notebox'; note.textContent = 'Введи два положительных целых числа.'; return; }
+      var rows = '<tr><th>Шаг</th><th>a</th><th>b</th><th>a % b</th></tr>', k = 0, a0 = a, b0 = b;
+      while (b !== 0) { k++; var rem = a % b; rows += '<tr><td>' + k + '</td><td>' + a + '</td><td>' + b + '</td><td>' + rem + '</td></tr>'; a = b; b = rem; }
+      rows += '<tr class="cur"><td>—</td><td><strong>' + a + '</strong></td><td>0</td><td>стоп</td></tr>';
+      $('euTable').innerHTML = rows;
+      note.className = 'okbox notebox';
+      note.innerHTML = 'НОД(' + a0 + ', ' + b0 + ') = <strong>' + a + '</strong> за ' + k + ' шаг(а). НОК = a / НОД · b = ' + grp(a0 / a * b0) + '.';
+    }
+    $('euA').addEventListener('input', eu); $('euB').addEventListener('input', eu); eu();
+  })();
+
+  /* ---------- 21 · Угадай число ---------- */
+  (function () {
+    var c = new LiveConsole($('gnOut')), lo = 1, hi = 100, att = 0;
+    function bar() {
+      var seg = $('gnSeg');
+      seg.style.left = (lo - 1) + '%'; seg.style.width = Math.max(hi - lo + 1, 0) + '%';
+      $('gnAtt').textContent = att; $('gnLeft').textContent = Math.max(hi - lo + 1, 0);
+    }
+    function game() {
+      var secret = Math.floor(Math.random() * 100) + 1;
+      lo = 1; hi = 100; att = 0; bar();
+      c.print('Я загадал число от 1 до 100. Угадай!\n');
+      (function ask() {
+        c.print('Твой вариант: ');
+        c.need(function (t) {
+          c.take();
+          if (!isIntTok(t)) { c.print('Это не целое число.\n'); ask(); return; }
+          var g = parseInt(t, 10);
+          if (g < 1 || g > 100) { c.print('Нужно число от 1 до 100.\n'); ask(); return; }
+          att++;
+          if (g < secret) { c.print('Моё число больше.\n'); lo = Math.max(lo, g + 1); bar(); ask(); }
+          else if (g > secret) { c.print('Моё число меньше.\n'); hi = Math.min(hi, g - 1); bar(); ask(); }
+          else {
+            lo = hi = g; bar();
+            c.print('Угадал! Попыток: ' + att + '\n');
+            c.print('Сыграем ещё? (да/нет): ');
+            c.need(function (a) {
+              c.take();
+              if (a.toLowerCase() === 'да') game();
+              else { c.print('Спасибо за игру!\n'); c.end(0); }
+            });
+          }
+        });
+      })();
+    }
+    function run() { c.reset(); game(); }
+    $('gnRestart').addEventListener('click', run);
+    $('gnSmart').addEventListener('click', function () { c.active = true; c.submit(String(Math.floor((lo + hi) / 2))); });
+    run();
+  })();
+
+  /* ---------- 23 · Охота на ошибки ---------- */
+  (function () {
+    var BUGS = {
+      1: 'Строки 3–5: в цикле нет <code class="inline">scanner.next()</code>. Если ввести буквы, они останутся в буфере, и цикл будет печатать «Нужно целое число» бесконечно.',
+      2: 'Строка 8: <code class="inline">i &lt;= n</code> при старте с 0 — это <strong>n + 1</strong> итераций. Ошибка на единицу: программа попросит лишнее число. Нужно <code class="inline">i &lt; n</code>.',
+      3: 'Строка 9: накопитель <code class="inline">sum</code> объявлен внутри цикла — обнуляется на каждой итерации и не существует после цикла (строка 14 не скомпилируется). Перенеси <code class="inline">int sum = 0;</code> до цикла.',
+      4: 'Строка 14: <code class="inline">sum / count</code> — деление двух <code class="inline">int</code>, дробная часть теряется ещё до записи в <code class="inline">double</code>. Нужно <code class="inline">(double) sum / count</code>.',
+      5: 'Строка 15: среднее печатается без проверки. Если <code class="inline">n = 0</code>, то <code class="inline">count = 0</code>: целочисленное <code class="inline">sum / count</code> упадёт с <code class="inline">ArithmeticException: / by zero</code>, а после исправления на <code class="inline">double</code> программа напечатает <code class="inline">NaN</code>. Нужна проверка <code class="inline">if (count &gt; 0)</code>.'
+    };
+    var found = {}, count = 0, list = $('huntList');
+    function reveal(id) {
+      if (found[id]) return;
+      found[id] = true; count++;
+      document.querySelectorAll('#hunt .hl[data-bug="' + id + '"]').forEach(function (x) { x.classList.add('found'); });
+      list.insertAdjacentHTML('beforeend', '<li>' + BUGS[id] + '</li>');
+      $('huntCount').textContent = count;
+      if (count === 5) list.insertAdjacentHTML('beforeend', '<li style="border-left-color:var(--ok)">🎉 Все пять найдены! Компилятор поймал бы только одну (sum после цикла). Остальные — бесконечный цикл, лишняя итерация, потерянная дробная часть и деление на ноль — проявились бы только при запуске.</li>');
+    }
+    document.querySelectorAll('#hunt .hl').forEach(function (l) {
+      l.addEventListener('click', function () {
+        var id = l.getAttribute('data-bug');
+        if (id) { reveal(id); return; }
+        l.classList.add('okline');
+        setTimeout(function () { l.classList.remove('okline'); }, 600);
+      });
+    });
+    $('huntAll').addEventListener('click', function () { for (var k = 1; k <= 5; k++) reveal(String(k)); });
+  })();
+})();
+</script>
+</body>
+</html>
