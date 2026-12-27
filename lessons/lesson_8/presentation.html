@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Урок 8 — Методы: программа разбивается на части</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --bg-2: #ffffff;
+    --fg: #16203a;
+    --fg-soft: #55627e;
+    --accent: #e8622a;        /* «кофейно-оранжевый» Java */
+    --accent-2: #2f6fed;
+    --accent-soft: #ffece2;
+    --border: #dbe2ef;
+    --shadow: 0 10px 40px rgba(25,45,110,.10);
+    --code-bg: #1b2135;
+    --ok: #1c9c68;
+    --warn: #e08a0c;
+    --err: #dc3f6b;
+  }
+  html[data-theme="dark"] {
+    --bg: #0d1120;
+    --bg-2: #161c2e;
+    --fg: #e9edf7;
+    --fg-soft: #9ba7bf;
+    --accent: #ff8054;
+    --accent-2: #7fa8ff;
+    --accent-soft: #33211a;
+    --border: #29314c;
+    --shadow: 0 10px 40px rgba(0,0,0,.5);
+    --code-bg: #090d18;
+    --ok: #35c98c;
+    --warn: #f0a92c;
+    --err: #ff6b93;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--fg); line-height: 1.65;
+    transition: background .3s, color .3s; -webkit-font-smoothing: antialiased;
+  }
+
+  #progress { position: fixed; top:0; left:0; height:4px; width:0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2)); z-index:120; transition: width .15s ease; }
+  #topbar { position: fixed; top:12px; right:14px; z-index:120; display:flex; gap:8px; }
+  .btn { background: var(--bg-2); color: var(--fg); border:1px solid var(--border); border-radius:10px;
+    padding:8px 12px; font-size:14px; cursor:pointer; box-shadow: var(--shadow);
+    transition: transform .15s, background .2s; user-select:none; font-family:inherit; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { background: var(--accent); color:#fff; border-color: var(--accent); font-weight:600; }
+  .btn.ghost { background: transparent; }
+
+  .deck { max-width: 1000px; margin: 0 auto; padding: 0 18px 140px; }
+  .slide { min-height: 100vh; display:flex; flex-direction:column; justify-content:center;
+    padding: 76px 0 40px; opacity:0; transform: translateY(28px);
+    transition: opacity .6s ease, transform .6s ease; }
+  .slide.visible { opacity:1; transform: translateY(0); }
+  .kicker { display:inline-block; font-size:12.5px; letter-spacing:.13em; text-transform:uppercase;
+    color: var(--accent); font-weight:700; margin-bottom:12px; }
+  h1 { font-size: clamp(28px, 6vw, 54px); line-height:1.08; margin-bottom:16px; letter-spacing:-.02em; }
+  h2 { font-size: clamp(22px, 4.6vw, 37px); line-height:1.15; margin-bottom:18px; letter-spacing:-.01em; }
+  h3 { font-size: clamp(17px, 2.6vw, 20px); margin: 16px 0 8px; }
+  p { color: var(--fg-soft); margin-bottom:13px; font-size: clamp(15px, 2.1vw, 17px); }
+  .lead { font-size: clamp(17px, 2.6vw, 20px); color: var(--fg); }
+  strong { color: var(--fg); }
+  ul, ol { margin: 8px 0 14px 22px; color: var(--fg-soft); font-size: clamp(15px,2.1vw,17px); }
+  li { margin-bottom: 7px; }
+  code.inline { background: var(--accent-soft); color: var(--accent); padding:1px 6px; border-radius:6px;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size:.9em; word-break: break-word; }
+
+  .card { background: var(--bg-2); border:1px solid var(--border); border-radius:16px;
+    padding:20px 22px; box-shadow: var(--shadow); margin-bottom:14px; }
+  .grid { display:grid; gap:14px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 820px) { .grid-3, .grid-4 { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 620px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .pill { display:inline-block; padding:4px 12px; border-radius:999px; background: var(--accent-soft);
+    color: var(--accent); font-size:13px; font-weight:600; margin:0 6px 6px 0; }
+  .emoji { font-size:28px; display:block; margin-bottom:6px; }
+
+  .analogy { background: linear-gradient(135deg, var(--accent-soft), transparent);
+    border-left:4px solid var(--accent-2); border-radius:10px; padding:12px 16px; margin:12px 0;
+    font-style: italic; color: var(--fg); font-size: clamp(14.5px,2.1vw,17px); }
+  .warnbox { background: linear-gradient(135deg, rgba(224,138,12,.16), transparent);
+    border-left:4px solid var(--warn); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+  .okbox { background: linear-gradient(135deg, rgba(28,156,104,.14), transparent);
+    border-left:4px solid var(--ok); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+
+  /* Код */
+  pre { background: var(--code-bg); color:#e6e9f2; border-radius:14px; padding:16px 18px;
+    overflow-x:auto; -webkit-overflow-scrolling: touch;
+    font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-size: clamp(12.5px, 1.7vw, 14px); line-height:1.75; box-shadow: var(--shadow); margin-bottom:14px; }
+  pre code { font-family: inherit; }
+  .tok-kw   { color:#ff8bbd; font-weight:600; }
+  .tok-type { color:#7fd1ff; }
+  .tok-str  { color:#9ae88a; }
+  .tok-num  { color:#f5c451; }
+  .tok-com  { color:#6f7a99; font-style:italic; }
+  .tok-mth  { color:#c9a2ff; }
+
+  /* Кликабельный код */
+  .codeexp { background: var(--code-bg); border-radius:14px; padding:16px 18px; overflow-x:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14.5px);
+    line-height:2.1; box-shadow: var(--shadow); color:#e6e9f2; margin-bottom:12px; }
+  .cx { border-radius:6px; padding:2px 4px; cursor:pointer; transition: background .2s, outline .2s;
+    outline: 2px dashed transparent; outline-offset:2px; }
+  .cx:hover { background: rgba(255,255,255,.13); }
+  .cx.sel { background: rgba(255,255,255,.2); outline-color: var(--accent); }
+  .exp-panel { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--accent);
+    border-radius:12px; padding:14px 16px; min-height:96px; box-shadow: var(--shadow); }
+  .exp-panel .et { font-weight:700; margin-bottom:4px; font-family:"SF Mono",Menlo,Consolas,monospace;
+    color: var(--accent); font-size:15px; }
+  .exp-panel .ed { color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .tap-hint { font-size:13px; color:var(--fg-soft); margin-bottom:10px; }
+
+  /* Консоль */
+  .term { background:#0b0f1c; border-radius:14px; box-shadow: var(--shadow); overflow:hidden; margin-bottom:12px; }
+  .term-bar { background:#191f33; padding:8px 13px; display:flex; align-items:center; gap:7px; }
+  .term-bar i { width:11px; height:11px; border-radius:50%; display:block; }
+  .term-bar .r{background:#ff5f56;} .term-bar .y{background:#ffbd2e;} .term-bar .g{background:#27c93f;}
+  .term-bar .tt { color:#8893b3; font-size:12px; margin-left:6px;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .term-body { padding:14px 16px; min-height:110px; color:#d8deee;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14px); line-height:1.8;
+    white-space: pre-wrap; word-break: break-word; }
+  .term-body .out { color:#9ae88a; }
+  .term-body .errl { color:#ff7ea6; }
+  .term-body .dim { color:#6f7a99; }
+
+  /* Конвейер компиляции */
+  .pipe { display:flex; align-items:stretch; gap:8px; overflow-x:auto; padding:4px 2px 10px; }
+  .stage { flex:1 0 128px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    padding:12px 10px; text-align:center; transition: all .35s; position:relative; }
+  .stage.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); transform: translateY(-4px); }
+  .stage.fail { border-color: var(--err); box-shadow:0 0 0 4px rgba(220,63,107,.18); }
+  .stage .si { font-size:24px; display:block; margin-bottom:4px; }
+  .stage .sn { font-weight:700; font-size:14px; }
+  .stage .sd { font-size:12px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .pipe-arrow { align-self:center; color: var(--accent); font-weight:700; flex:0 0 auto; }
+  .ctrls { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+
+  /* Переменная-коробка */
+  .boxview { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .varbox { width:150px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    text-align:center; padding:12px; transition: all .3s; }
+  .varbox.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .varbox .vname { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--accent-2);
+    font-weight:700; }
+  .varbox .vtype { font-size:11.5px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .varbox .vval { font-size:30px; font-weight:800; margin-top:6px; min-height:42px;
+    display:flex; align-items:center; justify-content:center; }
+  .varbox .vval.empty { color: var(--fg-soft); font-size:15px; font-weight:500; font-style:italic; }
+  .stepline { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#9ae88a;
+    padding:10px 14px; border-radius:10px; font-size: clamp(13px,1.8vw,14.5px); flex:1 1 220px;
+    display:flex; align-items:center; min-height:44px; }
+  .stepnote { color: var(--fg-soft); font-size: clamp(14px,2vw,16px); margin-top:10px; min-height:48px; }
+
+  /* Переключатель типов */
+  .tabs { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab { background: var(--bg-2); border:1.5px solid var(--border); border-radius:10px; padding:8px 14px;
+    cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--fg);
+    transition: all .2s; font-weight:600; }
+  .tab:hover { border-color: var(--accent); }
+  .tab.on { background: var(--accent); color:#fff; border-color: var(--accent); }
+  .typegrid { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  @media (max-width: 620px) { .typegrid { grid-template-columns: 1fr; } }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:7px 0;
+    border-bottom:1px dashed var(--border); font-size: clamp(14px,2vw,15.5px); }
+  .kv:last-child { border-bottom:none; }
+  .kv .k { color: var(--fg-soft); }
+  .kv .v { font-family:"SF Mono",Menlo,Consolas,monospace; text-align:right; word-break:break-word; }
+
+  /* Демо-кнопки выражений */
+  .exprlist { display:grid; gap:9px; }
+  .expr { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; padding:11px 14px;
+    cursor:pointer; transition: all .2s; }
+  .expr:hover { border-color: var(--accent); }
+  .expr .code { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px);
+    flex:1 1 190px; color: var(--fg); }
+  .expr .res { font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:700; font-size:15px;
+    padding:3px 11px; border-radius:8px; background: var(--border); color: var(--fg-soft);
+    min-width:74px; text-align:center; transition: all .25s; }
+  .expr.shown .res { background: rgba(28,156,104,.16); color: var(--ok); }
+  .expr.shown.bad .res { background: rgba(220,63,107,.16); color: var(--err); }
+  .expr .why { flex-basis:100%; font-size:13.5px; color: var(--fg-soft); display:none; }
+  .expr.shown .why { display:block; }
+
+  /* Проверка имён */
+  .namelist { display:grid; gap:9px; }
+  .nm { display:flex; align-items:center; gap:11px; flex-wrap:wrap; background: var(--bg-2);
+    border:1.5px solid var(--border); border-radius:12px; padding:10px 14px; cursor:pointer; transition:all .2s; }
+  .nm:hover { border-color: var(--accent); }
+  .nm .n { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; flex:1 1 150px; }
+  .nm .verdict { font-size:20px; opacity:0; transition:opacity .25s; }
+  .nm.shown .verdict { opacity:1; }
+  .nm .rsn { flex-basis:100%; font-size:13.5px; color:var(--fg-soft); display:none; }
+  .nm.shown .rsn { display:block; }
+
+  /* Аккордеон */
+  .accordion { border:1px solid var(--border); border-radius:14px; overflow:hidden;
+    background: var(--bg-2); box-shadow: var(--shadow); }
+  .acc-item { border-bottom:1px solid var(--border); }
+  .acc-item:last-child { border-bottom:none; }
+  .acc-head { display:flex; align-items:center; gap:11px; padding:14px 16px; cursor:pointer;
+    font-weight:600; font-size: clamp(15px,2.1vw,17px); transition: background .2s; }
+  .acc-head:hover { background: var(--accent-soft); }
+  .acc-head .chev { margin-left:auto; transition: transform .3s; color: var(--accent); font-size:19px; }
+  .acc-item.open .chev { transform: rotate(90deg); }
+  .acc-body { max-height:0; overflow:hidden; transition: max-height .35s ease; }
+  .acc-body-inner { padding: 0 16px 16px; color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .acc-body-inner pre { margin-top:10px; }
+  .acc-icon { font-size:21px; }
+
+  /* Таблица */
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:14px;
+    box-shadow: var(--shadow); border:1px solid var(--border); margin-bottom:14px; }
+  table { border-collapse: collapse; width:100%; background: var(--bg-2);
+    font-size: clamp(13.5px,1.9vw,15px); min-width: 520px; }
+  th, td { padding:11px 13px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { background: var(--accent-soft); color: var(--fg); font-weight:700; }
+  td code, th code { font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  /* Квиз */
+  .quiz-opt { display:block; width:100%; text-align:left; padding:13px 16px; margin-bottom:9px;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; cursor:pointer;
+    font-size: clamp(14.5px,2vw,16px); color: var(--fg); transition: all .2s; font-family:inherit; }
+  .quiz-opt:hover { border-color: var(--accent); }
+  .quiz-opt.correct { border-color: var(--ok); background: rgba(28,156,104,.13); }
+  .quiz-opt.wrong { border-color: var(--err); background: rgba(220,63,107,.13); }
+  .quiz-fb { margin-top:6px; font-weight:600; min-height:24px; font-size:15px; }
+  .qcode { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#e6e9f2;
+    padding:12px 14px; border-radius:10px; margin-bottom:12px; overflow-x:auto;
+    font-size: clamp(13px,1.8vw,14.5px); }
+
+  /* SVG */
+  .svg-wrap { display:flex; justify-content:center; background: var(--bg-2); border:1px solid var(--border);
+    border-radius:16px; padding:14px; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:14px; }
+  svg { max-width:100%; height:auto; }
+
+  /* Навигация */
+  .nav-dots { position: fixed; right:14px; top:50%; transform: translateY(-50%); z-index:110;
+    display:flex; flex-direction:column; gap:9px; }
+  .dot { width:10px; height:10px; border-radius:50%; background: var(--border); cursor:pointer;
+    transition: all .2s; border:none; padding:0; }
+  .dot.active { background: var(--accent); transform: scale(1.45); }
+  @media (max-width: 1100px) { .nav-dots { display:none; } }
+
+  #bottomnav { position: fixed; bottom:0; left:0; right:0; z-index:115;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    padding:9px 12px; background: var(--bg-2);
+    background: color-mix(in srgb, var(--bg-2) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-top:1px solid var(--border); }
+  #bottomnav .btn { padding:9px 16px; font-size:15px; }
+  #slidecount { font-size:13px; color: var(--fg-soft); min-width:62px; text-align:center;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  .hint { font-size:13.5px; color: var(--fg-soft); text-align:center; margin-top:26px; }
+  .foot { text-align:center; color: var(--fg-soft); font-size:14px; padding:22px 10px 6px; }
+  .split { display:grid; grid-template-columns: 1fr 1fr; gap:14px; align-items:start; }
+  @media (max-width: 780px) { .split { grid-template-columns: 1fr; } }
+  .mini { font-size:13.5px; }
+  .center { text-align:center; }
+  @media (max-width: 620px) {
+    .slide { min-height: auto; padding: 66px 0 34px; }
+    .deck { padding-bottom: 110px; }
+  }
+
+
+  /* ===== Общие элементы из прошлых уроков ===== */
+  /* SVG-элементы */
+  .s-box { fill: var(--bg-2); stroke: var(--border); stroke-width:2; }
+  .s-box-a { fill: var(--accent-soft); stroke: var(--accent); stroke-width:2.5; }
+  .s-box-b { fill: var(--bg); stroke: var(--accent-2); stroke-width:2; stroke-dasharray:6 5; }
+  .s-t { fill: var(--fg); font: 700 17px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .s-s { fill: var(--fg-soft); font: 14px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .s-m { fill: var(--fg-soft); font: 13px "SF Mono", Menlo, Consolas, monospace; }
+  .s-line { stroke: var(--fg-soft); stroke-width:2; fill:none; }
+  .s-acc { stroke: var(--accent); stroke-width:3; fill:none; }
+  .s-acc2 { stroke: var(--accent-2); stroke-width:3; fill:none; }
+  .s-ok { stroke: var(--ok); stroke-width:3; fill:none; }
+  .s-dot-main { fill: var(--accent-2); }
+  .s-dot-br { fill: var(--accent); }
+  .s-fill-acc { fill: var(--accent); }
+  .s-fill-acc2 { fill: var(--accent-2); }
+  .s-fill-ok { fill: var(--ok); }
+  .sdlc-node { cursor:pointer; }
+  .sdlc-node circle { fill: var(--bg-2); stroke: var(--border); stroke-width:2.5; transition: all .25s; }
+  .sdlc-node:hover circle { stroke: var(--accent); }
+  .sdlc-node.on circle { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3.5; }
+  .sdlc-node text { pointer-events:none; }
+
+  /* Охота на ошибки */
+  .hunt { background: var(--code-bg); border-radius:14px; padding:12px 0; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:12px; }
+  .hl { display:flex; gap:12px; padding:2px 16px; cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace;
+    font-size: clamp(12.5px,1.7vw,14px); line-height:1.9; color:#e6e9f2; white-space:pre; transition: background .2s; }
+  .hl:hover { background: rgba(255,255,255,.07); }
+  .hl .ln { color:#5d6886; min-width:22px; text-align:right; user-select:none; }
+  .hl.found { background: rgba(220,63,107,.38); box-shadow: inset 4px 0 0 #ff6b93; }
+  .hl.okline { background: rgba(28,156,104,.18); }
+  #huntList { list-style:none; margin:0 0 14px 0; padding:0; }
+  #huntList li { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--err);
+    border-radius:10px; padding:9px 13px; margin-bottom:8px; font-size: clamp(14px,2vw,15.5px); animation: pop .3s ease; }
+  .counter-big { font-size:22px; font-weight:800; color: var(--accent); }
+
+  /* Живая консоль */
+  .term-body .inl { color:#9ae88a; }
+  .term-body input.tin { background:transparent; border:none; outline:none; color:#9ae88a; caret-color:#9ae88a;
+    font:inherit; width: 60%; min-width:140px; padding:0; border-bottom:1px dashed #3d4a6b; }
+  .term-body .exit0 { color:#6f7a99; }
+  .term-body .exit1 { color:#ff7ea6; }
+  .optrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0 12px; font-size:15px; color: var(--fg-soft); }
+  .optrow label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+
+  /* Формы-песочницы */
+  .play { display:grid; gap:10px; }
+  .field { display:flex; flex-direction:column; gap:4px; font-size:13.5px; color: var(--fg-soft); }
+  .field input, .field select { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:16px; padding:9px 12px;
+    border-radius:10px; border:1.5px solid var(--border); background: var(--bg-2); color: var(--fg); min-width:0; }
+  .field input:focus, .field select:focus { outline:none; border-color: var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .fields { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap:10px; }
+  .field, .play, .play > * { min-width:0; }
+  .field select { width:100%; max-width:100%; text-overflow:ellipsis; }
+  .outrow { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+    padding:9px 13px; border-radius:10px; background: var(--bg-2); border:1px solid var(--border);
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px); }
+  .outrow .ov { font-weight:700; }
+  .outrow .ov.t { color: var(--ok); }
+  .outrow .ov.f { color: var(--err); }
+  .outrow .ov.x { color: var(--err); font-weight:600; font-size:.92em; }
+  .outrow .on { color: var(--fg-soft); font-weight:400; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; font-size:13px; width:100%; }
+  .presets { display:flex; gap:6px; flex-wrap:wrap; }
+  .presets .btn { padding:6px 10px; font-size:13px; box-shadow:none; }
+
+
+  /* Блок-схема и деревья */
+  .fc-path { stroke: var(--border); stroke-width:3; fill:none; transition: stroke .3s, stroke-width .3s; }
+  .fc-path.ok { stroke: var(--ok); stroke-width:5; }
+  .fc-path.no { stroke: var(--err); stroke-width:5; }
+  .fc-node rect, .fc-node polygon { fill: var(--bg-2); stroke: var(--border); stroke-width:2; transition: all .3s; }
+  .fc-node.on rect, .fc-node.on polygon { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3; }
+  .fc-node text { pointer-events:none; }
+  .fc-lbl { fill: var(--fg-soft); font: 700 14px -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* ===== Новое для урока 6 ===== */
+  @keyframes pop { from { transform: scale(.7); opacity:0; } to { transform: scale(1); opacity:1; } }
+  .code-lines { background: var(--code-bg); border-radius:14px; padding:10px 0; box-shadow: var(--shadow);
+    overflow-x:auto; margin-bottom:12px; }
+  .code-lines .pl { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14px);
+    color:#c8cfe0; padding:1px 16px 1px 12px; white-space:pre; border-left:4px solid transparent;
+    line-height:1.9; transition: background .25s, border-color .25s, opacity .25s; }
+  .code-lines .pl.run { background: rgba(28,156,104,.22); border-left-color:#35c98c; }
+  .code-lines .pl.no { background: rgba(220,63,107,.2); border-left-color:#ff6b93; }
+  .code-lines .pl.pass { background: rgba(240,169,44,.14); border-left-color:#f0a92c; }
+  .code-lines .pl.skip { opacity:.36; }
+  .lb { display:inline-block; margin-left:14px; font-size:11.5px; padding:0 8px; border-radius:6px;
+    font-weight:700; line-height:1.7; vertical-align:middle; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .lb.t { background: rgba(53,201,140,.22); color:#7ef0b9; }
+  .lb.f { background: rgba(255,107,147,.2); color:#ff9cb8; }
+  .lb.n { background: rgba(255,255,255,.09); color:#9aa5c4; }
+  .lb.w { background: rgba(240,169,44,.22); color:#ffd27a; }
+  input[type=range] { width:100%; accent-color: var(--accent); }
+  .rangebox { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0 12px; }
+  .rangebox input[type=range] { flex:1 1 220px; }
+  .rangebox .rv { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:24px; font-weight:800;
+    color: var(--accent); min-width:64px; text-align:center; }
+  .notebox { min-height:48px; }
+
+  /* Пошаговый исполнитель */
+  .tbar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:4px 0 12px; }
+  .tbar .btn { box-shadow:none; padding:7px 12px; font-size:14px; }
+  .tbar .tcount { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; color: var(--fg-soft); margin-left:auto; }
+  .vars { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; min-height:38px; }
+  .vchip { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px); padding:6px 12px;
+    border-radius:10px; border:2px solid var(--border); background: var(--bg-2); transition: all .25s; }
+  .vchip b { color: var(--accent-2); }
+  .vchip.ch { border-color: var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .vchip.gone { opacity:.45; text-decoration: line-through; }
+  .snote { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--accent-2);
+    border-radius:10px; padding:10px 14px; min-height:54px; color: var(--fg); font-size: clamp(14px,2vw,15.5px); margin-bottom:10px; }
+  .snote.warn { border-left-color: var(--err); background: linear-gradient(135deg, rgba(220,63,107,.12), transparent); }
+  .snote.fin { border-left-color: var(--ok); }
+  .ttable { max-height:260px; overflow:auto; }
+  .ttable table { min-width: 360px; }
+  .ttable td, .ttable th { padding:6px 10px; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13.5px; }
+  .ttable tr.cur td { background: var(--accent-soft); }
+  .term-body.tall { max-height:300px; overflow:auto; }
+  .legend { display:flex; gap:10px; flex-wrap:wrap; font-size:13px; color: var(--fg-soft); margin-bottom:8px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+
+  /* Сравнение «копипаст / цикл» */
+  .cmp-n { font-size:44px; font-weight:800; color: var(--accent); line-height:1; }
+  .cmp-n.ok { color: var(--ok); }
+  pre.small { font-size: clamp(11.5px,1.5vw,13px); line-height:1.6; max-height:280px; overflow:auto; }
+
+  /* Заголовок for */
+  .forhdr { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(14px,2.4vw,20px); background: var(--code-bg);
+    color:#e6e9f2; border-radius:14px; padding:16px 18px; overflow-x:auto; white-space:nowrap; box-shadow: var(--shadow); margin-bottom:12px; line-height:2; }
+  .forhdr .fp { padding:3px 7px; border-radius:7px; transition: all .25s; position:relative; }
+  .forhdr .fp sup { color:#f5c451; font-size:.62em; margin-right:3px; }
+  .forhdr .fp.on { background: rgba(53,201,140,.28); outline:2px solid #35c98c; }
+  .forhdr .fp.onf { background: rgba(255,107,147,.25); outline:2px solid #ff6b93; }
+  .forhdr .fbody { display:block; padding-left:28px; }
+  .seq { display:flex; gap:6px; flex-wrap:wrap; min-height:40px; margin-bottom:10px; }
+  .seq span { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; padding:5px 9px; border-radius:8px;
+    background: var(--bg-2); border:1px solid var(--border); animation: pop .25s ease; }
+  .seq span.c1 { border-color: var(--accent-2); }
+  .seq span.c2t { border-color: var(--ok); }
+  .seq span.c2f { border-color: var(--err); }
+  .seq span.c3 { border-color: var(--accent); }
+  .seq span.c4 { border-color: var(--warn); }
+
+  /* Забор */
+  .fence-post { fill: var(--accent); }
+  .fence-span { stroke: var(--accent-2); stroke-width:4; }
+  .fence-ground { stroke: var(--border); stroke-width:3; }
+  .trail { background: rgba(220,63,107,.35); color:#fff; border-radius:4px; padding:0 2px; }
+
+  /* Сетка (i, j) */
+  .ijgrid { display:grid; gap:8px; margin-bottom:12px; }
+  .ijcell { border:2px solid var(--border); border-radius:12px; padding:12px 6px; text-align:center;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; background: var(--bg-2); transition: all .25s; }
+  .ijcell.v { border-color: var(--ok); background: rgba(28,156,104,.13); }
+  .ijcell.b { border-color: var(--warn); background: rgba(224,138,12,.18); font-weight:700; }
+  .ijcell.s { opacity:.35; border-style:dashed; }
+  .ijcell small { display:block; font-size:11px; color: var(--fg-soft); font-family:-apple-system,"Segoe UI",Roboto,sans-serif; }
+
+  /* Делители */
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 12px; min-height:34px; }
+  .chip { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; padding:5px 9px; border-radius:8px;
+    border:1.5px solid var(--border); background: var(--bg-2); animation: pop .25s ease; }
+  .chip.hit { border-color: var(--err); background: rgba(220,63,107,.14); font-weight:700; }
+
+  /* Угадай число */
+  .rbar { position:relative; height:34px; background: var(--bg); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:8px 0; }
+  .rbar .seg { position:absolute; top:0; bottom:0; background: linear-gradient(90deg, var(--accent-soft), rgba(47,111,237,.2));
+    border-left:3px solid var(--accent); border-right:3px solid var(--accent); transition: all .4s ease; }
+  .rbar .mk { position:absolute; top:4px; bottom:4px; width:2px; background: var(--fg-soft); opacity:.6; }
+  .rbar-lbl { display:flex; justify-content:space-between; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:12px; color: var(--fg-soft); }
+  .bigstat { display:grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap:10px; margin:10px 0; }
+  .bigstat .card { margin:0; text-align:center; padding:12px 8px; }
+  .bigstat .k { font-size:12.5px; color: var(--fg-soft); }
+  .bigstat .v { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:24px; font-weight:800; color: var(--accent); }
+
+  .ovf { color: var(--err); font-weight:700; }
+  .okv { color: var(--ok); }
+  .chk { display:flex; align-items:center; gap:8px; cursor:pointer; color: var(--fg-soft); font-size:15px; }
+  .chk input { width:18px; height:18px; accent-color: var(--accent); }
+  .sel-inline { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; padding:8px 10px; border-radius:10px;
+    border:1.5px solid var(--border); background: var(--bg-2); color: var(--fg); }
+
+  /* ===== Новое для урока 7 ===== */
+  .arr { display:flex; gap:6px; flex-wrap:wrap; align-items:flex-end; margin:6px 0 12px; min-height:84px; }
+  .arr .aname { font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:700; color: var(--accent-2);
+    align-self:center; margin-right:6px; font-size:15px; }
+  .cell { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .cell .cv { min-width:56px; height:52px; padding:0 8px; display:flex; align-items:center; justify-content:center;
+    border:2px solid var(--border); border-radius:12px; background: var(--bg-2);
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size:20px; font-weight:800; transition: all .25s; }
+  .cell .ci { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:12px; color: var(--fg-soft); }
+  .cell.click .cv { cursor:pointer; }
+  .cell.click .cv:hover { border-color: var(--accent); }
+  .cell.cur .cv { border-color: var(--accent); background: var(--accent-soft); box-shadow:0 0 0 4px var(--accent-soft); transform: translateY(-4px); }
+  .cell.cmp .cv { border-color: var(--accent-2); box-shadow:0 0 0 3px rgba(47,111,237,.18); }
+  .cell.ok .cv { border-color: var(--ok); background: rgba(28,156,104,.14); }
+  .cell.bad .cv { border-color: var(--err); background: rgba(220,63,107,.15); }
+  .cell.dim .cv { opacity:.4; }
+  .cell.ghost .cv { border-style:dashed; color: var(--err); background: transparent; }
+  .cell.ghost .ci { color: var(--err); font-weight:700; }
+  .cell .cv.small { font-size:14px; }
+  .arr-empty { font-family:"SF Mono",Menlo,Consolas,monospace; color: var(--fg-soft); border:2px dashed var(--border);
+    border-radius:12px; padding:14px 18px; align-self:center; }
+  .chipline { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+
+  /* Ссылки: куча */
+  .heap-var { fill: var(--bg-2); stroke: var(--accent-2); stroke-width:2.5; }
+  .heap-cell { fill: var(--bg-2); stroke: var(--border); stroke-width:2; }
+  .heap-cell.ch { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3; }
+  .heap-frame { fill: none; stroke: var(--fg-soft); stroke-width:1.5; stroke-dasharray:5 5; }
+  .heap-arrow { stroke: var(--accent-2); stroke-width:2.5; fill:none; }
+  .heap-arrow.new { stroke: var(--accent); stroke-width:3.2; }
+  .heap-v { fill: var(--fg); font: 800 18px "SF Mono", Menlo, Consolas, monospace; }
+  .heap-n { fill: var(--accent-2); font: 700 16px "SF Mono", Menlo, Consolas, monospace; }
+  .heap-g { fill: var(--fg-soft); font: 700 12px -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing:.12em; }
+  .heap-dead { opacity:.35; }
+
+  /* Пузырёк */
+  .bars { display:flex; align-items:flex-end; gap:6px; height:230px; padding:10px 12px 0; background: var(--bg-2);
+    border:1px solid var(--border); border-radius:16px; box-shadow: var(--shadow); margin-bottom:10px; }
+  .bar { flex:1 1 0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; min-width:0; }
+  .bar .bf { width:100%; border-radius:8px 8px 0 0; background: var(--border); transition: height .3s, background .25s;
+    display:flex; align-items:flex-start; justify-content:center; color: var(--fg); font-weight:800;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(11px,1.6vw,15px); padding-top:4px; }
+  .bar .bi { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:11px; color: var(--fg-soft); padding:4px 0; }
+  .bar.cmp .bf { background: var(--accent-2); color:#fff; }
+  .bar.swap .bf { background: var(--accent); color:#fff; }
+  .bar.done .bf { background: var(--ok); color:#fff; }
+
+  /* Таблица 2D */
+  .g2 { display:inline-grid; gap:6px; margin-bottom:12px; }
+  .g2 .h { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:12px; color: var(--fg-soft); text-align:center; align-self:center; }
+  .g2 .h.on { color: var(--accent); font-weight:800; }
+  .g2 .c { width:58px; height:50px; display:flex; align-items:center; justify-content:center; border:2px solid var(--border);
+    border-radius:10px; background: var(--bg-2); font-family:"SF Mono",Menlo,Consolas,monospace; font-size:18px; font-weight:800;
+    cursor:pointer; transition: all .2s; }
+  .g2 .c:hover { border-color: var(--accent); }
+  .g2 .c.row { background: rgba(47,111,237,.10); }
+  .g2 .c.col { background: rgba(28,156,104,.12); }
+  .g2 .c.on { border-color: var(--accent); background: var(--accent-soft); box-shadow:0 0 0 4px var(--accent-soft); }
+  .g2 .c.visit { border-color: var(--ok); }
+  .g2 .s { width:58px; height:50px; display:flex; align-items:center; justify-content:center; border-radius:10px;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size:16px; font-weight:800; color: var(--accent);
+    border:2px dashed transparent; }
+  .g2 .s.show { border-color: var(--accent); animation: pop .3s ease; }
+  .g2wrap { overflow-x:auto; }
+
+  /* Гистограмма */
+  .hist-bar { fill: var(--accent-2); transition: all .3s; }
+  .hist-bar.top { fill: var(--accent); }
+  .hist-exp { stroke: var(--ok); stroke-width:2.5; stroke-dasharray:6 4; fill:none; }
+  .hist-t { fill: var(--fg); font: 700 13px "SF Mono", Menlo, Consolas, monospace; }
+  .hist-s { fill: var(--fg-soft); font: 12px "SF Mono", Menlo, Consolas, monospace; }
+  .hist-axis { stroke: var(--border); stroke-width:2; }
+
+  .argsrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-family:"SF Mono",Menlo,Consolas,monospace;
+    background: var(--code-bg); color:#9ae88a; border-radius:12px; padding:10px 14px; margin-bottom:12px; }
+  .argsrow input { flex:1 1 200px; background:transparent; border:none; border-bottom:1px dashed #3d4a6b; outline:none;
+    color:#e6e9f2; font:inherit; font-size:15px; padding:2px 0; min-width:0; }
+  #jagged .arr { min-height:0; margin:3px 0; }
+  #jagged .cell .cv { min-width:32px; height:30px; font-size:13px; border-radius:8px; }
+  #jagged .cell .ci { font-size:10px; }
+  .arrowdown { text-align:center; color: var(--accent); font-weight:800; margin:-4px 0 4px; }
+
+  /* ===== Новое для урока 8 ===== */
+  .stack { display:flex; flex-direction:column-reverse; gap:6px; margin-bottom:10px; min-height:64px; }
+  .stack-title { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color: var(--fg-soft); font-weight:700; margin-bottom:6px; }
+  .frame { border:2px solid var(--border); border-radius:12px; padding:8px 12px; background: var(--bg-2);
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap; transition: border-color .25s, box-shadow .25s; }
+  .frame .fn { font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:800; color: var(--accent-2); font-size:14px; min-width:96px; }
+  .frame .fv { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; padding:3px 9px; border-radius:8px;
+    border:1.5px solid var(--border); background: var(--bg); }
+  .frame .fv b { color: var(--accent-2); }
+  .frame .fe { font-size:12.5px; color: var(--fg-soft); font-style:italic; }
+  .frame.top { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .frame.more { justify-content:center; border-style:dashed; color: var(--fg-soft); font-size:13px; }
+  .frame .ret { margin-left:auto; font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:800; font-size:13px;
+    padding:3px 10px; border-radius:8px; background: rgba(28,156,104,.16); color: var(--ok); animation: pop .3s ease; }
+  .frame .ret.err { background: rgba(220,63,107,.16); color: var(--err); }
+
+  .frm-box { fill: var(--bg-2); stroke: var(--border); stroke-width:2; }
+  .frm-box.top { stroke: var(--accent); stroke-width:3; }
+  .frm-name { fill: var(--accent-2); font: 800 14px "SF Mono", Menlo, Consolas, monospace; }
+  .frm-var { fill: var(--fg); font: 700 14px "SF Mono", Menlo, Consolas, monospace; }
+  .frm-val { fill: var(--bg); stroke: var(--border); stroke-width:1.5; }
+  .frm-val.ch { fill: var(--accent-soft); stroke: var(--accent); stroke-width:2.5; }
+
+  .calllog { list-style:none; margin:0; padding:10px 12px; background: var(--bg-2); border:1px solid var(--border); border-radius:14px;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; max-height:300px; overflow:auto; box-shadow: var(--shadow); min-height:120px; }
+  .calllog li { padding:3px 0; border-bottom:1px dashed var(--border); animation: pop .25s ease; }
+  .calllog li:last-child { border-bottom:none; }
+  .calllog .in { color: var(--accent-2); }
+  .calllog .out2 { color: var(--ok); }
+
+  .tn { cursor:pointer; }
+  .tn rect { fill: var(--bg-2); stroke: var(--border); stroke-width:2; transition: all .2s; }
+  .tn:hover rect { stroke: var(--accent); }
+  .tn.on rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3; }
+  .tn.rel rect { stroke: var(--accent-2); stroke-width:2.5; }
+  .tn text { pointer-events:none; fill: var(--fg); font: 700 13px "SF Mono", Menlo, Consolas, monospace; }
+  .tn .tk { fill: var(--fg-soft); font: 11px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .te { stroke: var(--border); stroke-width:2; fill:none; }
+  .te.on { stroke: var(--accent); stroke-width:3; }
+
+  .trace-l { cursor:pointer; padding:1px 6px; border-radius:6px; transition: background .2s; }
+  .trace-l:hover { background: rgba(255,255,255,.08); }
+  .trace-l.on { background: rgba(255,107,147,.25); outline:1px solid #ff6b93; }
+  .ovl .pl { cursor:default; }
+  .cx2 { border-radius:6px; padding:2px 4px; cursor:pointer; transition: background .2s, outline .2s;
+    outline: 2px dashed transparent; outline-offset:2px; }
+  .cx2:hover { background: rgba(255,255,255,.13); }
+  .cx2.sel { background: rgba(255,255,255,.2); outline-color: var(--accent); }
+  .callrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-family:"SF Mono",Menlo,Consolas,monospace;
+    background: var(--code-bg); color:#e6e9f2; border-radius:12px; padding:10px 14px; margin-bottom:10px; font-size:15px; }
+  .callrow input { flex:1 1 160px; min-width:0; background:transparent; border:none; border-bottom:1px dashed #3d4a6b; outline:none;
+    color:#f5c451; font:inherit; padding:2px 0; }
+  .callrow .hint2 { color:#6f7a99; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="topbar">
+  <button class="btn" id="themeBtn" title="Светлая / тёмная тема">🌙 Тема</button>
+</div>
+<div class="nav-dots" id="navDots"></div>
+
+<div class="deck">
+
+  <!-- 1 · Титул -->
+  <section class="slide">
+    <span class="kicker">Урок 8 · Основы программирования</span>
+    <h1>Методы: программа разбивается на части</h1>
+    <p class="lead">«Журнал оценок» из урока 7 — почти сто строк в одном <code class="inline">main</code>, и проверка ввода в нём повторяется дважды. Сегодня мы научимся давать куску кода <strong>имя</strong> и вызывать его сколько угодно раз: передавать данные через <strong>параметры</strong>, получать результат через <strong>return</strong>, заглянем в <strong>стек вызовов</strong> и попробуем <strong>рекурсию</strong>.</p>
+    <div>
+      <span class="pill">Объявление и вызов</span>
+      <span class="pill">Параметры и аргументы</span>
+      <span class="pill">return</span>
+      <span class="pill">void</span>
+      <span class="pill">Область видимости</span>
+      <span class="pill">Передача по значению</span>
+      <span class="pill">Перегрузка</span>
+      <span class="pill">Стек вызовов</span>
+      <span class="pill">Рекурсия</span>
+    </div>
+    <p class="hint">↓ Листай вниз, жми стрелки ← → или кнопки внизу экрана. Справа от кода часто будет <strong>стек вызовов</strong>: каждый вызов метода — отдельная карточка со своими переменными.</p>
+  </section>
+
+  <!-- 2 · Зачем -->
+  <section class="slide">
+    <span class="kicker">1 · Зачем нужны методы</span>
+    <h2>Копипаст против метода</h2>
+    <p>Защищённый ввод целого числа встречался почти в каждом ДЗ. Двигай ползунок: сколько раз программе нужно прочитать число?</p>
+    <div class="rangebox"><span>Чисел прочитать:</span><input type="range" id="whyN" min="1" max="15" value="3"><span class="rv" id="whyNv">3</span></div>
+    <div class="split">
+      <div class="card">
+        <strong>Копировать код</strong>
+        <div class="cmp-n" id="whyL1">18</div><p class="mini">строк — и ошибку придётся исправлять в каждой копии</p>
+        <pre class="small"><code id="whyC1"></code></pre>
+      </div>
+      <div class="card">
+        <strong>Написать метод один раз</strong>
+        <div class="cmp-n ok" id="whyL2">11</div><p class="mini">строк — метод плюс по одной строке на вызов</p>
+        <pre class="small"><code id="whyC2"></code></pre>
+      </div>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">♻️</span><strong>Повторное использование</strong><p class="mini">Написал один раз — вызываешь сколько нужно. Ошибка исправляется в одном месте.</p></div>
+      <div class="card"><span class="emoji">🧩</span><strong>Декомпозиция</strong><p class="mini">Большая задача разбивается на маленькие шаги: прочитать, посчитать, напечатать.</p></div>
+      <div class="card"><span class="emoji">📖</span><strong>Понятность</strong><p class="mini"><code class="inline">if (isPrime(n))</code> понятно без комментариев, а десять строк перебора делителей — нет.</p></div>
+    </div>
+  </section>
+
+  <!-- 3 · Знакомые методы -->
+  <section class="slide">
+    <span class="kicker">2 · Ты уже пользуешься методами</span>
+    <h2>Круглые скобки после имени — это вызов</h2>
+    <p>Все эти методы написали разработчики Java, а мы вызывали их, не заглядывая внутрь. Что передаём — в скобках, что получаем — <strong>результат</strong>. Подумай, что вернёт каждый вызов, и нажми на него.</p>
+    <div class="exprlist">
+      <div class="expr" data-res="7" data-why="Два аргумента → одно число. Результат можно сохранить: int bigger = Math.max(3, 7);"><span class="code">Math.max(3, 7)</span><span class="res">?</span></div>
+      <div class="expr" data-res="4.0" data-why="Один аргумент. Результат всегда double, даже если корень целый."><span class="code">Math.sqrt(16)</span><span class="res">?</span></div>
+      <div class="expr" data-res="0.0 … 1.0" data-why="Ни одного аргумента — но скобки всё равно пишутся."><span class="code">Math.random()</span><span class="res">?</span></div>
+      <div class="expr" data-res="42" data-why="Строка на входе, число на выходе."><span class="code">Integer.parseInt("42")</span><span class="res">?</span></div>
+      <div class="expr" data-res="6" data-why="Метод строки: вызывается через точку после значения."><span class="code">"Привет".length()</span><span class="res">?</span></div>
+      <div class="expr" data-res="9" data-why="Результат одного метода стал аргументом другого: сначала max(4, 9) = 9, потом max(9, 2) = 9."><span class="code">Math.max(Math.max(4, 9), 2)</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="ничего (void)" data-why="println выполняет действие — печатает — и ничего не возвращает. Написать int x = System.out.println(1); нельзя."><span class="code">System.out.println("Привет")</span><span class="res">?</span></div>
+    </div>
+    <div class="analogy">Чтобы <strong>пользоваться</strong> методом, достаточно знать его имя, что он принимает и что возвращает. Это как кофемашина: кнопка, зёрна на входе, кофе на выходе — устройство внутри знать не обязательно.</div>
+  </section>
+
+  <!-- 4 · Анатомия -->
+  <section class="slide">
+    <span class="kicker">3 · Первый собственный метод</span>
+    <h2>Анатомия объявления</h2>
+    <p>Объявление — это рецепт: само по себе оно ничего не выполняет. Выполняется метод только при <strong>вызове</strong>. Нажимай на части кода.</p>
+    <p class="tap-hint">👆 Нажми на любую подсвеченную часть</p>
+    <div class="codeexp"><span class="cx" data-t="public" data-d="Модификатор доступа: метод доступен отовсюду. Подробно — в теме ООП, пока пишем public у всех методов.">public</span> <span class="cx" data-t="static" data-d="Метод принадлежит классу. Только такие методы можно вызвать прямо из main без создания объектов. Пока все наши методы static.">static</span> <span class="cx" data-t="int" data-d="Тип возвращаемого значения — обещание: метод всегда вернёт int. Если метод ничего не возвращает, здесь пишут void.">int</span> <span class="cx" data-t="max" data-d="Имя метода: camelCase со строчной буквы, обычно глагол или вопрос (max, calculateSum, isPrime).">max</span><span class="cx" data-t="(int a, int b)" data-d="Параметры — переменные, которые получат значения при вызове. Тип и имя каждого, через запятую. Пустые скобки — метод ничего не принимает.">(int a, int b)</span> <span class="cx" data-t="{" data-d="Начало тела метода.">{</span>
+    <span class="cx" data-t="if (a > b) { return a; }" data-d="Тело — обычный код. Параметры a и b используются как обычные переменные.">if (a &gt; b) {</span>
+        <span class="cx" data-t="return a;" data-d="return отдаёт значение тому, кто вызвал, и немедленно завершает метод.">return a;</span>
+    }
+    <span class="cx" data-t="return b;" data-d="Метод с типом int обязан вернуть значение на любом пути выполнения. Если a > b ложно — дойдём сюда.">return b;</span>
+<span class="cx" data-t="}" data-d="Конец метода. Объявляется внутри класса, но снаружи других методов — рядом с main.">}</span></div>
+    <div class="exp-panel" id="cxPanel"><div class="et">Нажми на часть кода</div><div class="ed">Здесь появится объяснение.</div></div>
+    <div class="table-wrap" style="margin-top:14px"><table>
+      <tr><th>Метод должен…</th><th>Тип результата</th><th>Пример</th></tr>
+      <tr><td>выполнить действие (напечатать, изменить массив)</td><td><code>void</code></td><td><code>void printLine()</code></td></tr>
+      <tr><td>вычислить и отдать значение</td><td>тип значения</td><td><code>int sum(int[] a)</code>, <code>double average(int[] a)</code></td></tr>
+      <tr><td>ответить «да» или «нет»</td><td><code>boolean</code></td><td><code>boolean isPrime(int n)</code></td></tr>
+    </table></div>
+  </section>
+
+  <!-- 5 · Где писать -->
+  <section class="slide">
+    <span class="kicker">3 · Где писать метод</span>
+    <h2>Внутри класса, снаружи других методов</h2>
+    <p><code class="inline">main</code> — тоже метод, поэтому новый метод пишут <strong>рядом</strong> с ним, а не внутри. Порядок методов в классе не важен. Сравни правильное и неправильное размещение.</p>
+    <div class="tabs" id="placeTabs">
+      <button class="tab on" data-v="ok">✅ рядом с main</button>
+      <button class="tab" data-v="inside">❌ внутри main</button>
+      <button class="tab" data-v="outside">❌ снаружи класса</button>
+    </div>
+    <div class="split">
+      <pre><code id="placeCode"></code></pre>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">javac Main.java &amp;&amp; java Main</span></div><div class="term-body" id="placeOut"></div></div>
+        <p class="notebox mini" id="placeNote"></p>
+      </div>
+    </div>
+    <div class="okbox">Проверка на глаз: после <code class="inline">Cmd + Alt + L</code> все методы класса начинаются с одинакового отступа в 4 пробела. Если какой-то метод «уехал» вправо — он оказался внутри другого.</div>
+  </section>
+
+  <!-- 6 · Вызов -->
+  <section class="slide" id="sCall">
+    <span class="kicker">4 · Как выполняется вызов</span>
+    <h2>Прыжок в метод и возврат обратно</h2>
+    <p>При вызове Java <strong>запоминает</strong>, где остановилась, <strong>прыгает</strong> в метод, выполняет его и <strong>возвращается</strong> на следующую инструкцию. Незаконченные вызовы складываются в <strong>стек</strong>: последний начатый заканчивается первым.</p>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div><div class="code-lines" data-r="code"></div></div>
+      <div>
+        <div class="stack-title">Стек вызовов ↑ вершина</div>
+        <div class="stack" data-r="stack"></div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+    </div>
+    <div class="analogy">Ты читаешь книгу и встречаешь сноску. Закладываешь пальцем страницу, читаешь примечание в конце и возвращаешься к пальцу. Вызов метода — сноска, а «пальцы» Java держит в стеке.</div>
+  </section>
+
+  <!-- 7 · Параметры -->
+  <section class="slide">
+    <span class="kicker">5 · Параметры и аргументы</span>
+    <h2>Бланк заказа и то, что в него вписали</h2>
+    <p><strong>Параметры</strong> — переменные в заголовке: <code class="inline">double width, double height</code>. <strong>Аргументы</strong> — значения при вызове. Сопоставляются <strong>по порядку</strong>: количество и типы должны подходить. Впиши свои аргументы.</p>
+    <pre><code class="java">public static double rectangleArea(double width, double height) {
+    return width * height;
+}</code></pre>
+    <div class="callrow"><span>rectangleArea(</span><input id="parIn" value="3, 4" aria-label="Аргументы"><span>)</span></div>
+    <div class="presets">
+      <button class="btn" data-v="3, 4">3, 4</button>
+      <button class="btn" data-v="2.5, 4">2.5, 4</button>
+      <button class="btn" data-v="4, 3">4, 3</button>
+      <button class="btn" data-v="3">3</button>
+      <button class="btn" data-v="3, 4, 5">3, 4, 5</button>
+      <button class="btn" data-v="&quot;3&quot;, 4">"3", 4</button>
+      <button class="btn" data-v="2 * 5, Math.sqrt(16)">2 * 5, Math.sqrt(16)</button>
+    </div>
+    <div class="split" style="margin-top:10px">
+      <div>
+        <div class="stack-title">Что происходит при вызове</div>
+        <pre><code id="parBind"></code></pre>
+      </div>
+      <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">javac + java</span></div><div class="term-body" id="parOut"></div></div>
+    </div>
+    <div class="warnbox">Если перепутать аргументы <strong>одного типа</strong>, компилятор ничего не заметит: <code class="inline">printRect(3, 10)</code> и <code class="inline">printRect(10, 3)</code> — разные прямоугольники. IDEA показывает имена параметров серым прямо в строке: <code class="inline">printRect(width: 10, height: 3)</code>.</div>
+  </section>
+
+  <!-- 8 · return -->
+  <section class="slide" id="sRet">
+    <span class="kicker">6 · return</span>
+    <h2>Вызов заменяется результатом</h2>
+    <p><code class="inline">return</code> отдаёт значение и завершает метод. Сам вызов в выражении <strong>заменяется</strong> этим значением: <code class="inline">square(3) + square(4)</code> превращается в <code class="inline">9 + 16</code>. Следи за стеком: два вызова <code class="inline">square</code> — два разных кадра.</p>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div><div class="code-lines" data-r="code"></div></div>
+      <div>
+        <div class="stack-title">Стек вызовов ↑ вершина</div>
+        <div class="stack" data-r="stack"></div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card"><strong>❌ Печатать вместо return</strong><pre class="small"><code class="java">public static void sumBad(int a, int b) {
+    System.out.println(a + b);  // напечатано и потеряно
+}</code></pre></div>
+      <div class="card"><strong>✅ Вернуть результат</strong><pre class="small"><code class="java">public static int sum(int a, int b) {
+    return a + b;   // печатать или нет — решает вызывающий
+}</code></pre></div>
+    </div>
+  </section>
+
+  <!-- 9 · missing return -->
+  <section class="slide">
+    <span class="kicker">6 · Правила return</span>
+    <h2>Значение — на любом пути выполнения</h2>
+    <p>Тип результата — обещание, и компилятор проверяет его на <strong>всех ветках</strong>. Он не вникает в смысл условий: если есть путь, по которому метод дойдёт до <code class="inline">}</code> без <code class="inline">return</code>, — ошибка. Переключай варианты.</p>
+    <div class="tabs" id="retTabs">
+      <button class="tab on" data-v="bad1">❌ if / else if</button>
+      <button class="tab" data-v="ok1">✅ последний else</button>
+      <button class="tab" data-v="bad2">❌ return только в цикле</button>
+      <button class="tab" data-v="ok2">✅ return -1 после цикла</button>
+      <button class="tab" data-v="unr">❌ код после return</button>
+      <button class="tab" data-v="void">❌ return 5 в void</button>
+      <button class="tab" data-v="early">✅ return; в void</button>
+    </div>
+    <div class="split">
+      <pre><code id="retCode"></code></pre>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">javac + java</span></div><div class="term-body" id="retOut"></div></div>
+        <p class="notebox mini" id="retNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · Область видимости -->
+  <section class="slide" id="sScope">
+    <span class="kicker">7 · Область видимости</span>
+    <h2>У каждого метода — своя комната</h2>
+    <p>Переменные метода (и его параметры) — <strong>локальные</strong>: живут в кадре своего вызова и видны только в нём. Одинаковые имена в разных методах — <strong>разные</strong> переменные. Данные внутрь — через параметры, наружу — через <code class="inline">return</code>.</p>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div><div class="code-lines" data-r="code"></div></div>
+      <div>
+        <div class="stack-title">Стек вызовов ↑ вершина</div>
+        <div class="stack" data-r="stack"></div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+    </div>
+    <h3>Что скомпилируется? Нажимай на строки</h3>
+    <div class="exprlist">
+      <div class="expr bad" data-res="❌ cannot find symbol" data-why="result жила в кадре doubleIt и исчезла вместе с ним. Получить значение можно только через return: int n = doubleIt(5);"><span class="code">int n = doubleIt(5);  System.out.println(result);</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="❌ cannot find symbol" data-why="Метод не видит переменных main. Передай total параметром: void printTotal(int total)."><span class="code">void printTotal() { System.out.println(total); }   // total объявлена в main</span><span class="res">?</span></div>
+      <div class="expr" data-res="✅ 100" data-why="Значение пришло через параметр. То, что имена совпадают, — не важно: это разные переменные."><span class="code">void printTotal(int total) { System.out.println(total); }  …  printTotal(total);</span><span class="res">?</span></div>
+    </div>
+  </section>
+
+  <!-- 11 · Передача по значению -->
+  <section class="slide" id="sVal">
+    <span class="kicker">8 · Передача по значению</span>
+    <h2>Метод всегда получает копию</h2>
+    <p>Для примитива копируется <strong>значение</strong>, для массива — <strong>ссылка</strong> (бумажка с адресом). Поэтому метод может изменить <strong>элементы</strong> массива, но не переменную вызывающего. Выбери сценарий.</p>
+    <div class="tabs" id="valTabs">
+      <button class="tab on" data-v="int">int: n = 999</button>
+      <button class="tab" data-v="arr">массив: arr[i] = …</button>
+      <button class="tab" data-v="re">массив: arr = new int[]</button>
+    </div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+      <div><div class="svg-wrap" style="padding:8px"><svg data-r="heap" viewBox="0 0 470 300" width="460"></svg></div></div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Что делает метод с параметром</th><th>Видно в вызывающем коде?</th></tr>
+      <tr><td>меняет параметр-примитив: <code>n = 999</code></td><td>❌ нет — менялась копия значения</td></tr>
+      <tr><td>меняет <strong>элементы</strong> массива: <code>arr[0] = 5</code></td><td>✅ да — массив один, ссылки две</td></tr>
+      <tr><td>присваивает параметру новый массив: <code>arr = new int[3]</code></td><td>❌ нет — менялась копия ссылки</td></tr>
+    </table></div>
+  </section>
+
+  <!-- 12 · Методы и массивы -->
+  <section class="slide">
+    <span class="kicker">9 · Методы и массивы</span>
+    <h2>Один раз написал — работает для любого массива</h2>
+    <p>Все алгоритмы урока 7 становятся маленькими методами. Нажимай на вызовы. Обрати внимание: одни методы только <strong>читают</strong> массив, <code class="inline">reverse</code> и <code class="inline">swap</code> его <strong>меняют</strong>, а <code class="inline">reversed</code> возвращает <strong>новый</strong>.</p>
+    <div class="arr" id="maCells"></div>
+    <div class="ctrls">
+      <button class="btn" data-m="sum">sum(a)</button>
+      <button class="btn" data-m="avg">average(a)</button>
+      <button class="btn" data-m="imax">indexOfMax(a)</button>
+      <button class="btn" data-m="idx">indexOf(a, x)</button>
+      <button class="btn" data-m="swap">swap(a, 0, a.length - 1)</button>
+      <button class="btn" data-m="rev">reverse(a)</button>
+      <button class="btn" data-m="revd">int[] b = reversed(a)</button>
+      <button class="btn primary" data-m="new">🎲 Новый массив</button>
+      <label class="field" style="flex-direction:row;align-items:center;gap:8px">x =<input id="maX" value="7" style="width:70px"></label>
+    </div>
+    <div class="split">
+      <pre><code class="java" id="maCode">// нажми на вызов — здесь появится код метода</code></pre>
+      <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body tall" id="maOut"></div></div>
+    </div>
+    <div class="okbox">По имени должно быть понятно, меняет ли метод аргумент: <code class="inline">void reverse(int[] a)</code> — меняет на месте, <code class="inline">int[] reversed(int[] a)</code> — возвращает новый, <code class="inline">int sum(int[] a)</code> — только читает.</div>
+  </section>
+
+  <!-- 13 · boolean -->
+  <section class="slide">
+    <span class="kicker">10 · Предикаты</span>
+    <h2>Методы, которые отвечают «да» или «нет»</h2>
+    <p>Метод с типом <code class="inline">boolean</code> называют с <code class="inline">is</code>, <code class="inline">has</code>, <code class="inline">can</code>. Внутри цикла <code class="inline">return</code> заменяет флаг и <code class="inline">break</code> из урока 6: метод отвечает в тот момент, когда ответ стал известен. Введи число.</p>
+    <div class="split">
+      <div>
+        <div class="code-lines" id="ipCode"></div>
+      </div>
+      <div>
+        <div class="callrow"><span>isPrime(</span><input id="ipIn" value="91" aria-label="n"><span>)</span><span class="hint2">→</span><span id="ipRes" style="font-weight:800"></span></div>
+        <div class="presets">
+          <button class="btn" data-v="1">1</button><button class="btn" data-v="2">2</button><button class="btn" data-v="17">17</button>
+          <button class="btn" data-v="91">91</button><button class="btn" data-v="97">97</button><button class="btn" data-v="1000003">1000003</button>
+        </div>
+        <div class="chips" id="ipChips"></div>
+        <p class="notebox" id="ipNote"></p>
+      </div>
+    </div>
+    <h3>Упрощаем: условие — уже boolean</h3>
+    <div class="exprlist">
+      <div class="expr" data-res="return age >= 18;" data-why="Условие age >= 18 само равно true или false. Весь if можно заменить одной строкой."><span class="code">if (age &gt;= 18) { return true; } else { return false; }</span><span class="res">?</span></div>
+      <div class="expr" data-res="if (isEven(n))" data-why="Сравнивать boolean с true незачем: isEven(n) уже true или false."><span class="code">if (isEven(n) == true)</span><span class="res">?</span></div>
+      <div class="expr" data-res="if (!isEven(n))" data-why="Вместо == false — отрицание !."><span class="code">if (isEven(n) == false)</span><span class="res">?</span></div>
+    </div>
+  </section>
+
+  <!-- 14 · Перегрузка -->
+  <section class="slide">
+    <span class="kicker">11 · Перегрузка</span>
+    <h2>Одно имя — разные параметры</h2>
+    <p><code class="inline">println</code> печатает и <code class="inline">int</code>, и <code class="inline">String</code>, потому что это несколько методов с одним именем. Java выбирает метод по <strong>количеству и типам</strong> аргументов: сначала точное совпадение, затем — с автоматическим расширением типа. Выбери вызов.</p>
+    <div class="ctrls" id="ovBtns">
+      <button class="btn" data-c="0">max(3, 7)</button>
+      <button class="btn" data-c="1">max(2.5, 1.5)</button>
+      <button class="btn" data-c="2">max(3, 7.5)</button>
+      <button class="btn" data-c="3">max(4, 9, 1)</button>
+      <button class="btn" data-c="4">max(new int[]{5, 8})</button>
+      <button class="btn" data-c="5">max('a', 'b')</button>
+      <button class="btn" data-c="6">max(5L, 3)</button>
+      <button class="btn" data-c="7">max(1, 2.0, 3)</button>
+    </div>
+    <div class="split">
+      <div class="code-lines ovl" id="ovCode"></div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="ovOut"></div></div>
+        <p class="notebox" id="ovNote"></p>
+      </div>
+    </div>
+    <div class="warnbox">Отличаться <strong>только типом результата</strong> нельзя: <code class="inline">int parse(String s)</code> и <code class="inline">double parse(String s)</code> → <code class="inline">method parse(String) is already defined</code>. При вызове <code class="inline">parse("5")</code> Java не поняла бы, какой нужен.</div>
+  </section>
+
+  <!-- 15 · Рекурсия -->
+  <section class="slide" id="sRec">
+    <span class="kicker">12–13 · Стек и рекурсия</span>
+    <h2>Метод вызывает сам себя</h2>
+    <p>Рекурсия работает, если у неё есть <strong>базовый случай</strong> (ответ сразу) и <strong>рекурсивный шаг</strong> к нему. Каждый вызов — новый кадр со своим <code class="inline">n</code>: стек растёт до базового случая, а потом сворачивается. Без базового случая стек переполняется.</p>
+    <div class="tabs" id="recTabs">
+      <button class="tab on" data-v="ok">✅ с базовым случаем</button>
+      <button class="tab" data-v="bad">❌ без базового случая</button>
+    </div>
+    <div class="rangebox"><span>factorial(</span><input type="range" id="recN" min="1" max="6" value="4"><span class="rv" id="recNv">4</span><span>)</span></div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+      <div>
+        <div class="stack-title">Стек вызовов ↑ вершина</div>
+        <div class="stack" data-r="stack"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 · Стек в ошибке -->
+  <section class="slide">
+    <span class="kicker">12 · Стек вызовов в ошибке</span>
+    <h2>Строки <code class="inline">at …</code> — это стек в момент падения</h2>
+    <p>Сообщение об исключении перечисляет кадры <strong>от вершины к основанию</strong>. Верхняя строка — где упало, остальные — как туда попали. Нажимай на строки <code class="inline">at</code>.</p>
+    <div class="split">
+      <div class="code-lines" id="stCode"></div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="stOut"></div></div>
+        <div class="snote" id="stNote">Нажми на строку <code class="inline">at …</code> в консоли.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 · Декомпозиция -->
+  <section class="slide">
+    <span class="kicker">15 · Собираем всё вместе</span>
+    <h2>Журнал оценок на методах</h2>
+    <p>Тот же журнал из урока 7, но <code class="inline">main</code> теперь — 10 строк и читается как оглавление. Стрелка означает «вызывает». Нажми на метод, чтобы увидеть его код. Полная программа — в <code class="inline">program.md</code>, раздел 15.</p>
+    <div class="svg-wrap"><svg id="treeSvg" viewBox="0 0 840 320" width="840"></svg></div>
+    <div class="split">
+      <pre><code class="java" id="treeCode"></code></pre>
+      <div class="exp-panel" id="treePanel"><div class="et">main</div><div class="ed"></div></div>
+    </div>
+  </section>
+
+  <!-- 18 · main -->
+  <section class="slide">
+    <span class="kicker">16 · Точка входа</span>
+    <h2>Наконец читаем <code class="inline">public static void main(String[] args)</code></h2>
+    <p>С урока 2 мы писали эту строку как заклинание. Теперь каждое слово понятно: <code class="inline">main</code> — обычный метод, который вызывает не наш код, а сама JVM. Нажимай на части.</p>
+    <div class="codeexp" id="mainCx"><span class="cx2" data-t="public" data-d="Метод доступен извне — его должна вызвать JVM при запуске программы.">public</span> <span class="cx2" data-t="static" data-d="Метод принадлежит классу: JVM вызывает его, не создавая объектов.">static</span> <span class="cx2" data-t="void" data-d="Ничего не возвращает. Когда main заканчивается — заканчивается программа.">void</span> <span class="cx2" data-t="main" data-d="Имя, которое ищет JVM. Команда java Main значит: «найди в классе Main метод main и вызови его». Кадр main — самый нижний в стеке.">main</span><span class="cx2" data-t="(String[] args)" data-d="Один параметр — массив строк: аргументы командной строки из урока 7.">(String[] args)</span> {</div>
+    <div class="exp-panel" id="mainPanel"><div class="et">Нажми на часть кода</div><div class="ed">Здесь появится объяснение.</div></div>
+    <div class="grid grid-2" style="margin-top:14px">
+      <div class="card"><strong>Ошибка в имени — JVM не найдёт вход</strong><pre class="small"><code>Error: Main method not found in class Main, please define the main method as:
+   public static void main(String[] args)</code></pre></div>
+      <div class="card"><strong>Новинка Java 25</strong><p class="mini">Разрешена упрощённая точка входа <code class="inline">void main()</code> — чтобы новичкам было проще начать. Но в рабочих проектах и в нашем курсе используется классическая форма.</p></div>
+    </div>
+  </section>
+
+  <!-- 19 · Калькулятор -->
+  <section class="slide">
+    <span class="kicker">Практика</span>
+    <h2>Калькулятор на методах</h2>
+    <p><code class="inline">main</code> только вызывает методы: прочитать операцию, прочитать числа, посчитать, напечатать. Справа — журнал вызовов: <span style="color:var(--accent-2)">→ вызов</span> и <span style="color:var(--ok)">← результат</span>. Кликни в консоль и вводи.</p>
+    <div class="split">
+      <div>
+        <pre class="small" style="max-height:560px"><code class="java">public static void main(String[] args) {
+    Scanner scanner = new Scanner(System.in);
+    while (true) {
+        char op = readOperation(scanner);
+        if (op == 'q') {
+            break;
+        }
+        double a = readDouble(scanner, "Первое число: ");
+        double b = readDouble(scanner, "Второе число: ");
+        if (canCalculate(op, b)) {
+            printResult(a, op, b, calculate(a, op, b));
+        } else {
+            System.out.println("На ноль делить нельзя");
+        }
+    }
+}
+
+public static double calculate(double a, char op, double b) {
+    switch (op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        default:  return a / b;
+    }
+}
+
+public static boolean canCalculate(char op, double b) {
+    return !(op == '/' &amp;&amp; b == 0);
+}</code></pre>
+      </div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run — Calculator</span></div><div class="term-body tall" id="clOut"></div></div>
+        <div class="ctrls"><button class="btn" id="clRestart">↻ Запустить заново</button><button class="btn primary" id="clDemo">⌨️ Ввести «/ 12 4»</button></div>
+        <ul class="calllog" id="clLog"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20 · Частые ошибки -->
+  <section class="slide">
+    <span class="kicker">17 · Частые ошибки</span>
+    <h2>Грабли, на которые наступают все</h2>
+    <div class="accordion">
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🪆</span>Метод внутри <code class="inline">main</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Компилятор: <code class="inline">illegal start of expression</code>. Метод объявляется внутри класса, но снаружи других методов. Проверь фигурные скобки.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔇</span>Результат вызова потерян: <code class="inline">square(5);</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Значение вычислено и выброшено. Нужно <code class="inline">int s = square(5);</code> или использовать вызов в выражении. IDEA предупредит: <em>Result of method call is ignored</em>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🖨️</span>Печать внутри метода вместо <code class="inline">return</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Напечатанный результат нельзя сложить, сравнить, передать дальше. Вычисляющий метод возвращает значение, печатает вызывающий.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🚫</span><code class="inline">missing return statement</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Есть путь, по которому метод закончится без <code class="inline">return</code>. Последняя ветка — <code class="inline">else</code>, или <code class="inline">return</code> в конце метода / после цикла.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔁</span><code class="inline">return false</code> в <code class="inline">else</code> внутри цикла<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Метод ответит по первому же элементу. «Нет ни одного» можно сказать только после проверки всех: <code class="inline">return false;</code> — <strong>после</strong> цикла.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">📋</span>Ожидание, что метод изменит <code class="inline">int</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Метод получил копию. Верни новое значение и присвой сам: <code class="inline">salary = addBonus(salary);</code></div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">💥</span>Метод «испортил» переданный массив<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Массив в метод передаётся копией ссылки — массив один. Если имя метода не обещает изменений, работай с копией: <code class="inline">Arrays.copyOf(a, a.length)</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔢</span>Перепутан порядок аргументов<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Аргументы одного типа компилятор не проверит. Смотри на серые подсказки имён параметров в IDEA и используй <code class="inline">Cmd + P</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">♾️</span>Рекурсия без базового случая<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner"><code class="inline">StackOverflowError</code>. Нужны базовый случай и шаг, который к нему приближает — для любых входных данных.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🆕</span>Новый <code class="inline">Scanner</code> в каждом методе<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Создавай один <code class="inline">Scanner</code> в <code class="inline">main</code> и передавай его параметром во все методы ввода.</div></div></div>
+    </div>
+  </section>
+
+  <!-- 21 · Охота -->
+  <section class="slide">
+    <span class="kicker">Практика</span>
+    <h2>Охота на ошибки</h2>
+    <p>Программа должна сделать скидку 10% на первый товар, вывести сумму, сообщить о дорогих товарах и посчитать среднюю цену. В ней <span class="counter-big">5</span> ошибок. Кликай по строкам. Найдено: <span class="counter-big" id="huntCount">0</span> / 5</p>
+    <div class="hunt" id="hunt">
+      <div class="hl"><span class="ln">1</span>public class Shop {</div>
+      <div class="hl"><span class="ln">2</span></div>
+      <div class="hl"><span class="ln">3</span>    public static double total(double[] prices) {</div>
+      <div class="hl"><span class="ln">4</span>        double sum = 0;</div>
+      <div class="hl"><span class="ln">5</span>        for (double p : prices) {</div>
+      <div class="hl"><span class="ln">6</span>            sum += p;</div>
+      <div class="hl"><span class="ln">7</span>        }</div>
+      <div class="hl" data-bug="1"><span class="ln">8</span>        System.out.println(sum);</div>
+      <div class="hl"><span class="ln">9</span>    }</div>
+      <div class="hl"><span class="ln">10</span></div>
+      <div class="hl"><span class="ln">11</span>    public static boolean isExpensive(double price) {</div>
+      <div class="hl"><span class="ln">12</span>        if (price &gt; 1000) {</div>
+      <div class="hl"><span class="ln">13</span>            return true;</div>
+      <div class="hl"><span class="ln">14</span>        }</div>
+      <div class="hl" data-bug="2"><span class="ln">15</span>    }</div>
+      <div class="hl"><span class="ln">16</span></div>
+      <div class="hl"><span class="ln">17</span>    public static void applyDiscount(double price) {</div>
+      <div class="hl" data-bug="3"><span class="ln">18</span>        price = price * 0.9;</div>
+      <div class="hl"><span class="ln">19</span>    }</div>
+      <div class="hl"><span class="ln">20</span></div>
+      <div class="hl"><span class="ln">21</span>    public static void main(String[] args) {</div>
+      <div class="hl"><span class="ln">22</span>        double[] prices = {1200, 350, 80};</div>
+      <div class="hl"><span class="ln">23</span>        applyDiscount(prices[0]);</div>
+      <div class="hl"><span class="ln">24</span>        System.out.println("Итого: " + total(prices));</div>
+      <div class="hl"><span class="ln">25</span>        if (isExpensive(prices[0])) {</div>
+      <div class="hl"><span class="ln">26</span>            System.out.println("Есть дорогой товар");</div>
+      <div class="hl"><span class="ln">27</span>        }</div>
+      <div class="hl" data-bug="4"><span class="ln">28</span>        double avg = total(prices) / prices.length();</div>
+      <div class="hl" data-bug="5"><span class="ln">29</span>        printAverage;</div>
+      <div class="hl"><span class="ln">30</span>    }</div>
+      <div class="hl"><span class="ln">31</span>}</div>
+    </div>
+    <ul id="huntList"></ul>
+    <button class="btn" id="huntAll">Показать все ошибки</button>
+  </section>
+
+  <!-- 22 · Квиз -->
+  <section class="slide">
+    <span class="kicker">Проверь себя</span>
+    <h2>Мини-квиз</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <p><strong>1.</strong> Какой тип результата у метода, который только печатает отчёт?</p>
+        <button class="quiz-opt">String</button>
+        <button class="quiz-opt" data-correct="true">void</button>
+        <button class="quiz-opt">Тип не пишется</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>2.</strong> Что выведет программа?</p>
+        <div class="qcode">static int f(int x) { x = x * 2; return x; }<br>// в main:<br>int a = 3;<br>f(a);<br>System.out.println(a);</div>
+        <button class="quiz-opt">6</button>
+        <button class="quiz-opt" data-correct="true">3</button>
+        <button class="quiz-opt">Ошибка компиляции</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>3.</strong> Чему станет равно <code class="inline">data[0]</code>?</p>
+        <div class="qcode">static void zero(int[] arr) { arr[0] = 0; }<br>// в main:<br>int[] data = {7, 8, 9};<br>zero(data);</div>
+        <button class="quiz-opt">7 — метод получил копию массива</button>
+        <button class="quiz-opt" data-correct="true">0 — метод получил копию ссылки на тот же массив</button>
+        <button class="quiz-opt">Ошибка компиляции</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>4.</strong> Какие два метода <strong>нельзя</strong> объявить вместе?</p>
+        <button class="quiz-opt">int f(int x) и int f(double x)</button>
+        <button class="quiz-opt" data-correct="true">int f(int x) и double f(int x)</button>
+        <button class="quiz-opt">int f(int x) и int f(int x, int y)</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>5.</strong> Чего не хватает этой рекурсии?</p>
+        <div class="qcode">static int f(int n) { return f(n - 1) + 1; }</div>
+        <button class="quiz-opt" data-correct="true">Базового случая — будет StackOverflowError</button>
+        <button class="quiz-opt">Цикла</button>
+        <button class="quiz-opt">Ничего, она вернёт n</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>6.</strong> В каком методе произошла ошибка?</p>
+        <div class="qcode">ArrayIndexOutOfBoundsException …<br>&nbsp;&nbsp;at Main.average(Main.java:5)<br>&nbsp;&nbsp;at Main.report(Main.java:11)<br>&nbsp;&nbsp;at Main.main(Main.java:16)</div>
+        <button class="quiz-opt">main — он последний</button>
+        <button class="quiz-opt" data-correct="true">average — верхняя строка стека</button>
+        <button class="quiz-opt">report — он посередине</button>
+        <div class="quiz-fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 23 · Итоги -->
+  <section class="slide">
+    <span class="kicker">Итоги</span>
+    <h2>Что мы узнали</h2>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">🧩</span><strong>Метод</strong><p class="mini">Именованный блок кода, одна задача. <code class="inline">public static Тип имя(параметры) { }</code> — внутри класса, снаружи других методов.</p></div>
+      <div class="card"><span class="emoji">📨</span><strong>Параметры и return</strong><p class="mini">Данные внутрь — через параметры (по порядку, типы подходят), наружу — через <code class="inline">return</code>. <code class="inline">void</code> — ничего не возвращает.</p></div>
+      <div class="card"><span class="emoji">🏠</span><strong>Область видимости</strong><p class="mini">Переменные метода локальные: живут в кадре своего вызова. Одинаковые имена в разных методах — разные переменные.</p></div>
+      <div class="card"><span class="emoji">📋</span><strong>По значению</strong><p class="mini">Примитив — копия значения, массив — копия ссылки. Элементы массива метод изменить может, переменную вызывающего — нет.</p></div>
+      <div class="card"><span class="emoji">🔀</span><strong>Перегрузка</strong><p class="mini">Одно имя — разные списки параметров. Только тип результата отличаться не может.</p></div>
+      <div class="card"><span class="emoji">📚</span><strong>Стек и рекурсия</strong><p class="mini">Каждый вызов — кадр в стеке; строки <code class="inline">at …</code> — стек в момент ошибки. Рекурсия: базовый случай + шаг к нему.</p></div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Урок</th><th>Тема</th><th>Что появится</th></tr>
+      <tr><td>7 ✅</td><td>массивы</td><td>программа <strong>хранит много значений</strong></td></tr>
+      <tr><td><strong>8</strong> ✅</td><td>методы: параметры, <code>return</code>, перегрузка, стек, рекурсия</td><td>программа <strong>разбивается на части</strong></td></tr>
+      <tr><td><strong>9</strong></td><td>строки: методы <code>String</code>, <code>StringBuilder</code></td><td>программа <strong>работает с текстом</strong></td></tr>
+    </table></div>
+    <div class="okbox"><strong>Домашнее задание</strong> — в <code class="inline">home_work.md</code>: геометрия, библиотека для чисел с самопроверкой, методы для массивов, «предскажи и почини», рефакторинг длинной программы, перегрузка и задача со звёздочкой про рекурсию. Как выделять методы в IDEA, ходить по вызовам в отладчике и сдать работу — в <code class="inline">instruction.md</code>.</div>
+    <p class="foot">Урок 8 · Методы: программа разбивается на части</p>
+  </section>
+
+</div>
+
+<div id="bottomnav">
+  <button class="btn" id="prevBtn">← Назад</button>
+  <span id="slidecount">1 / 1</span>
+  <button class="btn primary" id="nextBtn">Вперёд →</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- Тема ---------- */
+  var themeBtn = $('themeBtn');
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '☀️ Тема' : '🌙 Тема';
+  }
+  setTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  themeBtn.addEventListener('click', function () {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------- Подсветка синтаксиса Java ---------- */
+  var KW = ['public','private','protected','static','void','class','new','return','if','else',
+            'for','while','do','switch','case','default','break','continue','final','import','package',
+            'this','super','try','catch','null','true','false','yield'];
+  var TYPES = ['int','double','boolean','char','long','float','short','byte','String','Scanner','Math','Integer','Arrays'];
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var RE = new RegExp(
+    '(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)' +
+    '|("(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\')' +
+    '|\\b(\\d+\\.?\\d*(?:e-?\\d+)?[LlFfDd]?)\\b' +
+    '|\\b(' + KW.join('|') + ')\\b' +
+    '|\\b(' + TYPES.join('|') + ')\\b' +
+    '|\\b([a-zA-Z_][A-Za-z0-9_]*)(?=\\s*\\()', 'g');
+  function highlight(code) {
+    var out = '', last = 0, m;
+    RE.lastIndex = 0;
+    while ((m = RE.exec(code)) !== null) {
+      out += esc(code.slice(last, m.index));
+      var cls = m[1] ? 'tok-com' : m[2] ? 'tok-str' : m[3] ? 'tok-num' : m[4] ? 'tok-kw' : m[5] ? 'tok-type' : 'tok-mth';
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      last = RE.lastIndex;
+    }
+    return out + esc(code.slice(last));
+  }
+  function hlAll(root) { (root || document).querySelectorAll('code.java').forEach(function (n) { n.innerHTML = highlight(n.textContent); }); }
+  hlAll();
+
+  function paint(el, lines, st) {
+    el.innerHTML = lines.map(function (c, i) {
+      var s = st[i] || {};
+      return '<div class="pl ' + (s.c || '') + '">' + (c ? highlight(c) : ' ') +
+        (s.b ? '<span class="lb ' + (s.bc || 'n') + '">' + esc(s.b) + '</span>' : '') + '</div>';
+    }).join('');
+  }
+  function tabs(id, cb) {
+    var wrap = $(id), all = wrap.querySelectorAll('.tab');
+    all.forEach(function (t) {
+      t.addEventListener('click', function () {
+        all.forEach(function (x) { x.classList.toggle('on', x === t); });
+        cb(t.getAttribute('data-v'));
+      });
+    });
+  }
+  function presets(scope, cb) {
+    scope.querySelectorAll('.presets .btn').forEach(function (b) {
+      b.addEventListener('click', function () { cb(b.getAttribute('data-v')); });
+    });
+  }
+  function bool(v) { return v ? 'true' : 'false'; }
+  function tf(v) { return v ? 't' : 'f'; }
+  function jdiv(a, b) { return Math.trunc(a / b); }
+  function jmod(a, b) { var r = a % b; return r === 0 ? 0 : r; }   // убираем -0
+  function isIntTok(t) { return /^[-+]?\d+$/.test(t) && Math.abs(parseInt(t, 10)) <= 2147483647; }
+  function grp(s) { return String(s).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+  /* ---------- Слайды и навигация ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsWrap = $('navDots'), counter = $('slidecount');
+  slides.forEach(function (s, i) {
+    var d = document.createElement('button');
+    d.className = 'dot'; d.title = 'Слайд ' + (i + 1);
+    d.addEventListener('click', function () { goTo(i); });
+    dotsWrap.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.05 });
+    slides.forEach(function (s) { io.observe(s); });
+  } else {
+    slides.forEach(function (s) { s.classList.add('visible'); });
+  }
+  function current() {
+    var best = 0, bestD = Infinity;
+    slides.forEach(function (s, i) {
+      var d = Math.abs(s.getBoundingClientRect().top - 70);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  }
+  function goTo(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    slides[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function refresh() {
+    var c = current();
+    dots.forEach(function (d, i) { d.classList.toggle('active', i === c); });
+    counter.textContent = (c + 1) + ' / ' + slides.length;
+    var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+    $('progress').style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('resize', refresh);
+  refresh();
+  $('nextBtn').addEventListener('click', function () { goTo(current() + 1); });
+  $('prevBtn').addEventListener('click', function () { goTo(current() - 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goTo(current() + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current() - 1); }
+    if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    if (e.key === 'End') { e.preventDefault(); goTo(slides.length - 1); }
+  });
+
+  /* ---------- Аккордеоны ---------- */
+  document.querySelectorAll('.acc-head').forEach(function (head) {
+    head.addEventListener('click', function () {
+      var item = head.parentElement, body = item.querySelector('.acc-body');
+      var open = item.classList.toggle('open');
+      body.style.maxHeight = open ? body.scrollHeight + 'px' : 0;
+    });
+  });
+
+  /* ---------- Квизы ---------- */
+  document.querySelectorAll('.card').forEach(function (card) {
+    var opts = card.querySelectorAll('.quiz-opt');
+    if (!opts.length) return;
+    var fb = card.querySelector('.quiz-fb');
+    opts.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        if (card.dataset.answered) return;
+        card.dataset.answered = '1';
+        if (opt.getAttribute('data-correct') === 'true') {
+          opt.classList.add('correct'); fb.textContent = '✅ Верно!'; fb.style.color = 'var(--ok)';
+        } else {
+          opt.classList.add('wrong');
+          fb.textContent = '❌ Не совсем. Правильный ответ подсвечен зелёным.'; fb.style.color = 'var(--err)';
+          opts.forEach(function (o) { if (o.getAttribute('data-correct') === 'true') o.classList.add('correct'); });
+        }
+      });
+    });
+  });
+
+  /* ---------- «Подумай и нажми» ---------- */
+  document.querySelectorAll('.expr').forEach(function (row) {
+    row.addEventListener('click', function () {
+      if (row.classList.contains('shown')) return;
+      row.classList.add('shown');
+      row.querySelector('.res').textContent = row.getAttribute('data-res');
+      var why = document.createElement('span');
+      why.className = 'why'; why.textContent = row.getAttribute('data-why');
+      row.appendChild(why);
+    });
+  });
+
+  /* ---------- Кликабельный код ---------- */
+  var cxPanel = $('cxPanel');
+  document.querySelectorAll('.cx').forEach(function (el) {
+    el.addEventListener('click', function () {
+      document.querySelectorAll('.cx.sel').forEach(function (x) { x.classList.remove('sel'); });
+      el.classList.add('sel');
+      cxPanel.querySelector('.et').textContent = el.getAttribute('data-t');
+      cxPanel.querySelector('.ed').textContent = el.getAttribute('data-d');
+    });
+  });
+
+  /* =====================================================================
+     Пошаговый исполнитель: симуляция записывает шаги, плеер их показывает
+     ===================================================================== */
+  var HANG = { hang: true };
+  function Rec(max) { this.steps = []; this.out = ''; this.max = max || 300; }
+  Rec.prototype.s = function (line, vars, note, x) {
+    if (this.steps.length >= this.max) throw HANG;
+    var o = { line: line, vars: JSON.parse(JSON.stringify(vars)), out: this.out, note: note || '' };
+    if (x) for (var k in x) o[k] = x[k];
+    this.steps.push(o);
+    return o;
+  };
+  Rec.prototype.p = function (t) { this.out += t; };
+  Rec.prototype.run = function (fn, hangLine, hangNote) {
+    try { fn(); } catch (e) {
+      if (e !== HANG) throw e;
+      var last = this.steps[this.steps.length - 1] || { vars: {} };
+      this.steps.push({ line: hangLine, vars: last.vars, out: this.out + (this.out ? '…' : ''), cls: 'no', hang: true,
+        end: 'Программа не закончится сама → Stop (Cmd + F2), exit code 130',
+        note: '⚠️ <strong>Бесконечный цикл.</strong> ' + hangNote });
+    }
+    return this.steps;
+  };
+
+  function Tracer(root, build) {
+    function q(r) { return root.querySelector('[data-r="' + r + '"]'); }
+    var codeEl = q('code'), outEl = q('out'), varsEl = q('vars'), noteEl = q('note'), tableEl = q('table'), countEl = q('count');
+    var data = null, k = 0, timer = null, autoBtn = root.querySelector('[data-act="auto"]');
+    function stop() { if (timer) { clearInterval(timer); timer = null; } if (autoBtn) autoBtn.textContent = '⏯ Авто'; }
+    function render() {
+      var s = data.steps[k], prev = k > 0 ? data.steps[k - 1] : null, st = [];
+      st[s.line] = { c: s.cls || 'run', b: s.badge, bc: s.bc || 'n' };
+      paint(codeEl, data.lines, st);
+      outEl.innerHTML = esc(s.out) + (s.end ? (s.out && !/\n$/.test(s.out) ? '\n' : '') + '<span class="' + (s.hang ? 'exit1' : 'exit0') + '">' + esc(s.end) + '</span>' : '');
+      outEl.scrollTop = outEl.scrollHeight;
+      if (varsEl) {
+        var names = Object.keys(s.vars), html = names.map(function (n) {
+          var ch = !prev || !(n in prev.vars) || prev.vars[n] !== s.vars[n];
+          return '<span class="vchip' + (ch ? ' ch' : '') + '"><b>' + esc(n) + '</b> = ' + esc(s.vars[n]) + '</span>';
+        });
+        if (prev) Object.keys(prev.vars).forEach(function (n) {
+          if (!(n in s.vars)) html.push('<span class="vchip gone"><b>' + esc(n) + '</b> исчезла</span>');
+        });
+        varsEl.innerHTML = html.length ? html.join('') : '<span class="mini" style="color:var(--fg-soft)">переменных пока нет</span>';
+      }
+      noteEl.innerHTML = s.note;
+      noteEl.className = 'snote' + (s.hang || s.warn ? ' warn' : (k === data.steps.length - 1 ? ' fin' : ''));
+      if (tableEl && data.cols) {
+        var rows = [];
+        for (var i = 0; i <= k; i++) if (data.steps[i].row) rows.push(data.steps[i].row);
+        tableEl.innerHTML = '<table><tr>' + data.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>' +
+          rows.map(function (r, ri) {
+            return '<tr' + (ri === rows.length - 1 ? ' class="cur"' : '') + '>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
+          }).join('') + (rows.length ? '' : '<tr><td colspan="' + data.cols.length + '" style="color:var(--fg-soft)">строки появятся по ходу выполнения</td></tr>') + '</table>';
+        tableEl.scrollTop = tableEl.scrollHeight;
+      }
+      countEl.textContent = 'шаг ' + (k + 1) + ' / ' + data.steps.length;
+      if (data.hook) data.hook(s);
+    }
+    function act(a) {
+      if (a === 'reset') { stop(); k = 0; }
+      else if (a === 'back') { stop(); if (k > 0) k--; }
+      else if (a === 'step') { stop(); if (k < data.steps.length - 1) k++; }
+      else if (a === 'end') { stop(); k = data.steps.length - 1; }
+      else if (a === 'auto') {
+        if (timer) { stop(); return; }
+        if (k >= data.steps.length - 1) k = 0;
+        autoBtn.textContent = '⏸ Пауза';
+        timer = setInterval(function () {
+          if (k >= data.steps.length - 1) { stop(); return; }
+          k++; render();
+        }, 650);
+      }
+      render();
+    }
+    root.querySelectorAll('[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () { act(b.getAttribute('data-act')); });
+    });
+    return { rebuild: function () { stop(); data = build(); k = 0; render(); } };
+  }
+
+  /* =====================================================================
+     Живая консоль: печать, ожидание ввода, токены как у Scanner
+     ===================================================================== */
+  function LiveConsole(body) {
+    this.body = body; this.queue = []; this.gen = 0; this.inp = null; this.active = false;
+    var self = this;
+    body.addEventListener('click', function () { if (self.inp) self.inp.focus(); });
+  }
+  LiveConsole.prototype.reset = function () { this.gen++; this.body.innerHTML = ''; this.queue = []; this.inp = null; };
+  LiveConsole.prototype.print = function (t) {
+    this.body.insertAdjacentHTML('beforeend', esc(t));
+    if (this.body.childNodes.length > 1400) { this.body.removeChild(this.body.firstChild); }
+    this.body.scrollTop = this.body.scrollHeight;
+  };
+  LiveConsole.prototype.printHtml = function (h) { this.body.insertAdjacentHTML('beforeend', h); this.body.scrollTop = this.body.scrollHeight; };
+  // need(cb): дождаться, пока в буфере появится хотя бы одно слово, и показать его (не забирая)
+  LiveConsole.prototype.need = function (cb) {
+    var self = this, g = this.gen;
+    if (this.queue.length) { setTimeout(function () { if (g === self.gen) cb(self.queue[0]); }, 0); return; }
+    var inp = document.createElement('input');
+    inp.className = 'tin'; inp.setAttribute('aria-label', 'Ввод в консоль');
+    this.body.appendChild(inp); this.inp = inp;
+    this.body.scrollTop = this.body.scrollHeight;
+    if (this.active) inp.focus({ preventScroll: true });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (g !== self.gen) return;
+      self.active = true;
+      var line = inp.value, span = document.createElement('span');
+      span.className = 'inl'; span.textContent = line;
+      self.body.replaceChild(span, inp); self.inp = null;
+      self.print('\n');
+      self.queue = self.queue.concat(line.trim().split(/\s+/).filter(Boolean));
+      self.need(cb);
+    });
+  };
+  LiveConsole.prototype.take = function () { return this.queue.shift(); };
+  LiveConsole.prototype.submit = function (text) {
+    if (!this.inp) return;
+    this.inp.value = text;
+    this.inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  };
+  LiveConsole.prototype.end = function (code) {
+    this.printHtml('<span class="' + (code ? 'exit1' : 'exit0') + '">\nProcess finished with exit code ' + code + '</span>');
+  };
+
+
+  /* =====================================================================
+     Урок 7: ячейки массива
+     ===================================================================== */
+  function H() {                       // H(0,'cmp', 3,'cur') → {0:'cmp', 3:'cur'}
+    var o = {};
+    for (var k = 0; k + 1 < arguments.length; k += 2) o[arguments[k]] = arguments[k + 1];
+    return o;
+  }
+  function merge(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
+  function jstr(a) { return '[' + a.map(function (v) { return v === null ? 'null' : String(v); }).join(', ') + ']'; }
+  function cellsHTML(arr, hi, o) {
+    o = o || {}; hi = hi || {};
+    var h = o.name ? '<span class="aname">' + esc(o.name) + '</span>' : '';
+    if (!arr || !arr.length) {
+      h += '<span class="arr-empty">' + (o.emptyText || 'пустой массив, length = 0') + '</span>';
+    } else {
+      arr.forEach(function (v, i) {
+        var t = v === null ? 'null' : String(v);
+        h += '<div class="cell ' + (hi[i] || '') + (o.click ? ' click' : '') + '" data-i="' + i + '"><div class="cv' +
+          (t.length > 4 ? ' small' : '') + '">' + esc(t) + '</div><div class="ci">' + i + '</div></div>';
+      });
+    }
+    if (o.ghost !== undefined && o.ghost !== null) h += '<div class="cell ghost"><div class="cv">✖</div><div class="ci">' + o.ghost + '</div></div>';
+    return h;
+  }
+  function S(r, line, v, note, arr, hi, x) {
+    x = x || {}; x.arr = arr.slice(); x.hi = hi || {};
+    return r.s(line, v, note, x);
+  }
+  function CellTracer(rootId, name, build) {
+    var root = $(rootId), cel = root.querySelector('[data-r="cells"]');
+    return Tracer(root, function () {
+      var d = build(), oh = d.hook;
+      d.hook = function (s) {
+        cel.innerHTML = cellsHTML(s.arr || [], s.hi, { name: s.aname || name, ghost: s.ghost });
+        if (oh) oh(s);
+      };
+      return d;
+    });
+  }
+  var EXIT0 = 'Process finished with exit code 0';
+  function aioobe(i, len, line) {
+    return 'Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index ' + i + ' out of bounds for length ' + len + '\n\tat Main.main(Main.java:' + line + ')';
+  }
+
+
+
+  /* =====================================================================
+     Урок 8: стек вызовов
+     ===================================================================== */
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function Sim(max) { this.r = new Rec(max || 400); this.fr = []; }
+  Sim.prototype.push = function (name, vars) { this.fr.push({ n: name, v: vars || {} }); };
+  Sim.prototype.pop = function () { this.fr.pop(); };
+  Sim.prototype.set = function (k, val) { this.fr[this.fr.length - 1].v[k] = val; };
+  Sim.prototype.del = function (k) { delete this.fr[this.fr.length - 1].v[k]; };
+  Sim.prototype.p = function (t) { this.r.p(t); };
+  Sim.prototype.step = function (line, note, x) { x = x || {}; x.fr = clone(this.fr); return this.r.s(line, {}, note, x); };
+
+  function stackHTML(fr, s) {
+    var show = fr, more = 0;
+    if (fr.length > 7) { more = fr.length - 6; show = [fr[0]].concat(fr.slice(fr.length - 5)); }
+    var html = '';
+    show.forEach(function (f, i) {
+      var isTop = i === show.length - 1;
+      if (more && i === 1) html += '<div class="frame more">… ещё ' + more + ' кадр(ов) ' + esc(fr[1].n) + ' …</div>';
+      var keys = Object.keys(f.v);
+      html += '<div class="frame' + (isTop ? ' top' : '') + '"><span class="fn">' + esc(f.n) + '</span>' +
+        (keys.length ? keys.map(function (k) { return '<span class="fv"><b>' + esc(k) + '</b> = ' + esc(f.v[k]) + '</span>'; }).join('') : '<span class="fe">переменных пока нет</span>') +
+        (isTop && s && s.ret !== undefined ? '<span class="ret' + (s.retErr ? ' err' : '') + '">' + esc(s.ret) + '</span>' : '') + '</div>';
+    });
+    return html || '<div class="frame more">стек пуст — программа завершена</div>';
+  }
+  function StackTracer(rootId, build) {
+    var root = $(rootId), st = root.querySelector('[data-r="stack"]');
+    return Tracer(root, function () {
+      var d = build(), oh = d.hook;
+      d.hook = function (s) { st.innerHTML = stackHTML(s.fr || [], s); if (oh) oh(s); };
+      return d;
+    });
+  }
+
+  /* ---------- 2 · Зачем ---------- */
+  (function () {
+    var r = $('whyN'), P = ['"Сколько учеников? "', '"Оценка: "', '"Номер месяца: "', '"Год: "', '"Возраст: "'];
+    function prompt(i) { return i < P.length ? P[i] : '"Число ' + (i + 1) + ': "'; }
+    function upd() {
+      var n = +r.value, show = Math.min(n, 2), L = [], i;
+      for (i = 0; i < show; i++) {
+        L.push('System.out.print(' + prompt(i) + ');', 'while (!scanner.hasNextInt()) {', '    System.out.print("Нужно целое число: ");', '    scanner.next();', '}', 'int v' + (i + 1) + ' = scanner.nextInt();');
+        if (i < show - 1) L.push('');
+      }
+      if (n > show) L.push('// … ещё ' + (n - show) + ' × 6 таких строк …');
+      var M = ['public static int readInt(Scanner scanner, String prompt) {', '    System.out.print(prompt);', '    while (!scanner.hasNextInt()) {', '        System.out.print("Нужно целое число: ");', '        scanner.next();', '    }', '    return scanner.nextInt();', '}', ''];
+      for (i = 0; i < Math.min(n, 5); i++) M.push('int v' + (i + 1) + ' = readInt(scanner, ' + prompt(i) + ');');
+      if (n > 5) M.push('// … ещё ' + (n - 5) + ' таких строк …');
+      $('whyNv').textContent = n;
+      $('whyL1').textContent = 6 * n;
+      $('whyL2').textContent = 8 + n;
+      $('whyC1').innerHTML = highlight(L.join('\n'));
+      $('whyC2').innerHTML = highlight(M.join('\n'));
+    }
+    r.addEventListener('input', upd); upd();
+  })();
+
+  /* ---------- 5 · Где писать ---------- */
+  (function () {
+    var V = {
+      ok: { code: 'public class Main {\n\n    public static void printLine() {\n        System.out.println("-----");\n    }\n\n    public static void main(String[] args) {\n        printLine();\n        System.out.println("Отчёт");\n        printLine();\n    }\n}',
+        out: '<span class="out">-----\nОтчёт\n-----</span>\n<span class="exit0">' + EXIT0 + '</span>',
+        note: 'Два метода — соседи внутри класса. Можно поменять их местами: Java найдёт <code class="inline">printLine</code> в любом случае.' },
+      inside: { code: 'public class Main {\n\n    public static void main(String[] args) {\n        public static void printLine() {\n            System.out.println("-----");\n        }\n        printLine();\n    }\n}',
+        out: '<span class="errl">Main.java:4: error: illegal start of expression\n        public static void printLine() {\n        ^</span>',
+        note: 'Внутри метода не может начинаться объявление другого метода. Вынеси <code class="inline">printLine</code> за закрывающую скобку <code class="inline">main</code>.' },
+      outside: { code: 'public class Main {\n\n    public static void main(String[] args) {\n        printLine();\n    }\n}\n\npublic static void printLine() {\n    System.out.println("-----");\n}',
+        out: '<span class="errl">Main.java:1: error: compact source file does not have main method in the form of void main() or void main(String[] args)</span>',
+        note: 'Метод оказался снаружи класса (лишняя <code class="inline">}</code>). Сообщение Java 25 сбивает с толку, в старых версиях было <code class="inline">class, interface, enum, or record expected</code>. Смотри на скобки.' }
+    };
+    function show(k) { $('placeCode').innerHTML = highlight(V[k].code); $('placeOut').innerHTML = V[k].out; $('placeNote').innerHTML = V[k].note; }
+    tabs('placeTabs', show); show('ok');
+  })();
+
+  /* ---------- 6 · Вызов ---------- */
+  (function () {
+    var lines = ['public static void a() {', '    System.out.println("a: начало");', '    b();', '    System.out.println("a: конец");', '}', '',
+      'public static void b() {', '    System.out.println("  b работает");', '}', '',
+      'public static void main(String[] args) {', '    System.out.println("main: начало");', '    a();', '    System.out.println("main: конец");', '}'];
+    var t = StackTracer('sCall', function () {
+      var m = new Sim();
+      m.push('main');
+      m.step(10, 'JVM вызывает <code class="inline">main</code> — на стеке появляется первый кадр.');
+      m.p('main: начало\n'); m.step(11, 'Обычная печать.');
+      m.step(12, 'Вызов <code class="inline">a()</code>: Java запоминает строку 13 как место возврата и прыгает в метод <code class="inline">a</code>.', { badge: 'вызов a()', bc: 'w' });
+      m.push('a'); m.step(0, 'Новый кадр <code class="inline">a</code> лёг на вершину стека. <code class="inline">main</code> ждёт под ним.');
+      m.p('a: начало\n'); m.step(1, 'Печать внутри <code class="inline">a</code>.');
+      m.step(2, '<code class="inline">a</code> сам вызывает <code class="inline">b()</code>. Теперь ждут уже двое: <code class="inline">main</code> и <code class="inline">a</code>.', { badge: 'вызов b()', bc: 'w' });
+      m.push('b'); m.step(6, 'Кадр <code class="inline">b</code> — на вершине.');
+      m.p('  b работает\n'); m.step(7, 'Печать внутри <code class="inline">b</code>.');
+      m.step(8, 'Закрывающая скобка <code class="inline">b</code>: метод закончен, кадр снимается со стека.');
+      m.pop(); m.step(2, 'Вернулись в <code class="inline">a</code> — ровно в ту строку, откуда вызывали, и продолжаем со следующей инструкции.', { badge: '← из b', bc: 't' });
+      m.p('a: конец\n'); m.step(3, 'Продолжение <code class="inline">a</code>.');
+      m.step(4, 'Конец <code class="inline">a</code> — снимаем и этот кадр.');
+      m.pop(); m.step(12, 'Снова в <code class="inline">main</code>. Последний начатый вызов (<code class="inline">b</code>) закончился первым — это и есть стек.', { badge: '← из a', bc: 't' });
+      m.p('main: конец\n'); m.step(13, 'Последняя строка <code class="inline">main</code>.');
+      m.pop(); m.step(14, 'Кадр <code class="inline">main</code> снят — программа завершилась.', { end: EXIT0 });
+      return { lines: lines, steps: m.r.steps };
+    });
+    t.rebuild();
+  })();
+
+  /* ---------- 7 · Параметры ---------- */
+  (function () {
+    var inp = $('parIn'), out = $('parOut'), bind = $('parBind');
+    function splitArgs(s) {
+      var res = [], depth = 0, cur = '', q = false;
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i];
+        if (ch === '"') q = !q;
+        if (!q && ch === '(') depth++;
+        if (!q && ch === ')') depth--;
+        if (!q && depth === 0 && ch === ',') { res.push(cur.trim()); cur = ''; continue; }
+        cur += ch;
+      }
+      if (cur.trim() || res.length) res.push(cur.trim());
+      return res;
+    }
+    function evalArg(a) {
+      if (/^".*"$/.test(a)) return { type: 'String' };
+      var e = a.replace(/Math\.sqrt\(([^()]*)\)/g, function (_, x) { var v = evalArg(x); return v.type === 'err' ? 'NaN' : String(Math.sqrt(v.val)); });
+      if (!/^[\d\s.+\-*/()]+$/.test(e) || /NaN/.test(e)) return { type: 'err' };
+      var v;
+      try { v = Function('"use strict"; return (' + e + ');')(); } catch (x) { return { type: 'err' }; }
+      if (typeof v !== 'number' || !isFinite(v)) return { type: 'err' };
+      var isD = /\./.test(a) || /Math\.sqrt/.test(a);
+      return { type: isD ? 'double' : 'int', val: v };
+    }
+    function jd(x) { return Number.isInteger(x) ? x.toFixed(1) : String(x); }
+    function run() {
+      var src = inp.value, args = splitArgs(src), head = '<span class="dim">double s = rectangleArea(' + esc(src) + ');</span>\n';
+      if (args.length !== 2) {
+        bind.innerHTML = highlight('// аргументов: ' + args.length + ', а параметров: 2');
+        out.innerHTML = head + '<span class="errl">error: method rectangleArea in class Main cannot be applied to given types;\n  required: double,double\n  found:    ' + (args.length ? args.map(function (a) { var e = evalArg(a); return e.type === 'err' ? '?' : e.type; }).join(',') : 'no arguments') + '\n  reason: actual and formal argument lists differ in length</span>';
+        return;
+      }
+      var e1 = evalArg(args[0]), e2 = evalArg(args[1]);
+      if (e1.type === 'String' || e2.type === 'String') {
+        bind.innerHTML = highlight('double width = ' + args[0] + ';   // ❌ String в double не превращается');
+        out.innerHTML = head + '<span class="errl">error: incompatible types: String cannot be converted to double</span>';
+        return;
+      }
+      if (e1.type === 'err' || e2.type === 'err') {
+        bind.innerHTML = highlight('// в этом демо аргумент — число, выражение из + - * / или Math.sqrt(...)');
+        out.innerHTML = head + '<span class="errl">Не удалось разобрать аргумент</span>';
+        return;
+      }
+      var w = e1.val, h = e2.val;
+      bind.innerHTML = highlight('// 1) вычисляем аргументы\n// 2) копируем значения в параметры по порядку\ndouble width = ' + jd(w) + ';' + (e1.type === 'int' ? '   // int ' + w + ' расширился до double' : '') +
+        '\ndouble height = ' + jd(h) + ';' + (e2.type === 'int' ? '   // int ' + h + ' расширился до double' : '') + '\n// 3) выполняем тело\nreturn width * height;   // ' + jd(w * h));
+      out.innerHTML = head + '<span class="dim">System.out.println(s);</span>\n<span class="out">' + jd(w * h) + '</span>\n<span class="exit0">' + EXIT0 + '</span>';
+    }
+    inp.addEventListener('input', run);
+    presets(inp.closest('.slide'), function (v) { inp.value = v; run(); });
+    run();
+  })();
+
+  /* ---------- 8 · return ---------- */
+  (function () {
+    var lines = ['public static int square(int x) {', '    return x * x;', '}', '', 'public static int sumOfSquares(int a, int b) {', '    int s = square(a) + square(b);', '    return s;', '}', '',
+      'public static void main(String[] args) {', '    int r = sumOfSquares(3, 4);', '    System.out.println(r);', '}'];
+    var t = StackTracer('sRet', function () {
+      var m = new Sim();
+      m.push('main'); m.step(9, 'Начало <code class="inline">main</code>.');
+      m.step(10, 'Чтобы присвоить <code class="inline">r</code>, нужно сначала вычислить <code class="inline">sumOfSquares(3, 4)</code>. Прыгаем в метод.', { badge: 'r = sumOfSquares(3, 4)', bc: 'w' });
+      m.push('sumOfSquares', { a: 3, b: 4 }); m.step(4, 'Новый кадр: параметры получили значения аргументов — <code class="inline">a = 3</code>, <code class="inline">b = 4</code>.');
+      m.step(5, 'Сначала левая часть: вызываем <code class="inline">square(a)</code>, то есть <code class="inline">square(3)</code>.', { badge: 'square(3) + square(4)', bc: 'w' });
+      m.push('square', { x: 3 }); m.step(0, 'Кадр <code class="inline">square</code> с <code class="inline">x = 3</code>.');
+      m.step(1, '<code class="inline">return x * x</code> → отдаём <strong>9</strong> и завершаем метод.', { ret: '↩ return 9' });
+      m.pop(); m.step(5, 'Кадр <code class="inline">square</code> снят. Вызов <code class="inline">square(a)</code> <strong>заменился</strong> числом 9. Теперь правая часть: <code class="inline">square(4)</code>.', { badge: '9 + square(4)', bc: 'w' });
+      m.push('square', { x: 4 }); m.step(0, 'Снова <code class="inline">square</code> — но это <strong>новый</strong> кадр, и <code class="inline">x</code> в нём = 4.');
+      m.step(1, 'Отдаём <strong>16</strong>.', { ret: '↩ return 16' });
+      m.pop(); m.set('s', 25); m.step(5, '<code class="inline">9 + 16 = 25</code> записываем в локальную переменную <code class="inline">s</code>.', { badge: '9 + 16 → 25', bc: 't' });
+      m.step(6, 'Возвращаем <code class="inline">s</code> в <code class="inline">main</code>.', { ret: '↩ return 25' });
+      m.pop(); m.set('r', 25); m.step(10, 'Вызов <code class="inline">sumOfSquares(3, 4)</code> заменился значением 25: строка превратилась в <code class="inline">int r = 25;</code>. Переменных <code class="inline">a</code>, <code class="inline">b</code>, <code class="inline">s</code> больше нет.', { badge: 'r = 25', bc: 't' });
+      m.p('25\n'); m.step(11, 'Печатаем результат.');
+      m.pop(); m.step(12, 'Готово.', { end: EXIT0 });
+      return { lines: lines, steps: m.r.steps };
+    });
+    t.rebuild();
+  })();
+
+  /* ---------- 9 · Правила return ---------- */
+  (function () {
+    var V = {
+      bad1: { c: 'public static String sign(int x) {\n    if (x > 0) {\n        return "плюс";\n    } else if (x < 0) {\n        return "минус";\n    }\n}', o: '<span class="errl">Main.java:7: error: missing return statement\n}\n^</span>', n: 'Человеку ясно, что остался только <code class="inline">x == 0</code>. Компилятор видит другое: если оба условия ложны, метод дойдёт до <code class="inline">}</code> без значения.' },
+      ok1: { c: 'public static String sign(int x) {\n    if (x > 0) {\n        return "плюс";\n    } else if (x < 0) {\n        return "минус";\n    } else {\n        return "ноль";\n    }\n}', o: '<span class="dim">sign(5), sign(-3), sign(0)</span>\n<span class="out">плюс\nминус\nноль</span>', n: 'Последняя ветка — <code class="inline">else</code>: теперь любой путь заканчивается <code class="inline">return</code>.' },
+      bad2: { c: 'public static int findFirstNegative(int[] a) {\n    for (int i = 0; i < a.length; i++) {\n        if (a[i] < 0) {\n            return i;\n        }\n    }\n}', o: '<span class="errl">Main.java:7: error: missing return statement\n}\n^</span>', n: 'А если отрицательных нет? Цикл закончится, и метод останется без ответа.' },
+      ok2: { c: 'public static int findFirstNegative(int[] a) {\n    for (int i = 0; i < a.length; i++) {\n        if (a[i] < 0) {\n            return i;     // нашли — сразу выходим\n        }\n    }\n    return -1;            // не нашли\n}', o: '<span class="dim">findFirstNegative({4, -2, -7}), findFirstNegative({1, 2})</span>\n<span class="out">1\n-1</span>', n: '<code class="inline">return</code> внутри цикла заменяет связку <code class="inline">found = i; break;</code> из урока 7, а <code class="inline">-1</code> после цикла означает «не найдено».' },
+      unr: { c: 'public static int twice(int x) {\n    return x * 2;\n    System.out.println("Готово");\n}', o: '<span class="errl">Main.java:3: error: unreachable statement\n    System.out.println("Готово");\n    ^</span>', n: '<code class="inline">return</code> завершает метод немедленно — до строки ниже выполнение никогда не дойдёт.' },
+      'void': { c: 'public static void printSquare(int x) {\n    return x * x;\n}', o: '<span class="errl">Main.java:2: error: incompatible types: unexpected return value\n    return x * x;\n           ^</span>', n: '<code class="inline">void</code> обещал ничего не возвращать. Либо поменяй тип на <code class="inline">int</code>, либо печатай внутри.' },
+      early: { c: 'public static void printSqrt(double x) {\n    if (x < 0) {\n        System.out.println("Корень не определён");\n        return;          // досрочный выход, без значения\n    }\n    System.out.println(Math.sqrt(x));\n}', o: '<span class="dim">printSqrt(-4); printSqrt(9);</span>\n<span class="out">Корень не определён\n3.0</span>', n: 'В <code class="inline">void</code>-методе <code class="inline">return;</code> без значения — досрочный выход. Тот самый <code class="inline">return</code>, которым мы завершали <code class="inline">main</code> в уроке 5.' }
+    };
+    function show(k) { $('retCode').innerHTML = highlight(V[k].c); $('retOut').innerHTML = V[k].o; $('retNote').innerHTML = V[k].n; }
+    tabs('retTabs', show); show('bad1');
+  })();
+
+  /* ---------- 10 · Область видимости ---------- */
+  (function () {
+    var lines = ['public static int addTen(int x) {', '    x = x + 10;', '    return x;', '}', '', 'public static void main(String[] args) {', '    int x = 5;', '    int y = addTen(x);', '    System.out.println(x);', '    System.out.println(y);', '}'];
+    var t = StackTracer('sScope', function () {
+      var m = new Sim();
+      m.push('main'); m.step(5, 'Начало <code class="inline">main</code>.');
+      m.set('x', 5); m.step(6, 'В кадре <code class="inline">main</code> появилась переменная <code class="inline">x = 5</code>.');
+      m.step(7, 'Вызываем <code class="inline">addTen(x)</code>: аргумент <code class="inline">x</code> вычисляется — это значение 5.', { badge: 'addTen(5)', bc: 'w' });
+      m.push('addTen', { x: 5 }); m.step(0, 'В новом кадре — <strong>свой</strong> <code class="inline">x</code>, в него скопировали 5. Два ящика с одинаковой надписью в двух разных комнатах.');
+      m.set('x', 15); m.step(1, 'Меняем <code class="inline">x</code> метода: 15. Посмотри на кадр <code class="inline">main</code> — там по-прежнему 5.');
+      m.step(2, 'Отдаём 15.', { ret: '↩ return 15' });
+      m.pop(); m.set('y', 15); m.step(7, 'Кадр <code class="inline">addTen</code> исчез вместе с его <code class="inline">x</code>. Результат пришёл через <code class="inline">return</code> и записан в <code class="inline">y</code>.', { badge: 'y = 15', bc: 't' });
+      m.p('5\n'); m.step(8, '<code class="inline">x</code> в <code class="inline">main</code> = 5: метод менял свою копию.');
+      m.p('15\n'); m.step(9, 'А результат — в <code class="inline">y</code>.');
+      m.pop(); m.step(10, 'Готово.', { end: EXIT0 });
+      return { lines: lines, steps: m.r.steps };
+    });
+    t.rebuild();
+  })();
+
+  /* ---------- 11 · Передача по значению ---------- */
+  (function () {
+    var root = $('sVal'), svg = root.querySelector('[data-r="heap"]'), mode = 'int';
+    function render(st) {
+      var frames = st.fr.slice().reverse(), y = 34, h = '', src = [], ids = [], dead = [];
+      h += '<defs><marker id="vaB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-2)"/></marker></defs>';
+      h += '<text class="heap-g" x="10" y="18">СТЕК (КАДРЫ)</text><text class="heap-g" x="262" y="18">КУЧА (МАССИВЫ)</text>';
+      frames.forEach(function (f, fi) {
+        var keys = Object.keys(f.v), fh = 34 + Math.max(1, keys.length) * 38;
+        h += '<rect class="frm-box' + (fi === 0 ? ' top' : '') + '" x="10" y="' + y + '" width="210" height="' + fh + '" rx="12"/>';
+        h += '<text class="frm-name" x="22" y="' + (y + 22) + '">' + esc(f.n) + '</text>';
+        keys.forEach(function (k, ki) {
+          var ry = y + 34 + ki * 38, val = f.v[k], isRef = val && typeof val === 'object';
+          var ch = st.ch && st.ch.f === f.n && st.ch.k === k;
+          h += '<text class="frm-var" x="24" y="' + (ry + 20) + '">' + esc(k) + '</text>';
+          h += '<rect class="frm-val' + (ch ? ' ch' : '') + '" x="110" y="' + ry + '" width="98" height="30" rx="8"/>';
+          h += '<text class="frm-var" x="159" y="' + (ry + 20) + '" text-anchor="middle">' + (isRef ? '→ @' + val.ref : esc(val)) + '</text>';
+          if (isRef) { src.push({ y: ry + 15, ref: val.ref }); if (ids.indexOf(val.ref) < 0) ids.push(val.ref); }
+        });
+        y += fh + 12;
+      });
+      Object.keys(st.heap || {}).forEach(function (id) { if (ids.indexOf(id) < 0) dead.push(id); });
+      var all = ids.concat(dead), ay = {};
+      all.forEach(function (id, m) {
+        var yy = 44 + m * 90, vals = st.heap[id], isDead = dead.indexOf(id) >= 0;
+        ay[id] = yy;
+        h += '<g' + (isDead ? ' class="heap-dead"' : '') + '><text class="heap-n" x="262" y="' + (yy - 8) + '">@' + id + (isDead ? ' · никто не ссылается' : '') + '</text>';
+        vals.forEach(function (v, i) {
+          var ch = st.hc && st.hc.id === id && st.hc.i === i;
+          h += '<rect class="heap-cell' + (ch ? ' ch' : '') + '" x="' + (262 + i * 64) + '" y="' + yy + '" width="60" height="44" rx="8"/>';
+          h += '<text class="heap-v" x="' + (292 + i * 64) + '" y="' + (yy + 29) + '" text-anchor="middle">' + v + '</text>';
+          h += '<text class="hist-s" x="' + (292 + i * 64) + '" y="' + (yy + 58) + '" text-anchor="middle">' + i + '</text>';
+        });
+        h += '</g>';
+      });
+      src.forEach(function (sp) {
+        var ty = ay[sp.ref] + 22;
+        h += '<path class="heap-arrow" marker-end="url(#vaB)" d="M208,' + sp.y + ' C236,' + sp.y + ' 232,' + ty + ' 258,' + ty + '"/>';
+      });
+      var H2 = Math.max(y, 44 + all.length * 90) + 10;
+      svg.setAttribute('viewBox', '0 0 470 ' + H2);
+      svg.innerHTML = h;
+    }
+    function V(m, heap, x) { x = x || {}; x.heap = clone(heap); return x; }
+    var t = Tracer(root, function () {
+      var m = new Sim(), lines, heap = {};
+      if (mode === 'int') {
+        lines = ['public static void tryToChange(int n) {', '    n = 999;', '}', '', 'public static void main(String[] args) {', '    int value = 5;', '    tryToChange(value);', '    System.out.println(value);', '}'];
+        m.push('main'); m.step(4, 'Начало <code class="inline">main</code>.', V(m, heap));
+        m.set('value', 5); m.step(5, 'Примитив: значение 5 лежит прямо в переменной.', V(m, heap, { ch: { f: 'main', k: 'value' } }));
+        m.step(6, 'Вызов: в параметр <code class="inline">n</code> копируется <strong>значение</strong> 5.', V(m, heap));
+        m.push('tryToChange', { n: 5 }); m.step(0, 'У метода своя переменная <code class="inline">n = 5</code> — копия.', V(m, heap, { ch: { f: 'tryToChange', k: 'n' } }));
+        m.set('n', 999); m.step(1, 'Меняем копию. <code class="inline">value</code> в <code class="inline">main</code> не тронута.', V(m, heap, { ch: { f: 'tryToChange', k: 'n' } }));
+        m.pop(); m.step(6, 'Кадр метода снят вместе с <code class="inline">n</code>.', V(m, heap));
+        m.p('5\n'); m.step(7, '❗ Печатается 5. Чтобы «изменить» число, метод должен вернуть новое значение: <code class="inline">value = addBonus(value);</code>', V(m, heap, { warn: true }));
+        m.pop(); m.step(8, 'Готово.', V(m, heap, { end: EXIT0 }));
+      } else if (mode === 'arr') {
+        lines = ['public static void doubleAll(int[] arr) {', '    for (int i = 0; i < arr.length; i++) {', '        arr[i] = arr[i] * 2;', '    }', '}', '', 'public static void main(String[] args) {', '    int[] prices = {100, 200, 300};', '    doubleAll(prices);', '    System.out.println(Arrays.toString(prices));', '}'];
+        m.push('main'); m.step(6, 'Начало <code class="inline">main</code>.', V(m, heap));
+        heap = { 1: [100, 200, 300] }; m.set('prices', { ref: '1' }); m.step(7, 'Массив <code class="inline">@1</code> — в куче, в переменной — ссылка.', V(m, heap));
+        m.step(8, 'Вызов: в параметр <code class="inline">arr</code> копируется <strong>ссылка</strong> — бумажка с тем же адресом @1.', V(m, heap));
+        m.push('doubleAll', { arr: { ref: '1' } }); m.step(0, 'Две стрелки — один массив.', V(m, heap, { ch: { f: 'doubleAll', k: 'arr' } }));
+        for (var i = 0; i < 3; i++) {
+          m.set('i', i); heap[1][i] *= 2;
+          m.step(2, '<code class="inline">arr[' + i + '] = ' + heap[1][i] + '</code> — меняем ячейку того самого массива, на который смотрит и <code class="inline">prices</code>.', V(m, heap, { hc: { id: '1', i: i } }));
+        }
+        m.pop(); m.step(8, 'Кадр метода снят, но изменения остались: они были в куче, а не в кадре.', V(m, heap));
+        m.p('[200, 400, 600]\n'); m.step(9, '✅ Массив изменился. Так работают <code class="inline">Arrays.sort(a)</code> и <code class="inline">Arrays.fill(a, 0)</code>.', V(m, heap));
+        m.pop(); m.step(10, 'Готово.', V(m, heap, { end: EXIT0 }));
+      } else {
+        lines = ['public static void replace(int[] arr) {', '    arr = new int[]{7, 7, 7};', '    arr[0] = 0;', '}', '', 'public static void main(String[] args) {', '    int[] data = {1, 2, 3};', '    replace(data);', '    System.out.println(Arrays.toString(data));', '}'];
+        m.push('main'); m.step(5, 'Начало <code class="inline">main</code>.', V(m, heap));
+        heap = { 1: [1, 2, 3] }; m.set('data', { ref: '1' }); m.step(6, 'Массив <code class="inline">@1</code>.', V(m, heap));
+        m.push('replace', { arr: { ref: '1' } }); m.step(0, 'В <code class="inline">arr</code> — копия ссылки на @1.', V(m, heap, { ch: { f: 'replace', k: 'arr' } }));
+        heap[2] = [7, 7, 7]; m.set('arr', { ref: '2' }); m.step(1, 'Новый массив @2, и <strong>бумажка метода</strong> переписана на него. Бумажка <code class="inline">data</code> в <code class="inline">main</code> по-прежнему ведёт к @1.', V(m, heap, { ch: { f: 'replace', k: 'arr' } }));
+        heap[2][0] = 0; m.step(2, 'Меняем <strong>новый</strong> массив @2.', V(m, heap, { hc: { id: '2', i: 0 } }));
+        m.pop(); m.step(7, 'Кадр снят — на @2 больше никто не ссылается, его уберёт сборщик мусора.', V(m, heap));
+        m.p('[1, 2, 3]\n'); m.step(8, '❗ <code class="inline">data</code> не изменился: метод переписал только свою копию ссылки.', V(m, heap, { warn: true }));
+        m.pop(); m.step(9, 'Готово.', V(m, heap, { end: EXIT0 }));
+      }
+      return { lines: lines, steps: m.r.steps, hook: function (s) { render({ fr: s.fr, heap: s.heap, ch: s.ch, hc: s.hc }); } };
+    });
+    tabs('valTabs', function (v) { mode = v; t.rebuild(); });
+    t.rebuild();
+  })();
+
+  /* ---------- 12 · Методы и массивы ---------- */
+  (function () {
+    var a, out = $('maOut');
+    var CODE = {
+      sum: 'public static int sum(int[] a) {\n    int total = 0;\n    for (int x : a) {\n        total += x;\n    }\n    return total;\n}',
+      avg: 'public static double average(int[] a) {\n    if (a.length == 0) {\n        return 0;\n    }\n    return (double) sum(a) / a.length;   // вызывает другой метод\n}',
+      imax: 'public static int indexOfMax(int[] a) {\n    int maxIndex = 0;\n    for (int i = 1; i < a.length; i++) {\n        if (a[i] > a[maxIndex]) {\n            maxIndex = i;\n        }\n    }\n    return maxIndex;\n}',
+      idx: 'public static int indexOf(int[] a, int target) {\n    for (int i = 0; i < a.length; i++) {\n        if (a[i] == target) {\n            return i;          // нашли — сразу выходим\n        }\n    }\n    return -1;                 // не нашли\n}',
+      swap: 'public static void swap(int[] a, int i, int j) {\n    int temp = a[i];\n    a[i] = a[j];\n    a[j] = temp;\n}',
+      rev: 'public static void reverse(int[] a) {\n    for (int i = 0; i < a.length / 2; i++) {\n        swap(a, i, a.length - 1 - i);\n    }\n}',
+      revd: 'public static int[] reversed(int[] a) {\n    int[] result = new int[a.length];\n    for (int i = 0; i < a.length; i++) {\n        result[i] = a[a.length - 1 - i];\n    }\n    return result;             // новый массив, a не тронут\n}'
+    };
+    function draw(hi) { $('maCells').innerHTML = cellsHTML(a, hi || {}, { name: 'a' }); }
+    function log(call, res, note) {
+      out.insertAdjacentHTML('beforeend', '<span class="dim">&gt; ' + esc(call) + '</span>\n' + (res !== '' ? '<span class="out">' + esc(res) + '</span>\n' : '') + (note ? '<span class="dim">  ' + esc(note) + '</span>\n' : ''));
+      out.scrollTop = out.scrollHeight;
+    }
+    function sum() { var s = 0; a.forEach(function (x) { s += x; }); return s; }
+    function call(k) {
+      if (k === 'new') {
+        a = []; for (var i = 0; i < 6; i++) a.push(Math.floor(Math.random() * 15) + 1);
+        out.innerHTML = ''; log('int[] a = ' + jstr(a).replace('[', '{').replace(/]$/, '}') + ';', ''); draw(); $('maCode').innerHTML = highlight('// нажми на вызов — здесь появится код метода'); return;
+      }
+      $('maCode').innerHTML = highlight(CODE[k]);
+      var before = jstr(a), hi = {};
+      if (k === 'sum') log('sum(a)', String(sum()), 'массив не изменился');
+      else if (k === 'avg') log('average(a)', String(a.length ? sum() / a.length : 0), 'average внутри вызвал sum(a)');
+      else if (k === 'imax') { var mi = 0; for (var j = 1; j < a.length; j++) if (a[j] > a[mi]) mi = j; hi[mi] = 'ok'; log('indexOfMax(a)', String(mi), 'значение: a[' + mi + '] = ' + a[mi]); }
+      else if (k === 'idx') {
+        var s = $('maX').value.trim(), x = isIntTok(s) ? parseInt(s, 10) : 0, f = a.indexOf(x);
+        if (f >= 0) hi[f] = 'ok';
+        log('indexOf(a, ' + x + ')', String(f), f >= 0 ? 'первое вхождение' : 'не найдено');
+      }
+      else if (k === 'swap') { var t0 = a[0]; a[0] = a[a.length - 1]; a[a.length - 1] = t0; hi[0] = 'cur'; hi[a.length - 1] = 'cur'; log('swap(a, 0, a.length - 1);', '', '⚠️ массив ИЗМЕНИЛСЯ: было ' + before + ', стало ' + jstr(a)); }
+      else if (k === 'rev') { a.reverse(); a.forEach(function (_, i) { hi[i] = 'cur'; }); log('reverse(a);', '', '⚠️ массив ИЗМЕНИЛСЯ на месте: ' + jstr(a) + ' (void — ничего не вернул)'); }
+      else if (k === 'revd') { var b = a.slice().reverse(); log('int[] b = reversed(a);', 'b = ' + jstr(b), 'a остался прежним: ' + jstr(a) + ' — метод вернул новый массив'); }
+      draw(hi);
+    }
+    document.querySelectorAll('[data-m]').forEach(function (btn) { btn.addEventListener('click', function () { call(btn.getAttribute('data-m')); }); });
+    call('new');
+  })();
+
+  /* ---------- 13 · isPrime ---------- */
+  (function () {
+    var lines = ['public static boolean isPrime(int n) {', '    if (n < 2) {', '        return false;', '    }', '    for (int d = 2; d * d <= n; d++) {', '        if (n % d == 0) {', '            return false;     // нашли делитель', '        }', '    }', '    return true;              // делителей нет', '}'];
+    var inp = $('ipIn');
+    function upd() {
+      var s = inp.value.trim(), st = [], chips = '', note = $('ipNote');
+      if (!isIntTok(s)) { paint($('ipCode'), lines, []); $('ipRes').textContent = ''; $('ipChips').innerHTML = ''; note.className = 'warnbox notebox'; note.textContent = 'Введи целое число.'; return; }
+      var n = parseInt(s, 10), res, checks = 0;
+      if (n < 2) { st[1] = { c: 'run', b: n + ' < 2 → true', bc: 't' }; st[2] = { c: 'run', b: 'return false', bc: 'f' }; res = false; note.className = 'okbox notebox'; note.innerHTML = 'Сработал первый <code class="inline">return</code>: числа меньше 2 не простые. До цикла дело не дошло.'; }
+      else {
+        st[1] = { c: 'pass', b: n + ' < 2 → false', bc: 'f' };
+        var d = 2, found = 0;
+        for (; d * d <= n; d++) { checks++; if (checks <= 30) chips += '<span class="chip' + (n % d === 0 ? ' hit' : '') + '">' + n + ' % ' + d + ' = ' + (n % d) + '</span>'; if (n % d === 0) { found = d; break; } }
+        if (checks > 30) chips += '<span class="chip">… ещё ' + grp(checks - 30) + '</span>';
+        st[4] = { c: 'run', b: 'проверок: ' + checks, bc: 'n' };
+        if (found) { st[6] = { c: 'run', b: 'return false', bc: 'f' }; res = false; note.className = 'okbox notebox'; note.innerHTML = '<code class="inline">return false</code> внутри цикла: метод закончился сразу на делителе <strong>' + found + '</strong> (' + n + ' = ' + found + ' · ' + (n / found) + '). Ни флага, ни <code class="inline">break</code> не понадобилось.'; }
+        else { st[9] = { c: 'run', b: 'return true', bc: 't' }; res = true; note.className = 'okbox notebox'; note.innerHTML = 'Цикл прошёл до конца (<code class="inline">d * d &lt;= ' + n + '</code> стало ложным) и не нашёл делителей — сработал <code class="inline">return true</code> после цикла. Проверок: ' + grp(checks) + '.'; }
+      }
+      paint($('ipCode'), lines, st);
+      $('ipRes').textContent = String(res); $('ipRes').style.color = res ? 'var(--ok)' : 'var(--err)';
+      $('ipChips').innerHTML = chips;
+    }
+    inp.addEventListener('input', upd);
+    presets(inp.closest('.slide'), function (v) { inp.value = v; upd(); });
+    upd();
+  })();
+
+  /* ---------- 14 · Перегрузка ---------- */
+  (function () {
+    var lines = ['public static int max(int a, int b) { … }              // A', 'public static double max(double a, double b) { … }     // B', 'public static int max(int a, int b, int c) { … }       // C', 'public static int max(int[] a) { … }                   // D'];
+    var C = [
+      { call: 'max(3, 7)', ov: 0, out: '7', note: 'Два <code class="inline">int</code> — точное совпадение с <strong>A</strong>.' },
+      { call: 'max(2.5, 1.5)', ov: 1, out: '2.5', note: 'Два <code class="inline">double</code> — точное совпадение с <strong>B</strong>.' },
+      { call: 'max(3, 7.5)', ov: 1, out: '7.5', note: '<code class="inline">int</code> и <code class="inline">double</code>: точного совпадения нет. <strong>A</strong> не подходит (7.5 в <code class="inline">int</code> не сузится), а для <strong>B</strong> 3 расширится до 3.0.' },
+      { call: 'max(4, 9, 1)', ov: 2, out: '9', note: 'Три аргумента — подходит только <strong>C</strong>.' },
+      { call: 'max(new int[]{5, 8})', ov: 3, out: '8', note: 'Один аргумент типа <code class="inline">int[]</code> — <strong>D</strong>.' },
+      { call: "max('a', 'b')", ov: 0, out: '98', note: '<code class="inline">char</code> автоматически расширяется до <code class="inline">int</code> (это коды символов: \'a\' = 97, \'b\' = 98). Ближайший вариант — <strong>A</strong>, и результат — число 98, а не буква!' },
+      { call: 'max(5L, 3)', ov: 1, out: '5.0', note: '<code class="inline">long</code> не сужается до <code class="inline">int</code>, поэтому <strong>A</strong> не подходит. Зато <code class="inline">long</code> и <code class="inline">int</code> расширяются до <code class="inline">double</code> — <strong>B</strong>.' },
+      { call: 'max(1, 2.0, 3)', ov: -1, out: 'error: no suitable method found for max(int,double,int)', note: 'Три аргумента есть только у <strong>C</strong>, но 2.0 не превратится в <code class="inline">int</code>. Ни один вариант не подходит — ошибка компиляции.' }
+    ];
+    function show(i) {
+      var c = C[i], st = [];
+      if (c.ov >= 0) st[c.ov] = { c: 'run', b: '← ' + c.call, bc: 't' };
+      else lines.forEach(function (_, k) { st[k] = { c: 'no' }; });
+      paint($('ovCode'), lines, st);
+      $('ovOut').innerHTML = '<span class="dim">System.out.println(' + esc(c.call) + ');</span>\n' + (c.ov >= 0 ? '<span class="out">' + esc(c.out) + '</span>' : '<span class="errl">' + esc(c.out) + '</span>');
+      $('ovNote').className = (c.ov >= 0 ? 'okbox' : 'warnbox') + ' notebox';
+      $('ovNote').innerHTML = c.note;
+      document.querySelectorAll('#ovBtns .btn').forEach(function (b) { b.classList.toggle('primary', +b.getAttribute('data-c') === i); });
+    }
+    document.querySelectorAll('#ovBtns .btn').forEach(function (b) { b.addEventListener('click', function () { show(+b.getAttribute('data-c')); }); });
+    show(0);
+  })();
+
+  /* ---------- 15 · Рекурсия ---------- */
+  (function () {
+    var mode = 'ok', range = $('recN');
+    var t = StackTracer('sRec', function () {
+      var n0 = +range.value, m = new Sim(600), lines;
+      if (mode === 'ok') {
+        lines = ['public static long factorial(int n) {', '    if (n <= 1) {', '        return 1;              // базовый случай', '    }', '    return n * factorial(n - 1);  // шаг к базовому случаю', '}', '',
+          'public static void main(String[] args) {', '    System.out.println(factorial(' + n0 + '));', '}'];
+        m.push('main'); m.step(7, 'Начало <code class="inline">main</code>.');
+        m.step(8, 'Вызываем <code class="inline">factorial(' + n0 + ')</code>.', { badge: 'factorial(' + n0 + ')', bc: 'w' });
+        var rec = function (n) {
+          m.push('factorial', { n: n });
+          m.step(0, 'Новый кадр <code class="inline">factorial</code> с <code class="inline">n = ' + n + '</code>. В стеке ' + m.fr.length + ' кадр(ов).');
+          var c = n <= 1;
+          m.step(1, '<code class="inline">' + n + ' &lt;= 1</code> → <strong>' + bool(c) + '</strong>.', { badge: n + ' <= 1 → ' + bool(c), bc: tf(c) });
+          if (c) { m.step(2, '🎯 <strong>Базовый случай</strong>: ответ известен сразу — 1. Стек максимальной высоты, дальше он начнёт сворачиваться.', { ret: '↩ return 1' }); m.pop(); return 1; }
+          m.step(4, 'Чтобы вернуть <code class="inline">' + n + ' * factorial(' + (n - 1) + ')</code>, нужно сначала узнать <code class="inline">factorial(' + (n - 1) + ')</code>. Этот кадр <strong>ждёт</strong>.', { badge: n + ' * factorial(' + (n - 1) + ')', bc: 'w' });
+          var v = rec(n - 1);
+          m.step(4, 'Пришёл ответ <code class="inline">factorial(' + (n - 1) + ') = ' + v + '</code>. Вычисляем <code class="inline">' + n + ' * ' + v + ' = ' + (n * v) + '</code> и возвращаем ниже.', { badge: n + ' * ' + v + ' → ' + (n * v), bc: 't', ret: '↩ return ' + (n * v) });
+          m.pop(); return n * v;
+        };
+        var res = rec(n0);
+        m.p(res + '\n'); m.step(8, 'Все кадры <code class="inline">factorial</code> сняты, в <code class="inline">main</code> пришёл ответ ' + res + '.');
+        m.pop(); m.step(9, 'Готово.', { end: EXIT0 });
+      } else {
+        lines = ['public static long factorial(int n) {', '    return n * factorial(n - 1);  // ❌ нет базового случая', '}', '', 'public static void main(String[] args) {', '    System.out.println(factorial(' + n0 + '));', '}'];
+        m.push('main'); m.step(4, 'Начало <code class="inline">main</code>.');
+        m.step(5, 'Вызываем <code class="inline">factorial(' + n0 + ')</code>.', { badge: 'factorial(' + n0 + ')', bc: 'w' });
+        for (var n = n0; n > n0 - 14; n--) {
+          m.push('factorial', { n: n });
+          m.step(1, 'Кадр с <code class="inline">n = ' + n + '</code>' + (n <= 0 ? ' — уже ноль и отрицательные, но остановиться нечему' : '') + '. Снова вызываем себя. В стеке ' + m.fr.length + ' кадр(ов).', { badge: n + ' * factorial(' + (n - 1) + ')', bc: 'w' });
+        }
+        m.step(1, '💥 Каждый вызов кладёт кадр, а стек не бесконечный. Через несколько тысяч кадров место кончится. В отличие от бесконечного цикла, программа не зависнет навсегда — она упадёт.', { cls: 'no', hang: true, ret: 'StackOverflowError', retErr: true,
+          end: 'Exception in thread "main" java.lang.StackOverflowError\n\tat Main.factorial(Main.java:2)\n\tat Main.factorial(Main.java:2)\n\tat Main.factorial(Main.java:2)\n\t...' });
+      }
+      return { lines: lines, steps: m.r.steps };
+    });
+    tabs('recTabs', function (v) { mode = v; t.rebuild(); });
+    range.addEventListener('input', function () { $('recNv').textContent = range.value; t.rebuild(); });
+    t.rebuild();
+  })();
+
+  /* ---------- 16 · Стек в ошибке ---------- */
+  (function () {
+    var lines = ['public class Grades {', '    public static double average(int[] a) {', '        int sum = 0;', '        for (int i = 0; i <= a.length; i++) {', '            sum += a[i];', '        }', '        return (double) sum / a.length;', '    }', '',
+      '    public static void printReport(int[] a) {', '        System.out.println("Среднее: " + average(a));', '    }', '', '    public static void main(String[] args) {', '        int[] g = {10, 8, 12};', '        printReport(g);', '    }', '}'];
+    var T = [
+      { txt: 'at Grades.average(Grades.java:5)', line: 4, note: '<strong>Вершина стека — здесь упало.</strong> Строка 5, метод <code class="inline">average</code>: <code class="inline">a[i]</code> при <code class="inline">i = 3</code>. Причина — <code class="inline">i &lt;= a.length</code> в строке 4. Начинай поиск ошибки отсюда.' },
+      { txt: 'at Grades.printReport(Grades.java:11)', line: 10, note: 'Кто вызвал <code class="inline">average</code>: метод <code class="inline">printReport</code>, строка 11. Здесь ошибки нет, но если бы <code class="inline">average</code> получил «неправильный» массив, искать пришлось бы именно тут.' },
+      { txt: 'at Grades.main(Grades.java:16)', line: 15, note: '<strong>Основание стека</strong> — <code class="inline">main</code>, строка 16: с этого вызова всё началось. <code class="inline">main</code> всегда последний — его вызвала JVM.' }
+    ];
+    var out = $('stOut');
+    out.innerHTML = '<span class="errl">Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3</span>\n' +
+      T.map(function (t, i) { return '    <span class="errl trace-l" data-t="' + i + '">' + esc(t.txt) + '</span>'; }).join('\n');
+    function pick(i) {
+      var st = []; st[T[i].line] = { c: 'no', b: i === 0 ? 'упало здесь' : 'вызов', bc: i === 0 ? 'f' : 'w' };
+      if (i === 0) st[3] = { c: 'pass', b: 'причина: <=', bc: 'w' };
+      paint($('stCode'), lines, st);
+      out.querySelectorAll('.trace-l').forEach(function (x) { x.classList.toggle('on', +x.getAttribute('data-t') === i); });
+      $('stNote').innerHTML = T[i].note;
+    }
+    out.querySelectorAll('.trace-l').forEach(function (x) { x.addEventListener('click', function () { pick(+x.getAttribute('data-t')); }); });
+    paint($('stCode'), lines, []);
+  })();
+
+  /* ---------- 17 · Дерево вызовов ---------- */
+  (function () {
+    var N = {
+      main: { x: 390, y: 40, sig: 'public static void main(String[] args)', d: 'Оглавление программы: прочитать данные и напечатать отчёт. Сам ничего не считает.',
+        code: 'public static void main(String[] args) {\n    Locale.setDefault(Locale.US);\n    Scanner scanner = new Scanner(System.in);\n    int n = readInt(scanner, "Сколько учеников? ", 1, 30);\n    String[] names = new String[n];\n    int[] grades = new int[n];\n    for (int i = 0; i < n; i++) {\n        names[i] = readWord(scanner, "Имя ученика " + (i + 1) + ": ");\n        grades[i] = readInt(scanner, "Оценка (1–12): ", 1, 12);\n    }\n    printReport(names, grades);\n}' },
+      readInt: { x: 110, y: 130, sig: 'int readInt(Scanner scanner, String prompt, int min, int max)', d: 'Проверка ввода, написанная один раз. Вызывается дважды: для количества и для каждой оценки. return внутри while (true) выходит и из цикла, и из метода.',
+        code: 'public static int readInt(Scanner scanner, String prompt, int min, int max) {\n    System.out.print(prompt);\n    while (true) {\n        if (!scanner.hasNextInt()) {\n            System.out.print("Нужно целое число: ");\n            scanner.next();\n            continue;\n        }\n        int value = scanner.nextInt();\n        if (value >= min && value <= max) {\n            return value;\n        }\n        System.out.print("От " + min + " до " + max + ": ");\n    }\n}' },
+      readWord: { x: 300, y: 130, sig: 'String readWord(Scanner scanner, String prompt)', d: 'Печатает приглашение и читает одно слово. Scanner приходит параметром — один на всю программу.',
+        code: 'public static String readWord(Scanner scanner, String prompt) {\n    System.out.print(prompt);\n    return scanner.next();\n}' },
+      printReport: { x: 560, y: 130, sig: 'void printReport(String[] names, int[] grades)', d: 'Собирает отчёт из вызовов других методов.',
+        code: 'public static void printReport(String[] names, int[] grades) {\n    double avg = average(grades);\n    int best = indexOfMax(grades);\n    System.out.printf("%nСредняя оценка: %.2f%n", avg);\n    System.out.println("Лучший результат: " + names[best] + " (" + grades[best] + ")");\n    printAboveAverage(names, grades, avg);\n    printDistribution(grades);\n    System.out.println("Медиана: " + median(grades));\n}' },
+      average: { x: 340, y: 220, sig: 'double average(int[] a)', d: 'Вычисляет и возвращает. Не печатает — поэтому его легко проверить.',
+        code: 'public static double average(int[] a) {\n    return (double) sum(a) / a.length;\n}' },
+      indexOfMax: { x: 470, y: 220, sig: 'int indexOfMax(int[] a)', d: 'Возвращает индекс, а не значение: по индексу достаём и имя, и оценку.',
+        code: 'public static int indexOfMax(int[] a) {\n    int maxIndex = 0;\n    for (int i = 1; i < a.length; i++) {\n        if (a[i] > a[maxIndex]) {\n            maxIndex = i;\n        }\n    }\n    return maxIndex;\n}' },
+      printAboveAverage: { x: 610, y: 220, sig: 'void printAboveAverage(String[] names, int[] grades, double avg)', d: 'Метод вывода: имена выше среднего через запятую (задача о заборе).',
+        code: 'public static void printAboveAverage(String[] names, int[] grades, double avg) {\n    System.out.print("Выше среднего: ");\n    int count = 0;\n    for (int i = 0; i < grades.length; i++) {\n        if (grades[i] > avg) {\n            if (count > 0) {\n                System.out.print(", ");\n            }\n            System.out.print(names[i]);\n            count++;\n        }\n    }\n    System.out.println(count == 0 ? "никого" : "");\n}' },
+      printDistribution: { x: 470, y: 300, sig: 'void printDistribution(int[] grades)', d: 'Массив-счётчик и гистограмма. Полоску из звёздочек строит отдельный метод stars.',
+        code: 'public static void printDistribution(int[] grades) {\n    int[] counts = new int[13];\n    for (int g : grades) {\n        counts[g]++;\n    }\n    System.out.println("Распределение оценок:");\n    for (int g = 12; g >= 1; g--) {\n        if (counts[g] > 0) {\n            System.out.printf("%2d | %s %d%n", g, stars(counts[g]), counts[g]);\n        }\n    }\n}' },
+      median: { x: 690, y: 300, sig: 'int median(int[] a)', d: 'Сортирует КОПИЮ: Arrays.sort(a) испортил бы массив grades в main, и оценки перестали бы совпадать с именами.',
+        code: 'public static int median(int[] a) {\n    int[] sorted = Arrays.copyOf(a, a.length);\n    Arrays.sort(sorted);\n    return sorted[sorted.length / 2];\n}' },
+      sum: { x: 250, y: 300, sig: 'int sum(int[] a)', d: 'Самый маленький кирпичик. Его использует average.',
+        code: 'public static int sum(int[] a) {\n    int total = 0;\n    for (int x : a) {\n        total += x;\n    }\n    return total;\n}' },
+      stars: { x: 330, y: 300, sig: 'String stars(int count)', d: 'Возвращает строку из count звёздочек.',
+        code: 'public static String stars(int count) {\n    String s = "";\n    for (int i = 0; i < count; i++) {\n        s += "*";\n    }\n    return s;\n}' }
+    };
+    var POS = { main: [400, 34], readInt: [120, 120], readWord: [330, 120], printReport: [570, 120],
+      average: [150, 205], indexOfMax: [278, 205], printAboveAverage: [440, 205], printDistribution: [622, 205], median: [770, 205],
+      sum: [150, 290], stars: [622, 290] };
+    Object.keys(POS).forEach(function (k) { N[k].x = POS[k][0]; N[k].y = POS[k][1]; });
+    var E = [['main', 'readInt'], ['main', 'readWord'], ['main', 'printReport'], ['printReport', 'average'], ['printReport', 'indexOfMax'], ['printReport', 'printAboveAverage'], ['printReport', 'printDistribution'], ['printReport', 'median'], ['average', 'sum'], ['printDistribution', 'stars']];
+    var svg = $('treeSvg');
+    function w(k) { return Math.max(90, k.length * 8.6 + 22); }
+    function draw(sel) {
+      var h = '<defs><marker id="trA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--fg-soft)"/></marker></defs>';
+      E.forEach(function (e) {
+        var a = N[e[0]], b = N[e[1]], on = sel === e[0] || sel === e[1];
+        h += '<path class="te' + (on ? ' on' : '') + '" marker-end="url(#trA)" d="M' + a.x + ',' + (a.y + 16) + ' C' + a.x + ',' + (a.y + 50) + ' ' + b.x + ',' + (b.y - 46) + ' ' + b.x + ',' + (b.y - 18) + '"/>';
+      });
+      Object.keys(N).forEach(function (k) {
+        var n = N[k], ww = w(k), rel = E.some(function (e) { return (e[0] === sel && e[1] === k) || (e[1] === sel && e[0] === k); });
+        h += '<g class="tn' + (sel === k ? ' on' : rel ? ' rel' : '') + '" data-k="' + k + '"><rect x="' + (n.x - ww / 2) + '" y="' + (n.y - 16) + '" width="' + ww + '" height="32" rx="9"/><text x="' + n.x + '" y="' + (n.y + 5) + '" text-anchor="middle">' + k + '()</text></g>';
+      });
+      svg.innerHTML = h;
+      svg.querySelectorAll('.tn').forEach(function (g) { g.addEventListener('click', function () { pick(g.getAttribute('data-k')); }); });
+    }
+    function pick(k) {
+      draw(k);
+      var calls = E.filter(function (e) { return e[0] === k; }).map(function (e) { return e[1] + '()'; });
+      var by = E.filter(function (e) { return e[1] === k; }).map(function (e) { return e[0] + '()'; });
+      $('treeCode').innerHTML = highlight(N[k].code);
+      $('treePanel').querySelector('.et').textContent = N[k].sig;
+      $('treePanel').querySelector('.ed').innerHTML = esc(N[k].d) + '<br><br><strong>Вызывает:</strong> ' + (calls.length ? calls.join(', ') : 'никого') + '<br><strong>Кто вызывает:</strong> ' + (by.length ? by.join(', ') : 'JVM при запуске');
+    }
+    pick('main');
+  })();
+
+  /* ---------- 18 · main ---------- */
+  (function () {
+    var panel = $('mainPanel');
+    document.querySelectorAll('.cx2').forEach(function (el) {
+      el.addEventListener('click', function () {
+        document.querySelectorAll('.cx2.sel').forEach(function (x) { x.classList.remove('sel'); });
+        el.classList.add('sel');
+        panel.querySelector('.et').textContent = el.getAttribute('data-t');
+        panel.querySelector('.ed').textContent = el.getAttribute('data-d');
+      });
+    });
+  })();
+
+  /* ---------- 19 · Калькулятор ---------- */
+  (function () {
+    var c = new LiveConsole($('clOut')), logEl = $('clLog');
+    function jd(x) { if (!isFinite(x)) return String(x); return Number.isInteger(x) && Math.abs(x) < 1e7 ? x.toFixed(1) : String(x); }
+    function log(cls, t) { logEl.insertAdjacentHTML('beforeend', '<li class="' + cls + '">' + esc(t) + '</li>'); logEl.scrollTop = logEl.scrollHeight; }
+    function readDouble(prompt, cb) {
+      log('in', '→ readDouble(scanner, "' + prompt + '")');
+      c.print(prompt);
+      (function again() {
+        c.need(function (tk) {
+          c.take();
+          if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(tk)) { c.print('Нужно число: '); again(); return; }
+          var v = parseFloat(tk); log('out2', '← ' + jd(v)); cb(v);
+        });
+      })();
+    }
+    function readOperation(cb) {
+      log('in', '→ readOperation(scanner)');
+      c.print('Операция (+ - * /, q — выход): ');
+      (function again() {
+        c.need(function (tk) {
+          c.take();
+          if (tk.length !== 1 || '+-*/q'.indexOf(tk) < 0) { c.print('Неизвестная операция: '); again(); return; }
+          log('out2', "← '" + tk + "'"); cb(tk);
+        });
+      })();
+    }
+    function loop() {
+      readOperation(function (op) {
+        if (op === 'q') { c.print('Пока!\n'); c.end(0); return; }
+        readDouble('Первое число: ', function (a) {
+          readDouble('Второе число: ', function (b) {
+            var ok = !(op === '/' && b === 0);
+            log('in', '→ canCalculate(\'' + op + '\', ' + jd(b) + ')'); log('out2', '← ' + ok);
+            if (!ok) { c.print('На ноль делить нельзя\n'); loop(); return; }
+            var r = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b;
+            log('in', '→ calculate(' + jd(a) + ", '" + op + "', " + jd(b) + ')'); log('out2', '← ' + jd(r));
+            log('in', '→ printResult(…)');
+            c.print(jd(a) + ' ' + op + ' ' + jd(b) + ' = ' + jd(r) + '\n');
+            loop();
+          });
+        });
+      });
+    }
+    function run() { c.reset(); logEl.innerHTML = ''; log('in', '→ main(args)'); loop(); }
+    $('clRestart').addEventListener('click', run);
+    $('clDemo').addEventListener('click', function () { c.active = true; c.submit('/ 12 4'); });
+    run();
+  })();
+
+  /* ---------- 21 · Охота на ошибки ---------- */
+  (function () {
+    var BUGS = {
+      1: 'Строка 8: метод обещает <code class="inline">double</code>, а печатает сумму вместо <code class="inline">return sum;</code>. Компилятор: <code class="inline">missing return statement</code>. Печатает пусть <code class="inline">main</code>.',
+      2: 'Строка 15: если цена не больше 1000, метод дойдёт до <code class="inline">}</code> без значения — <code class="inline">missing return statement</code>. Лучше всего: <code class="inline">return price &gt; 1000;</code> одной строкой.',
+      3: 'Строка 18: <code class="inline">price</code> — копия значения. Изменение не попадёт в массив. Метод должен вернуть новую цену, а <code class="inline">main</code> — присвоить: <code class="inline">prices[0] = applyDiscount(prices[0]);</code>',
+      4: 'Строка 28: у массива длина — поле без скобок: <code class="inline">prices.length</code>. <code class="inline">length()</code> — это у строк.',
+      5: 'Строка 29: <code class="inline">printAverage;</code> — нет скобок вызова (<code class="inline">not a statement</code>), да и такого метода нет. Нужно объявить <code class="inline">printAverage(double avg)</code> и вызвать <code class="inline">printAverage(avg);</code>'
+    };
+    var found = {}, count = 0, list = $('huntList');
+    function reveal(id) {
+      if (found[id]) return;
+      found[id] = true; count++;
+      document.querySelectorAll('#hunt .hl[data-bug="' + id + '"]').forEach(function (x) { x.classList.add('found'); });
+      list.insertAdjacentHTML('beforeend', '<li>' + BUGS[id] + '</li>');
+      $('huntCount').textContent = count;
+      if (count === 5) list.insertAdjacentHTML('beforeend', '<li style="border-left-color:var(--ok)">🎉 Все пять найдены! Четыре из них поймал бы компилятор. А ошибку в строке 18 — нет: программа скомпилируется и молча посчитает сумму без скидки.</li>');
+    }
+    document.querySelectorAll('#hunt .hl').forEach(function (l) {
+      l.addEventListener('click', function () {
+        var id = l.getAttribute('data-bug');
+        if (id) { reveal(id); return; }
+        l.classList.add('okline');
+        setTimeout(function () { l.classList.remove('okline'); }, 600);
+      });
+    });
+    $('huntAll').addEventListener('click', function () { for (var k = 1; k <= 5; k++) reveal(String(k)); });
+  })();
+})();
+</script>
+</body>
+</html>

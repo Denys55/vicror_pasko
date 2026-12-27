@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Урок 7 — Массивы: программа хранит много значений</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --bg-2: #ffffff;
+    --fg: #16203a;
+    --fg-soft: #55627e;
+    --accent: #e8622a;        /* «кофейно-оранжевый» Java */
+    --accent-2: #2f6fed;
+    --accent-soft: #ffece2;
+    --border: #dbe2ef;
+    --shadow: 0 10px 40px rgba(25,45,110,.10);
+    --code-bg: #1b2135;
+    --ok: #1c9c68;
+    --warn: #e08a0c;
+    --err: #dc3f6b;
+  }
+  html[data-theme="dark"] {
+    --bg: #0d1120;
+    --bg-2: #161c2e;
+    --fg: #e9edf7;
+    --fg-soft: #9ba7bf;
+    --accent: #ff8054;
+    --accent-2: #7fa8ff;
+    --accent-soft: #33211a;
+    --border: #29314c;
+    --shadow: 0 10px 40px rgba(0,0,0,.5);
+    --code-bg: #090d18;
+    --ok: #35c98c;
+    --warn: #f0a92c;
+    --err: #ff6b93;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--fg); line-height: 1.65;
+    transition: background .3s, color .3s; -webkit-font-smoothing: antialiased;
+  }
+
+  #progress { position: fixed; top:0; left:0; height:4px; width:0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2)); z-index:120; transition: width .15s ease; }
+  #topbar { position: fixed; top:12px; right:14px; z-index:120; display:flex; gap:8px; }
+  .btn { background: var(--bg-2); color: var(--fg); border:1px solid var(--border); border-radius:10px;
+    padding:8px 12px; font-size:14px; cursor:pointer; box-shadow: var(--shadow);
+    transition: transform .15s, background .2s; user-select:none; font-family:inherit; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { background: var(--accent); color:#fff; border-color: var(--accent); font-weight:600; }
+  .btn.ghost { background: transparent; }
+
+  .deck { max-width: 1000px; margin: 0 auto; padding: 0 18px 140px; }
+  .slide { min-height: 100vh; display:flex; flex-direction:column; justify-content:center;
+    padding: 76px 0 40px; opacity:0; transform: translateY(28px);
+    transition: opacity .6s ease, transform .6s ease; }
+  .slide.visible { opacity:1; transform: translateY(0); }
+  .kicker { display:inline-block; font-size:12.5px; letter-spacing:.13em; text-transform:uppercase;
+    color: var(--accent); font-weight:700; margin-bottom:12px; }
+  h1 { font-size: clamp(28px, 6vw, 54px); line-height:1.08; margin-bottom:16px; letter-spacing:-.02em; }
+  h2 { font-size: clamp(22px, 4.6vw, 37px); line-height:1.15; margin-bottom:18px; letter-spacing:-.01em; }
+  h3 { font-size: clamp(17px, 2.6vw, 20px); margin: 16px 0 8px; }
+  p { color: var(--fg-soft); margin-bottom:13px; font-size: clamp(15px, 2.1vw, 17px); }
+  .lead { font-size: clamp(17px, 2.6vw, 20px); color: var(--fg); }
+  strong { color: var(--fg); }
+  ul, ol { margin: 8px 0 14px 22px; color: var(--fg-soft); font-size: clamp(15px,2.1vw,17px); }
+  li { margin-bottom: 7px; }
+  code.inline { background: var(--accent-soft); color: var(--accent); padding:1px 6px; border-radius:6px;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size:.9em; word-break: break-word; }
+
+  .card { background: var(--bg-2); border:1px solid var(--border); border-radius:16px;
+    padding:20px 22px; box-shadow: var(--shadow); margin-bottom:14px; }
+  .grid { display:grid; gap:14px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 820px) { .grid-3, .grid-4 { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 620px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .pill { display:inline-block; padding:4px 12px; border-radius:999px; background: var(--accent-soft);
+    color: var(--accent); font-size:13px; font-weight:600; margin:0 6px 6px 0; }
+  .emoji { font-size:28px; display:block; margin-bottom:6px; }
+
+  .analogy { background: linear-gradient(135deg, var(--accent-soft), transparent);
+    border-left:4px solid var(--accent-2); border-radius:10px; padding:12px 16px; margin:12px 0;
+    font-style: italic; color: var(--fg); font-size: clamp(14.5px,2.1vw,17px); }
+  .warnbox { background: linear-gradient(135deg, rgba(224,138,12,.16), transparent);
+    border-left:4px solid var(--warn); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+  .okbox { background: linear-gradient(135deg, rgba(28,156,104,.14), transparent);
+    border-left:4px solid var(--ok); border-radius:10px; padding:12px 16px; margin:12px 0; color: var(--fg); }
+
+  /* Код */
+  pre { background: var(--code-bg); color:#e6e9f2; border-radius:14px; padding:16px 18px;
+    overflow-x:auto; -webkit-overflow-scrolling: touch;
+    font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-size: clamp(12.5px, 1.7vw, 14px); line-height:1.75; box-shadow: var(--shadow); margin-bottom:14px; }
+  pre code { font-family: inherit; }
+  .tok-kw   { color:#ff8bbd; font-weight:600; }
+  .tok-type { color:#7fd1ff; }
+  .tok-str  { color:#9ae88a; }
+  .tok-num  { color:#f5c451; }
+  .tok-com  { color:#6f7a99; font-style:italic; }
+  .tok-mth  { color:#c9a2ff; }
+
+  /* Кликабельный код */
+  .codeexp { background: var(--code-bg); border-radius:14px; padding:16px 18px; overflow-x:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14.5px);
+    line-height:2.1; box-shadow: var(--shadow); color:#e6e9f2; margin-bottom:12px; }
+  .cx { border-radius:6px; padding:2px 4px; cursor:pointer; transition: background .2s, outline .2s;
+    outline: 2px dashed transparent; outline-offset:2px; }
+  .cx:hover { background: rgba(255,255,255,.13); }
+  .cx.sel { background: rgba(255,255,255,.2); outline-color: var(--accent); }
+  .exp-panel { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--accent);
+    border-radius:12px; padding:14px 16px; min-height:96px; box-shadow: var(--shadow); }
+  .exp-panel .et { font-weight:700; margin-bottom:4px; font-family:"SF Mono",Menlo,Consolas,monospace;
+    color: var(--accent); font-size:15px; }
+  .exp-panel .ed { color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .tap-hint { font-size:13px; color:var(--fg-soft); margin-bottom:10px; }
+
+  /* Консоль */
+  .term { background:#0b0f1c; border-radius:14px; box-shadow: var(--shadow); overflow:hidden; margin-bottom:12px; }
+  .term-bar { background:#191f33; padding:8px 13px; display:flex; align-items:center; gap:7px; }
+  .term-bar i { width:11px; height:11px; border-radius:50%; display:block; }
+  .term-bar .r{background:#ff5f56;} .term-bar .y{background:#ffbd2e;} .term-bar .g{background:#27c93f;}
+  .term-bar .tt { color:#8893b3; font-size:12px; margin-left:6px;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .term-body { padding:14px 16px; min-height:110px; color:#d8deee;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14px); line-height:1.8;
+    white-space: pre-wrap; word-break: break-word; }
+  .term-body .out { color:#9ae88a; }
+  .term-body .errl { color:#ff7ea6; }
+  .term-body .dim { color:#6f7a99; }
+
+  /* Конвейер компиляции */
+  .pipe { display:flex; align-items:stretch; gap:8px; overflow-x:auto; padding:4px 2px 10px; }
+  .stage { flex:1 0 128px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    padding:12px 10px; text-align:center; transition: all .35s; position:relative; }
+  .stage.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); transform: translateY(-4px); }
+  .stage.fail { border-color: var(--err); box-shadow:0 0 0 4px rgba(220,63,107,.18); }
+  .stage .si { font-size:24px; display:block; margin-bottom:4px; }
+  .stage .sn { font-weight:700; font-size:14px; }
+  .stage .sd { font-size:12px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .pipe-arrow { align-self:center; color: var(--accent); font-weight:700; flex:0 0 auto; }
+  .ctrls { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+
+  /* Переменная-коробка */
+  .boxview { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .varbox { width:150px; background: var(--bg-2); border:2px solid var(--border); border-radius:14px;
+    text-align:center; padding:12px; transition: all .3s; }
+  .varbox.on { border-color: var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .varbox .vname { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--accent-2);
+    font-weight:700; }
+  .varbox .vtype { font-size:11.5px; color: var(--fg-soft); font-family:"SF Mono",Menlo,Consolas,monospace; }
+  .varbox .vval { font-size:30px; font-weight:800; margin-top:6px; min-height:42px;
+    display:flex; align-items:center; justify-content:center; }
+  .varbox .vval.empty { color: var(--fg-soft); font-size:15px; font-weight:500; font-style:italic; }
+  .stepline { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#9ae88a;
+    padding:10px 14px; border-radius:10px; font-size: clamp(13px,1.8vw,14.5px); flex:1 1 220px;
+    display:flex; align-items:center; min-height:44px; }
+  .stepnote { color: var(--fg-soft); font-size: clamp(14px,2vw,16px); margin-top:10px; min-height:48px; }
+
+  /* Переключатель типов */
+  .tabs { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab { background: var(--bg-2); border:1.5px solid var(--border); border-radius:10px; padding:8px 14px;
+    cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:14px; color: var(--fg);
+    transition: all .2s; font-weight:600; }
+  .tab:hover { border-color: var(--accent); }
+  .tab.on { background: var(--accent); color:#fff; border-color: var(--accent); }
+  .typegrid { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  @media (max-width: 620px) { .typegrid { grid-template-columns: 1fr; } }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:7px 0;
+    border-bottom:1px dashed var(--border); font-size: clamp(14px,2vw,15.5px); }
+  .kv:last-child { border-bottom:none; }
+  .kv .k { color: var(--fg-soft); }
+  .kv .v { font-family:"SF Mono",Menlo,Consolas,monospace; text-align:right; word-break:break-word; }
+
+  /* Демо-кнопки выражений */
+  .exprlist { display:grid; gap:9px; }
+  .expr { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; padding:11px 14px;
+    cursor:pointer; transition: all .2s; }
+  .expr:hover { border-color: var(--accent); }
+  .expr .code { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px);
+    flex:1 1 190px; color: var(--fg); }
+  .expr .res { font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:700; font-size:15px;
+    padding:3px 11px; border-radius:8px; background: var(--border); color: var(--fg-soft);
+    min-width:74px; text-align:center; transition: all .25s; }
+  .expr.shown .res { background: rgba(28,156,104,.16); color: var(--ok); }
+  .expr.shown.bad .res { background: rgba(220,63,107,.16); color: var(--err); }
+  .expr .why { flex-basis:100%; font-size:13.5px; color: var(--fg-soft); display:none; }
+  .expr.shown .why { display:block; }
+
+  /* Проверка имён */
+  .namelist { display:grid; gap:9px; }
+  .nm { display:flex; align-items:center; gap:11px; flex-wrap:wrap; background: var(--bg-2);
+    border:1.5px solid var(--border); border-radius:12px; padding:10px 14px; cursor:pointer; transition:all .2s; }
+  .nm:hover { border-color: var(--accent); }
+  .nm .n { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; flex:1 1 150px; }
+  .nm .verdict { font-size:20px; opacity:0; transition:opacity .25s; }
+  .nm.shown .verdict { opacity:1; }
+  .nm .rsn { flex-basis:100%; font-size:13.5px; color:var(--fg-soft); display:none; }
+  .nm.shown .rsn { display:block; }
+
+  /* Аккордеон */
+  .accordion { border:1px solid var(--border); border-radius:14px; overflow:hidden;
+    background: var(--bg-2); box-shadow: var(--shadow); }
+  .acc-item { border-bottom:1px solid var(--border); }
+  .acc-item:last-child { border-bottom:none; }
+  .acc-head { display:flex; align-items:center; gap:11px; padding:14px 16px; cursor:pointer;
+    font-weight:600; font-size: clamp(15px,2.1vw,17px); transition: background .2s; }
+  .acc-head:hover { background: var(--accent-soft); }
+  .acc-head .chev { margin-left:auto; transition: transform .3s; color: var(--accent); font-size:19px; }
+  .acc-item.open .chev { transform: rotate(90deg); }
+  .acc-body { max-height:0; overflow:hidden; transition: max-height .35s ease; }
+  .acc-body-inner { padding: 0 16px 16px; color: var(--fg-soft); font-size: clamp(14.5px,2vw,16px); }
+  .acc-body-inner pre { margin-top:10px; }
+  .acc-icon { font-size:21px; }
+
+  /* Таблица */
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:14px;
+    box-shadow: var(--shadow); border:1px solid var(--border); margin-bottom:14px; }
+  table { border-collapse: collapse; width:100%; background: var(--bg-2);
+    font-size: clamp(13.5px,1.9vw,15px); min-width: 520px; }
+  th, td { padding:11px 13px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { background: var(--accent-soft); color: var(--fg); font-weight:700; }
+  td code, th code { font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  /* Квиз */
+  .quiz-opt { display:block; width:100%; text-align:left; padding:13px 16px; margin-bottom:9px;
+    background: var(--bg-2); border:1.5px solid var(--border); border-radius:12px; cursor:pointer;
+    font-size: clamp(14.5px,2vw,16px); color: var(--fg); transition: all .2s; font-family:inherit; }
+  .quiz-opt:hover { border-color: var(--accent); }
+  .quiz-opt.correct { border-color: var(--ok); background: rgba(28,156,104,.13); }
+  .quiz-opt.wrong { border-color: var(--err); background: rgba(220,63,107,.13); }
+  .quiz-fb { margin-top:6px; font-weight:600; min-height:24px; font-size:15px; }
+  .qcode { font-family:"SF Mono",Menlo,Consolas,monospace; background: var(--code-bg); color:#e6e9f2;
+    padding:12px 14px; border-radius:10px; margin-bottom:12px; overflow-x:auto;
+    font-size: clamp(13px,1.8vw,14.5px); }
+
+  /* SVG */
+  .svg-wrap { display:flex; justify-content:center; background: var(--bg-2); border:1px solid var(--border);
+    border-radius:16px; padding:14px; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:14px; }
+  svg { max-width:100%; height:auto; }
+
+  /* Навигация */
+  .nav-dots { position: fixed; right:14px; top:50%; transform: translateY(-50%); z-index:110;
+    display:flex; flex-direction:column; gap:9px; }
+  .dot { width:10px; height:10px; border-radius:50%; background: var(--border); cursor:pointer;
+    transition: all .2s; border:none; padding:0; }
+  .dot.active { background: var(--accent); transform: scale(1.45); }
+  @media (max-width: 1100px) { .nav-dots { display:none; } }
+
+  #bottomnav { position: fixed; bottom:0; left:0; right:0; z-index:115;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    padding:9px 12px; background: var(--bg-2);
+    background: color-mix(in srgb, var(--bg-2) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-top:1px solid var(--border); }
+  #bottomnav .btn { padding:9px 16px; font-size:15px; }
+  #slidecount { font-size:13px; color: var(--fg-soft); min-width:62px; text-align:center;
+    font-family:"SF Mono",Menlo,Consolas,monospace; }
+
+  .hint { font-size:13.5px; color: var(--fg-soft); text-align:center; margin-top:26px; }
+  .foot { text-align:center; color: var(--fg-soft); font-size:14px; padding:22px 10px 6px; }
+  .split { display:grid; grid-template-columns: 1fr 1fr; gap:14px; align-items:start; }
+  @media (max-width: 780px) { .split { grid-template-columns: 1fr; } }
+  .mini { font-size:13.5px; }
+  .center { text-align:center; }
+  @media (max-width: 620px) {
+    .slide { min-height: auto; padding: 66px 0 34px; }
+    .deck { padding-bottom: 110px; }
+  }
+
+
+  /* ===== Общие элементы из прошлых уроков ===== */
+  /* SVG-элементы */
+  .s-box { fill: var(--bg-2); stroke: var(--border); stroke-width:2; }
+  .s-box-a { fill: var(--accent-soft); stroke: var(--accent); stroke-width:2.5; }
+  .s-box-b { fill: var(--bg); stroke: var(--accent-2); stroke-width:2; stroke-dasharray:6 5; }
+  .s-t { fill: var(--fg); font: 700 17px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .s-s { fill: var(--fg-soft); font: 14px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .s-m { fill: var(--fg-soft); font: 13px "SF Mono", Menlo, Consolas, monospace; }
+  .s-line { stroke: var(--fg-soft); stroke-width:2; fill:none; }
+  .s-acc { stroke: var(--accent); stroke-width:3; fill:none; }
+  .s-acc2 { stroke: var(--accent-2); stroke-width:3; fill:none; }
+  .s-ok { stroke: var(--ok); stroke-width:3; fill:none; }
+  .s-dot-main { fill: var(--accent-2); }
+  .s-dot-br { fill: var(--accent); }
+  .s-fill-acc { fill: var(--accent); }
+  .s-fill-acc2 { fill: var(--accent-2); }
+  .s-fill-ok { fill: var(--ok); }
+  .sdlc-node { cursor:pointer; }
+  .sdlc-node circle { fill: var(--bg-2); stroke: var(--border); stroke-width:2.5; transition: all .25s; }
+  .sdlc-node:hover circle { stroke: var(--accent); }
+  .sdlc-node.on circle { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3.5; }
+  .sdlc-node text { pointer-events:none; }
+
+  /* Охота на ошибки */
+  .hunt { background: var(--code-bg); border-radius:14px; padding:12px 0; box-shadow: var(--shadow); overflow-x:auto; margin-bottom:12px; }
+  .hl { display:flex; gap:12px; padding:2px 16px; cursor:pointer; font-family:"SF Mono",Menlo,Consolas,monospace;
+    font-size: clamp(12.5px,1.7vw,14px); line-height:1.9; color:#e6e9f2; white-space:pre; transition: background .2s; }
+  .hl:hover { background: rgba(255,255,255,.07); }
+  .hl .ln { color:#5d6886; min-width:22px; text-align:right; user-select:none; }
+  .hl.found { background: rgba(220,63,107,.38); box-shadow: inset 4px 0 0 #ff6b93; }
+  .hl.okline { background: rgba(28,156,104,.18); }
+  #huntList { list-style:none; margin:0 0 14px 0; padding:0; }
+  #huntList li { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--err);
+    border-radius:10px; padding:9px 13px; margin-bottom:8px; font-size: clamp(14px,2vw,15.5px); animation: pop .3s ease; }
+  .counter-big { font-size:22px; font-weight:800; color: var(--accent); }
+
+  /* Живая консоль */
+  .term-body .inl { color:#9ae88a; }
+  .term-body input.tin { background:transparent; border:none; outline:none; color:#9ae88a; caret-color:#9ae88a;
+    font:inherit; width: 60%; min-width:140px; padding:0; border-bottom:1px dashed #3d4a6b; }
+  .term-body .exit0 { color:#6f7a99; }
+  .term-body .exit1 { color:#ff7ea6; }
+  .optrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0 12px; font-size:15px; color: var(--fg-soft); }
+  .optrow label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+
+  /* Формы-песочницы */
+  .play { display:grid; gap:10px; }
+  .field { display:flex; flex-direction:column; gap:4px; font-size:13.5px; color: var(--fg-soft); }
+  .field input, .field select { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:16px; padding:9px 12px;
+    border-radius:10px; border:1.5px solid var(--border); background: var(--bg-2); color: var(--fg); min-width:0; }
+  .field input:focus, .field select:focus { outline:none; border-color: var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .fields { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap:10px; }
+  .field, .play, .play > * { min-width:0; }
+  .field select { width:100%; max-width:100%; text-overflow:ellipsis; }
+  .outrow { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+    padding:9px 13px; border-radius:10px; background: var(--bg-2); border:1px solid var(--border);
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px); }
+  .outrow .ov { font-weight:700; }
+  .outrow .ov.t { color: var(--ok); }
+  .outrow .ov.f { color: var(--err); }
+  .outrow .ov.x { color: var(--err); font-weight:600; font-size:.92em; }
+  .outrow .on { color: var(--fg-soft); font-weight:400; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; font-size:13px; width:100%; }
+  .presets { display:flex; gap:6px; flex-wrap:wrap; }
+  .presets .btn { padding:6px 10px; font-size:13px; box-shadow:none; }
+
+
+  /* Блок-схема и деревья */
+  .fc-path { stroke: var(--border); stroke-width:3; fill:none; transition: stroke .3s, stroke-width .3s; }
+  .fc-path.ok { stroke: var(--ok); stroke-width:5; }
+  .fc-path.no { stroke: var(--err); stroke-width:5; }
+  .fc-node rect, .fc-node polygon { fill: var(--bg-2); stroke: var(--border); stroke-width:2; transition: all .3s; }
+  .fc-node.on rect, .fc-node.on polygon { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3; }
+  .fc-node text { pointer-events:none; }
+  .fc-lbl { fill: var(--fg-soft); font: 700 14px -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* ===== Новое для урока 6 ===== */
+  @keyframes pop { from { transform: scale(.7); opacity:0; } to { transform: scale(1); opacity:1; } }
+  .code-lines { background: var(--code-bg); border-radius:14px; padding:10px 0; box-shadow: var(--shadow);
+    overflow-x:auto; margin-bottom:12px; }
+  .code-lines .pl { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(12.5px,1.7vw,14px);
+    color:#c8cfe0; padding:1px 16px 1px 12px; white-space:pre; border-left:4px solid transparent;
+    line-height:1.9; transition: background .25s, border-color .25s, opacity .25s; }
+  .code-lines .pl.run { background: rgba(28,156,104,.22); border-left-color:#35c98c; }
+  .code-lines .pl.no { background: rgba(220,63,107,.2); border-left-color:#ff6b93; }
+  .code-lines .pl.pass { background: rgba(240,169,44,.14); border-left-color:#f0a92c; }
+  .code-lines .pl.skip { opacity:.36; }
+  .lb { display:inline-block; margin-left:14px; font-size:11.5px; padding:0 8px; border-radius:6px;
+    font-weight:700; line-height:1.7; vertical-align:middle; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .lb.t { background: rgba(53,201,140,.22); color:#7ef0b9; }
+  .lb.f { background: rgba(255,107,147,.2); color:#ff9cb8; }
+  .lb.n { background: rgba(255,255,255,.09); color:#9aa5c4; }
+  .lb.w { background: rgba(240,169,44,.22); color:#ffd27a; }
+  input[type=range] { width:100%; accent-color: var(--accent); }
+  .rangebox { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0 12px; }
+  .rangebox input[type=range] { flex:1 1 220px; }
+  .rangebox .rv { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:24px; font-weight:800;
+    color: var(--accent); min-width:64px; text-align:center; }
+  .notebox { min-height:48px; }
+
+  /* Пошаговый исполнитель */
+  .tbar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:4px 0 12px; }
+  .tbar .btn { box-shadow:none; padding:7px 12px; font-size:14px; }
+  .tbar .tcount { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; color: var(--fg-soft); margin-left:auto; }
+  .vars { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; min-height:38px; }
+  .vchip { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(13px,1.9vw,15px); padding:6px 12px;
+    border-radius:10px; border:2px solid var(--border); background: var(--bg-2); transition: all .25s; }
+  .vchip b { color: var(--accent-2); }
+  .vchip.ch { border-color: var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .vchip.gone { opacity:.45; text-decoration: line-through; }
+  .snote { background: var(--bg-2); border:1px solid var(--border); border-left:4px solid var(--accent-2);
+    border-radius:10px; padding:10px 14px; min-height:54px; color: var(--fg); font-size: clamp(14px,2vw,15.5px); margin-bottom:10px; }
+  .snote.warn { border-left-color: var(--err); background: linear-gradient(135deg, rgba(220,63,107,.12), transparent); }
+  .snote.fin { border-left-color: var(--ok); }
+  .ttable { max-height:260px; overflow:auto; }
+  .ttable table { min-width: 360px; }
+  .ttable td, .ttable th { padding:6px 10px; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13.5px; }
+  .ttable tr.cur td { background: var(--accent-soft); }
+  .term-body.tall { max-height:300px; overflow:auto; }
+  .legend { display:flex; gap:10px; flex-wrap:wrap; font-size:13px; color: var(--fg-soft); margin-bottom:8px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+
+  /* Сравнение «копипаст / цикл» */
+  .cmp-n { font-size:44px; font-weight:800; color: var(--accent); line-height:1; }
+  .cmp-n.ok { color: var(--ok); }
+  pre.small { font-size: clamp(11.5px,1.5vw,13px); line-height:1.6; max-height:280px; overflow:auto; }
+
+  /* Заголовок for */
+  .forhdr { font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(14px,2.4vw,20px); background: var(--code-bg);
+    color:#e6e9f2; border-radius:14px; padding:16px 18px; overflow-x:auto; white-space:nowrap; box-shadow: var(--shadow); margin-bottom:12px; line-height:2; }
+  .forhdr .fp { padding:3px 7px; border-radius:7px; transition: all .25s; position:relative; }
+  .forhdr .fp sup { color:#f5c451; font-size:.62em; margin-right:3px; }
+  .forhdr .fp.on { background: rgba(53,201,140,.28); outline:2px solid #35c98c; }
+  .forhdr .fp.onf { background: rgba(255,107,147,.25); outline:2px solid #ff6b93; }
+  .forhdr .fbody { display:block; padding-left:28px; }
+  .seq { display:flex; gap:6px; flex-wrap:wrap; min-height:40px; margin-bottom:10px; }
+  .seq span { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; padding:5px 9px; border-radius:8px;
+    background: var(--bg-2); border:1px solid var(--border); animation: pop .25s ease; }
+  .seq span.c1 { border-color: var(--accent-2); }
+  .seq span.c2t { border-color: var(--ok); }
+  .seq span.c2f { border-color: var(--err); }
+  .seq span.c3 { border-color: var(--accent); }
+  .seq span.c4 { border-color: var(--warn); }
+
+  /* Забор */
+  .fence-post { fill: var(--accent); }
+  .fence-span { stroke: var(--accent-2); stroke-width:4; }
+  .fence-ground { stroke: var(--border); stroke-width:3; }
+  .trail { background: rgba(220,63,107,.35); color:#fff; border-radius:4px; padding:0 2px; }
+
+  /* Сетка (i, j) */
+  .ijgrid { display:grid; gap:8px; margin-bottom:12px; }
+  .ijcell { border:2px solid var(--border); border-radius:12px; padding:12px 6px; text-align:center;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; background: var(--bg-2); transition: all .25s; }
+  .ijcell.v { border-color: var(--ok); background: rgba(28,156,104,.13); }
+  .ijcell.b { border-color: var(--warn); background: rgba(224,138,12,.18); font-weight:700; }
+  .ijcell.s { opacity:.35; border-style:dashed; }
+  .ijcell small { display:block; font-size:11px; color: var(--fg-soft); font-family:-apple-system,"Segoe UI",Roboto,sans-serif; }
+
+  /* Делители */
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 12px; min-height:34px; }
+  .chip { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px; padding:5px 9px; border-radius:8px;
+    border:1.5px solid var(--border); background: var(--bg-2); animation: pop .25s ease; }
+  .chip.hit { border-color: var(--err); background: rgba(220,63,107,.14); font-weight:700; }
+
+  /* Угадай число */
+  .rbar { position:relative; height:34px; background: var(--bg); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:8px 0; }
+  .rbar .seg { position:absolute; top:0; bottom:0; background: linear-gradient(90deg, var(--accent-soft), rgba(47,111,237,.2));
+    border-left:3px solid var(--accent); border-right:3px solid var(--accent); transition: all .4s ease; }
+  .rbar .mk { position:absolute; top:4px; bottom:4px; width:2px; background: var(--fg-soft); opacity:.6; }
+  .rbar-lbl { display:flex; justify-content:space-between; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:12px; color: var(--fg-soft); }
+  .bigstat { display:grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap:10px; margin:10px 0; }
+  .bigstat .card { margin:0; text-align:center; padding:12px 8px; }
+  .bigstat .k { font-size:12.5px; color: var(--fg-soft); }
+  .bigstat .v { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:24px; font-weight:800; color: var(--accent); }
+
+  .ovf { color: var(--err); font-weight:700; }
+  .okv { color: var(--ok); }
+  .chk { display:flex; align-items:center; gap:8px; cursor:pointer; color: var(--fg-soft); font-size:15px; }
+  .chk input { width:18px; height:18px; accent-color: var(--accent); }
+  .sel-inline { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:15px; padding:8px 10px; border-radius:10px;
+    border:1.5px solid var(--border); background: var(--bg-2); color: var(--fg); }
+
+  /* ===== Новое для урока 7 ===== */
+  .arr { display:flex; gap:6px; flex-wrap:wrap; align-items:flex-end; margin:6px 0 12px; min-height:84px; }
+  .arr .aname { font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:700; color: var(--accent-2);
+    align-self:center; margin-right:6px; font-size:15px; }
+  .cell { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .cell .cv { min-width:56px; height:52px; padding:0 8px; display:flex; align-items:center; justify-content:center;
+    border:2px solid var(--border); border-radius:12px; background: var(--bg-2);
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size:20px; font-weight:800; transition: all .25s; }
+  .cell .ci { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:12px; color: var(--fg-soft); }
+  .cell.click .cv { cursor:pointer; }
+  .cell.click .cv:hover { border-color: var(--accent); }
+  .cell.cur .cv { border-color: var(--accent); background: var(--accent-soft); box-shadow:0 0 0 4px var(--accent-soft); transform: translateY(-4px); }
+  .cell.cmp .cv { border-color: var(--accent-2); box-shadow:0 0 0 3px rgba(47,111,237,.18); }
+  .cell.ok .cv { border-color: var(--ok); background: rgba(28,156,104,.14); }
+  .cell.bad .cv { border-color: var(--err); background: rgba(220,63,107,.15); }
+  .cell.dim .cv { opacity:.4; }
+  .cell.ghost .cv { border-style:dashed; color: var(--err); background: transparent; }
+  .cell.ghost .ci { color: var(--err); font-weight:700; }
+  .cell .cv.small { font-size:14px; }
+  .arr-empty { font-family:"SF Mono",Menlo,Consolas,monospace; color: var(--fg-soft); border:2px dashed var(--border);
+    border-radius:12px; padding:14px 18px; align-self:center; }
+  .chipline { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+
+  /* Ссылки: куча */
+  .heap-var { fill: var(--bg-2); stroke: var(--accent-2); stroke-width:2.5; }
+  .heap-cell { fill: var(--bg-2); stroke: var(--border); stroke-width:2; }
+  .heap-cell.ch { fill: var(--accent-soft); stroke: var(--accent); stroke-width:3; }
+  .heap-frame { fill: none; stroke: var(--fg-soft); stroke-width:1.5; stroke-dasharray:5 5; }
+  .heap-arrow { stroke: var(--accent-2); stroke-width:2.5; fill:none; }
+  .heap-arrow.new { stroke: var(--accent); stroke-width:3.2; }
+  .heap-v { fill: var(--fg); font: 800 18px "SF Mono", Menlo, Consolas, monospace; }
+  .heap-n { fill: var(--accent-2); font: 700 16px "SF Mono", Menlo, Consolas, monospace; }
+  .heap-g { fill: var(--fg-soft); font: 700 12px -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing:.12em; }
+  .heap-dead { opacity:.35; }
+
+  /* Пузырёк */
+  .bars { display:flex; align-items:flex-end; gap:6px; height:230px; padding:10px 12px 0; background: var(--bg-2);
+    border:1px solid var(--border); border-radius:16px; box-shadow: var(--shadow); margin-bottom:10px; }
+  .bar { flex:1 1 0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; min-width:0; }
+  .bar .bf { width:100%; border-radius:8px 8px 0 0; background: var(--border); transition: height .3s, background .25s;
+    display:flex; align-items:flex-start; justify-content:center; color: var(--fg); font-weight:800;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size: clamp(11px,1.6vw,15px); padding-top:4px; }
+  .bar .bi { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:11px; color: var(--fg-soft); padding:4px 0; }
+  .bar.cmp .bf { background: var(--accent-2); color:#fff; }
+  .bar.swap .bf { background: var(--accent); color:#fff; }
+  .bar.done .bf { background: var(--ok); color:#fff; }
+
+  /* Таблица 2D */
+  .g2 { display:inline-grid; gap:6px; margin-bottom:12px; }
+  .g2 .h { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:12px; color: var(--fg-soft); text-align:center; align-self:center; }
+  .g2 .h.on { color: var(--accent); font-weight:800; }
+  .g2 .c { width:58px; height:50px; display:flex; align-items:center; justify-content:center; border:2px solid var(--border);
+    border-radius:10px; background: var(--bg-2); font-family:"SF Mono",Menlo,Consolas,monospace; font-size:18px; font-weight:800;
+    cursor:pointer; transition: all .2s; }
+  .g2 .c:hover { border-color: var(--accent); }
+  .g2 .c.row { background: rgba(47,111,237,.10); }
+  .g2 .c.col { background: rgba(28,156,104,.12); }
+  .g2 .c.on { border-color: var(--accent); background: var(--accent-soft); box-shadow:0 0 0 4px var(--accent-soft); }
+  .g2 .c.visit { border-color: var(--ok); }
+  .g2 .s { width:58px; height:50px; display:flex; align-items:center; justify-content:center; border-radius:10px;
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size:16px; font-weight:800; color: var(--accent);
+    border:2px dashed transparent; }
+  .g2 .s.show { border-color: var(--accent); animation: pop .3s ease; }
+  .g2wrap { overflow-x:auto; }
+
+  /* Гистограмма */
+  .hist-bar { fill: var(--accent-2); transition: all .3s; }
+  .hist-bar.top { fill: var(--accent); }
+  .hist-exp { stroke: var(--ok); stroke-width:2.5; stroke-dasharray:6 4; fill:none; }
+  .hist-t { fill: var(--fg); font: 700 13px "SF Mono", Menlo, Consolas, monospace; }
+  .hist-s { fill: var(--fg-soft); font: 12px "SF Mono", Menlo, Consolas, monospace; }
+  .hist-axis { stroke: var(--border); stroke-width:2; }
+
+  .argsrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-family:"SF Mono",Menlo,Consolas,monospace;
+    background: var(--code-bg); color:#9ae88a; border-radius:12px; padding:10px 14px; margin-bottom:12px; }
+  .argsrow input { flex:1 1 200px; background:transparent; border:none; border-bottom:1px dashed #3d4a6b; outline:none;
+    color:#e6e9f2; font:inherit; font-size:15px; padding:2px 0; min-width:0; }
+  #jagged .arr { min-height:0; margin:3px 0; }
+  #jagged .cell .cv { min-width:32px; height:30px; font-size:13px; border-radius:8px; }
+  #jagged .cell .ci { font-size:10px; }
+  .arrowdown { text-align:center; color: var(--accent); font-weight:800; margin:-4px 0 4px; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="topbar">
+  <button class="btn" id="themeBtn" title="Светлая / тёмная тема">🌙 Тема</button>
+</div>
+<div class="nav-dots" id="navDots"></div>
+
+<div class="deck">
+
+  <!-- 1 · Титул -->
+  <section class="slide">
+    <span class="kicker">Урок 7 · Основы программирования</span>
+    <h1>Массивы: программа хранит много значений</h1>
+    <p class="lead">На прошлом уроке каждое новое число затирало предыдущее в переменной <code class="inline">x</code>, и после цикла от введённых данных оставались только итоги. Сегодня у программы появится память на много значений сразу — <strong>массив</strong>. Мы научимся обращаться к элементам по индексу, обходить, искать, переставлять и сортировать их, разберёмся со ссылками и двумерными таблицами.</p>
+    <div>
+      <span class="pill">int[]</span>
+      <span class="pill">Индекс с нуля</span>
+      <span class="pill">length</span>
+      <span class="pill">for и for-each</span>
+      <span class="pill">Поиск и максимум</span>
+      <span class="pill">Разворот и сдвиг</span>
+      <span class="pill">Ссылки</span>
+      <span class="pill">Arrays</span>
+      <span class="pill">Пузырёк</span>
+      <span class="pill">int[][]</span>
+    </div>
+    <p class="hint">↓ Листай вниз, жми стрелки ← → или кнопки внизу экрана. Почти везде есть кнопка <strong>▶ Шаг</strong>: выполняй программы по одной строке и смотри, как меняются ячейки массива.</p>
+  </section>
+
+  <!-- 2 · Зачем -->
+  <section class="slide">
+    <span class="kicker">1 · Зачем нужны массивы</span>
+    <h2>Пять переменных против одного массива</h2>
+    <p>Задача: ввести оценки учеников, найти среднюю и вывести оценки <strong>выше средней</strong>. Для второго прохода оценки нужно <strong>запомнить</strong>. Двигай ползунок: сколько учеников в классе?</p>
+    <div class="rangebox"><span>Учеников:</span><input type="range" id="whyN" min="1" max="300" value="5"><span class="rv" id="whyNv">5</span></div>
+    <div class="split">
+      <div class="card">
+        <strong>Отдельные переменные</strong>
+        <div class="cmp-n" id="whyLines">11</div><p class="mini">строк кода — и растёт вместе с классом</p>
+        <pre class="small"><code id="whyVars"></code></pre>
+      </div>
+      <div class="card">
+        <strong>Массив</strong>
+        <div class="cmp-n ok">12</div><p class="mini">строк — для любого количества учеников</p>
+        <pre class="small"><code id="whyArr"></code></pre>
+      </div>
+    </div>
+    <div class="analogy">Массив — это одно имя для целой группы однотипных значений, а у каждого значения есть номер. Раз есть номер, значит, все значения можно перебрать циклом — сколько бы их ни было.</div>
+  </section>
+
+  <!-- 3 · Ячейки и индексы -->
+  <section class="slide">
+    <span class="kicker">2 · Что такое массив</span>
+    <h2>Ряд пронумерованных ячеек</h2>
+    <p><strong>Массив</strong> — набор значений <strong>одного типа</strong> под одним именем. Каждое значение — <strong>элемент</strong>, его номер — <strong>индекс</strong>. Индексы начинаются с <strong>нуля</strong>: индекс — это смещение от начала массива. Нажми на ячейку.</p>
+    <div class="arr" id="idxCells"></div>
+    <div class="exp-panel" id="idxPanel"><div class="et">Нажми на ячейку</div><div class="ed">Здесь появится, как к ней обратиться.</div></div>
+    <h3>Попробуй обратиться по индексу</h3>
+    <div class="play">
+      <div class="fields">
+        <label class="field">Индекс в grades[ … ]<input id="idxIn" value="2"></label>
+      </div>
+      <div class="presets">
+        <button class="btn" data-v="0">0</button>
+        <button class="btn" data-v="4">4</button>
+        <button class="btn" data-v="grades.length - 1">grades.length - 1</button>
+        <button class="btn" data-v="grades.length">grades.length</button>
+        <button class="btn" data-v="-1">-1</button>
+        <button class="btn" data-v="1 + 2">1 + 2</button>
+      </div>
+      <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="idxOut"></div></div>
+    </div>
+    <div class="okbox">Правило на весь урок: у массива длины <code class="inline">n</code> индексы идут <strong>от 0 до n − 1</strong>. Первый элемент — <code class="inline">a[0]</code>, последний — <code class="inline">a[a.length - 1]</code>.</div>
+  </section>
+
+  <!-- 4 · Анатомия -->
+  <section class="slide">
+    <span class="kicker">3 · Создание массива</span>
+    <h2>Анатомия одной строки</h2>
+    <p>Нажимай на части кода. Скобки ставим <strong>после типа</strong>: <code class="inline">int[] grades</code>. Форма <code class="inline">int grades[]</code> тоже работает, но в Java так не принято.</p>
+    <p class="tap-hint">👆 Нажми на любую подсвеченную часть</p>
+    <div class="codeexp"><span class="cx" data-t="int[]" data-d="Тип переменной: «массив целых чисел». Квадратные скобки после типа говорят: здесь не одно int, а много.">int[]</span> <span class="cx" data-t="grades" data-d="Имя переменной. Для массивов принято имя во множественном числе: grades, prices, names.">grades</span> <span class="cx" data-t="=" data-d="Присваивание, как у обычных переменных. Справа — то, что положить в переменную.">=</span> <span class="cx" data-t="new" data-d="«Создай новый объект». Ты уже видел new у Scanner: new Scanner(System.in). Массив — тоже объект.">new</span> <span class="cx" data-t="int[5]" data-d="Что создать: массив из 5 элементов типа int. Размер — любое выражение типа int, например переменная n, которую ввёл пользователь. После создания размер изменить нельзя.">int[5]</span><span class="cx" data-t=";" data-d="Конец инструкции. Сразу после этой строки в массиве пять нулей: значения по умолчанию.">;</span></div>
+    <div class="exp-panel" id="cxPanel"><div class="et">Нажми на часть кода</div><div class="ed">Здесь появится объяснение.</div></div>
+    <div class="grid grid-2" style="margin-top:14px">
+      <div class="card"><span class="emoji">📦</span><strong>new int[5] — размер</strong><p class="mini">Число в скобках при создании — <strong>сколько ячеек</strong> создать. Пять ячеек: индексы 0, 1, 2, 3, 4.</p></div>
+      <div class="card"><span class="emoji">🔢</span><strong>grades[4] — индекс</strong><p class="mini">Число в скобках при обращении — <strong>к какой ячейке</strong> идём. <code class="inline">grades[5]</code> у массива из пяти не существует.</p></div>
+    </div>
+  </section>
+
+  <!-- 5 · Значения по умолчанию и инициализатор -->
+  <section class="slide">
+    <span class="kicker">3 · Создание массива</span>
+    <h2>Значения по умолчанию и инициализатор</h2>
+    <p>Массив, созданный через <code class="inline">new</code>, не пустой: в каждой ячейке уже лежит <strong>значение по умолчанию</strong>. Какое — зависит от типа. Выбери тип и длину.</p>
+    <div class="tabs" id="defTabs">
+      <button class="tab on" data-v="int">int</button>
+      <button class="tab" data-v="double">double</button>
+      <button class="tab" data-v="boolean">boolean</button>
+      <button class="tab" data-v="char">char</button>
+      <button class="tab" data-v="String">String</button>
+    </div>
+    <div class="rangebox"><span>Длина:</span><input type="range" id="defN" min="0" max="8" value="4"><span class="rv" id="defNv">4</span></div>
+    <pre><code id="defCode"></code></pre>
+    <div class="arr" id="defCells"></div>
+    <p class="notebox" id="defNote"></p>
+    <h3>Создание со значениями: что скомпилируется? Нажимай на строки</h3>
+    <div class="exprlist">
+      <div class="expr" data-res="✅ length 3" data-why="Инициализатор: Java сама посчитает длину по количеству значений."><span class="code">int[] a = {1, 2, 3};</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="❌ ошибка" data-why="Короткая запись {…} работает только в строке объявления. Компилятор: illegal start of expression."><span class="code">a = {4, 5};</span><span class="res">?</span></div>
+      <div class="expr" data-res="✅ length 2" data-why="Для уже существующей переменной — полная форма с new."><span class="code">a = new int[]{4, 5};</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="❌ ошибка" data-why="Нельзя одновременно указать и размер, и значения: array creation with both dimension expression and initialization is illegal."><span class="code">int[] b = new int[3]{1, 2, 3};</span><span class="res">?</span></div>
+      <div class="expr" data-res="✅ length 0" data-why="Пустой массив: он существует, но в нём нет ни одного элемента. Бывает полезно, например, когда учеников 0."><span class="code">int[] c = new int[0];</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="💥 при запуске" data-why="Скомпилируется, но упадёт во время работы: NegativeArraySizeException: -1. Размер, который ввёл пользователь, нужно проверять."><span class="code">int[] d = new int[-1];</span><span class="res">?</span></div>
+    </div>
+  </section>
+
+  <!-- 6 · Чтение и запись -->
+  <section class="slide" id="sRW">
+    <span class="kicker">4 · Обращение к элементам</span>
+    <h2>Элемент массива — как обычная переменная</h2>
+    <p><code class="inline">grades[2]</code> ведёт себя как переменная типа <code class="inline">int</code>: её можно прочитать, изменить, использовать в выражении. В скобках может стоять <strong>любое выражение типа int</strong>. Синим подсвечены ячейки, которые читаются, оранжевым — в которую пишут.</p>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+      </div>
+      <div>
+        <div class="arr" data-r="cells"></div>
+        <div class="vars" data-r="vars"></div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Что</th><th>Массив</th><th>Строка String</th></tr>
+      <tr><td>Длина</td><td><code>a.length</code> — поле, <strong>без скобок</strong></td><td><code>s.length()</code> — метод, со скобками</td></tr>
+      <tr><td>Первый / последний</td><td><code>a[0]</code> / <code>a[a.length - 1]</code></td><td><code>s.charAt(0)</code> / <code>s.charAt(s.length() - 1)</code></td></tr>
+    </table></div>
+  </section>
+
+  <!-- 7 · Обход for -->
+  <section class="slide" id="sLoop">
+    <span class="kicker">5 · Обход массива</span>
+    <h2>Главный цикл урока</h2>
+    <p>Индексы массива — числа от <code class="inline">0</code> до <code class="inline">length - 1</code>, ровно то, что умеет перебирать <code class="inline">for</code>. Сравни правильный цикл с двумя самыми частыми ошибками и нажми <strong>⏭ До конца</strong>.</p>
+    <div class="tabs" id="loopTabs">
+      <button class="tab on" data-v="ok">✅ i = 0; i &lt; length</button>
+      <button class="tab" data-v="le">❌ i &lt;= length</button>
+      <button class="tab" data-v="one">❌ i = 1; i &lt;= length</button>
+    </div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="arr" data-r="cells"></div>
+        <div class="snote" data-r="note"></div>
+      </div>
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+        <div class="table-wrap ttable" data-r="table"></div>
+      </div>
+    </div>
+    <div class="warnbox">Проверяй себя вопросом из урока 6: <strong>какое значение примет счётчик на последней итерации?</strong> Оно должно быть равно <code class="inline">length - 1</code>. Нужен номер «по-человечески» — выводи <code class="inline">i + 1</code>, а к массиву обращайся по <code class="inline">i</code>.</div>
+  </section>
+
+  <!-- 8 · Вывод -->
+  <section class="slide">
+    <span class="kicker">6 · Как вывести массив</span>
+    <h2>Загадочное <code class="inline">[I@1b6d3586</code></h2>
+    <p><code class="inline">println</code> не умеет печатать содержимое массива и выводит его «служебное описание»: <code class="inline">[</code> — массив, <code class="inline">I</code> — элементы <code class="inline">int</code>, после <code class="inline">@</code> — код объекта. Подумай, что выведет каждая строка, и нажми на неё.</p>
+    <pre><code class="java">int[] grades = {5, 3, 4, 5, 2};
+char[] hi = {'П', 'р', 'и', 'в', 'е', 'т'};
+String[] names = new String[2];</code></pre>
+    <div class="exprlist">
+      <div class="expr bad" data-res="[I@1b6d3586" data-why="Сам массив попал в println. Код после @ у тебя будет другим. Увидел [I@ — ищи, где забыт Arrays.toString."><span class="code">System.out.println(grades);</span><span class="res">?</span></div>
+      <div class="expr" data-res="[5, 3, 4, 5, 2]" data-why="Arrays.toString — лучший способ быстро посмотреть массив. Нужен import java.util.Arrays;"><span class="code">System.out.println(Arrays.toString(grades));</span><span class="res">?</span></div>
+      <div class="expr" data-res="Привет" data-why="Исключение: для char[] у println есть своя версия, которая печатает символы подряд."><span class="code">System.out.println(hi);</span><span class="res">?</span></div>
+      <div class="expr bad" data-res="Слово: [C@6d06d69c" data-why="А при склейке со строкой исключение уже не работает: снова служебное описание, теперь C — char."><span class="code">System.out.println("Слово: " + hi);</span><span class="res">?</span></div>
+      <div class="expr" data-res="[null, null]" data-why="Элементы String[] по умолчанию равны null — «ссылки нет»."><span class="code">System.out.println(Arrays.toString(names));</span><span class="res">?</span></div>
+      <div class="expr" data-res="5" data-why="length — это число, его println печатает как обычно."><span class="code">System.out.println(grades.length);</span><span class="res">?</span></div>
+    </div>
+    <h3>Свой формат и задача о заборе</h3>
+    <div class="tabs" id="fenceTabs">
+      <button class="tab on" data-v="bad">❌ запятая после каждого</button>
+      <button class="tab" data-v="first">✅ перед каждым, кроме первого</button>
+      <button class="tab" data-v="last">✅ после каждого, кроме последнего</button>
+    </div>
+    <div class="split">
+      <pre><code id="fenceCode"></code></pre>
+      <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="fenceOut"></div></div>
+    </div>
+  </section>
+
+  <!-- 9 · Ввод с клавиатуры -->
+  <section class="slide">
+    <span class="kicker">7 · Заполнение массива</span>
+    <h2>Ввод с клавиатуры: числа больше не теряются</h2>
+    <p>Узнаём размер, создаём массив, циклом читаем каждый элемент в <strong>свою</strong> ячейку. Теперь можно вывести числа в обратном порядке — задача, которую мы не могли решить на прошлом уроке. Кликни в консоль и вводи. Числа можно ввести и все сразу в одну строку через пробел.</p>
+    <div class="split">
+      <div>
+        <pre><code class="java">System.out.print("Сколько чисел? ");
+int n = scanner.nextInt();
+int[] nums = new int[n];
+
+for (int i = 0; i &lt; n; i++) {
+    System.out.print("Число " + (i + 1) + ": ");
+    nums[i] = scanner.nextInt();
+}
+
+System.out.println("В обратном порядке:");
+for (int i = n - 1; i &gt;= 0; i--) {
+    System.out.print(nums[i] + " ");
+}</code></pre>
+        <p class="mini">В демо добавлена проверка ввода (как в уроке 6): размер от 0 до 10, только целые числа.</p>
+      </div>
+      <div>
+        <div class="arr" id="raCells"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run — ReadArray</span></div><div class="term-body tall" id="raOut"></div></div>
+        <div class="ctrls"><button class="btn" id="raRestart">↻ Запустить заново</button><button class="btn" id="raDemo">⌨️ Ввести «4 7 15 -2 9»</button></div>
+      </div>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><strong>По формуле</strong><pre class="small"><code class="java">for (int i = 0; i &lt; sq.length; i++) {
+    sq[i] = i * i;
+}</code></pre></div>
+      <div class="card"><strong>Случайными числами</strong><pre class="small"><code class="java">dice[i] = (int) (Math.random() * 6) + 1;</code></pre></div>
+      <div class="card"><strong>Одним значением</strong><pre class="small"><code class="java">Arrays.fill(marks, -1);</code></pre></div>
+    </div>
+  </section>
+
+  <!-- 10 · for-each -->
+  <section class="slide" id="sEach">
+    <span class="kicker">8 · Цикл for-each</span>
+    <h2>«Для каждого элемента из массива»</h2>
+    <p><code class="inline">for (int p : prices)</code> читается «для каждого <code class="inline">int p</code> <strong>из</strong> <code class="inline">prices</code>». Индекса нет, ошибиться на единицу невозможно. Но <code class="inline">p</code> — это <strong>копия</strong> элемента. Попробуй удвоить цены обоими способами.</p>
+    <div class="tabs" id="eachTabs">
+      <button class="tab on" data-v="each">for-each: p = p * 2</button>
+      <button class="tab" data-v="idx">for с индексом: prices[i] = …</button>
+    </div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+      <div>
+        <div class="arr" data-r="cells"></div>
+        <div class="vars" data-r="vars"></div>
+        <div class="snote" data-r="note"></div>
+      </div>
+    </div>
+    <div class="analogy">for-each показывает тебе <strong>фотографию</strong> каждой ячейки. Можно разрисовать фотографию, но вещь в ячейке от этого не изменится.</div>
+    <div class="table-wrap"><table>
+      <tr><th>Задача</th><th>Цикл</th></tr>
+      <tr><td>Сумма, среднее, подсчёт, вывод всех элементов, «есть ли x»</td><td>for-each</td></tr>
+      <tr><td>Заполнить или изменить элементы</td><td><code>for</code> с индексом</td></tr>
+      <tr><td>Найти <strong>позицию</strong>, сравнить соседей, обойти с конца или с шагом</td><td><code>for</code> с индексом</td></tr>
+    </table></div>
+  </section>
+
+  <!-- 11 · Алгоритмы -->
+  <section class="slide" id="sAlg">
+    <span class="kicker">9 · Типовые алгоритмы</span>
+    <h2>Сумма, максимум, подсчёт, поиск, «все ли»</h2>
+    <p>Большинство задач на массивы собирается из этих кирпичиков. Выбери алгоритм и выполни его по шагам. Нажми <strong>🎲</strong>, чтобы получить другую неделю температур.</p>
+    <div class="tabs" id="algTabs">
+      <button class="tab on" data-v="sum">Сумма и среднее</button>
+      <button class="tab" data-v="max">Индекс максимума (&gt;)</button>
+      <button class="tab" data-v="maxge">… (&gt;=)</button>
+      <button class="tab" data-v="count">Подсчёт &lt; 0</button>
+      <button class="tab" data-v="search">Поиск x</button>
+      <button class="tab" data-v="all">Все ли &gt; 0?</button>
+    </div>
+    <div class="optrow"><button class="btn" id="algRnd">🎲 Другие температуры</button><button class="btn" id="algDef">↺ Исходные</button><label class="field" style="flex-direction:row;align-items:center;gap:8px">x =<input id="algX" value="0" style="width:80px"></label></div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="arr" data-r="cells"></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="vars" data-r="vars"></div>
+      </div>
+      <div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Вопрос</th><th>Флаг в начале</th><th>Когда меняем</th></tr>
+      <tr><td>«Есть ли хоть один…?»</td><td><code>false</code></td><td>нашли подходящий → <code>true</code>, <code>break</code></td></tr>
+      <tr><td>«Все ли…?»</td><td><code>true</code></td><td>нашли неподходящий → <code>false</code>, <code>break</code></td></tr>
+      <tr><td>«Где находится…?»</td><td><code>-1</code> (такого индекса не бывает)</td><td>нашли → запомнили индекс, <code>break</code></td></tr>
+    </table></div>
+  </section>
+
+  <!-- 12 · Перестановки -->
+  <section class="slide" id="sPerm">
+    <span class="kicker">10 · Перестановки</span>
+    <h2>Обмен, разворот, сдвиг</h2>
+    <p>Чтобы поменять местами два значения, нужен <strong>третий стакан</strong> — временная переменная. На этом приёме держатся разворот и сортировка. Сравни правильные версии с ошибочными.</p>
+    <div class="tabs" id="permTabs">
+      <button class="tab" data-v="swapBad">❌ обмен без temp</button>
+      <button class="tab on" data-v="swap">✅ обмен с temp</button>
+      <button class="tab" data-v="rev">✅ разворот до n / 2</button>
+      <button class="tab" data-v="revBad">❌ разворот до n</button>
+      <button class="tab" data-v="shift">✅ сдвиг вправо с конца</button>
+      <button class="tab" data-v="shiftBad">❌ сдвиг вправо с начала</button>
+    </div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+      <div>
+        <div class="arr" data-r="cells"></div>
+        <div class="vars" data-r="vars"></div>
+        <div class="snote" data-r="note"></div>
+      </div>
+    </div>
+    <div class="okbox">Правило сдвига: <strong>сдвигаешь вправо — иди справа налево</strong>, сдвигаешь влево — слева направо. Тогда каждый элемент переезжает в ячейку, которую уже освободили.</div>
+  </section>
+
+  <!-- 13 · Массив-счётчик -->
+  <section class="slide">
+    <span class="kicker">11 · Массив-счётчик</span>
+    <h2>Значение как индекс: бросаем кубик</h2>
+    <p>Сколько раз выпала каждая грань? Вместо шести переменных и цепочки <code class="inline">if</code> — массив из шести счётчиков. Строка <code class="inline">counts[roll - 1]++</code> сама находит нужный. Бросай и смотри, как с ростом числа бросков полоски выравниваются.</p>
+    <div class="tabs" id="diceTabs">
+      <button class="tab on" data-v="1">Один кубик</button>
+      <button class="tab" data-v="2">Сумма двух кубиков</button>
+    </div>
+    <div class="ctrls">
+      <button class="btn" data-n="60">🎲 × 60</button>
+      <button class="btn" data-n="600">🎲 × 600</button>
+      <button class="btn primary" data-n="6000">🎲 × 6 000</button>
+      <button class="btn" data-n="600000">🎲 × 600 000</button>
+    </div>
+    <div class="split">
+      <pre><code class="java" id="diceCode"></code></pre>
+      <div>
+        <div class="svg-wrap"><svg id="diceSvg" viewBox="0 0 460 250" width="460"></svg></div>
+        <p class="notebox mini" id="diceNote"></p>
+      </div>
+    </div>
+    <div class="warnbox">Индекс, вычисленный из значения, должен попадать в границы. Если в оценках вдруг окажется <code class="inline">13</code>, а массив рассчитан на 1…12, программа упадёт. Проверяй диапазон значения, прежде чем делать его индексом.</div>
+  </section>
+
+  <!-- 14 · Ссылки -->
+  <section class="slide" id="sRef">
+    <span class="kicker">12 · Массивы в памяти</span>
+    <h2>Переменная хранит не массив, а ссылку</h2>
+    <p>Массив — <strong>ссылочный тип</strong>. Сам массив живёт отдельно (в <strong>куче</strong>), а в переменной лежит <strong>ссылка</strong> — «адрес» массива. Поэтому <code class="inline">b = a</code> копирует бумажку с адресом, а не дом. Выбери сценарий и выполни по шагам.</p>
+    <div class="tabs" id="refTabs">
+      <button class="tab on" data-v="alias">b = a</button>
+      <button class="tab" data-v="clone">b = a.clone()</button>
+      <button class="tab" data-v="eq">== и Arrays.equals</button>
+      <button class="tab" data-v="reassign">a = new int[]</button>
+      <button class="tab" data-v="null">null</button>
+    </div>
+    <div class="tbar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" data-r="count"></span></div>
+    <div class="split">
+      <div>
+        <div class="code-lines" data-r="code"></div>
+        <div class="snote" data-r="note"></div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" data-r="out"></div></div>
+      </div>
+      <div>
+        <div class="svg-wrap" style="padding:8px"><svg data-r="heap" viewBox="0 0 470 300" width="460"></svg></div>
+      </div>
+    </div>
+    <div class="analogy">Массив — дом с пронумерованными квартирами. Переменная — <strong>бумажка с адресом</strong>. Две бумажки с одним адресом ведут в один дом: перекрасишь квартиру по одной — по другой увидишь ту же покраску.</div>
+  </section>
+
+  <!-- 15 · Класс Arrays -->
+  <section class="slide">
+    <span class="kicker">13 · Класс Arrays</span>
+    <h2>Готовые инструменты: <code class="inline">import java.util.Arrays;</code></h2>
+    <p>Нажимай на методы и смотри, что происходит с массивом. Обрати внимание: <code class="inline">sort</code> и <code class="inline">fill</code> <strong>меняют сам массив</strong>, а <code class="inline">copyOf</code> и <code class="inline">copyOfRange</code> <strong>создают новый</strong>.</p>
+    <div class="arr" id="arCells"></div>
+    <div class="ctrls">
+      <button class="btn" data-op="sort">Arrays.sort(a)</button>
+      <button class="btn" data-op="fill">Arrays.fill(a, 7)</button>
+      <button class="btn" data-op="copy10">a = Arrays.copyOf(a, 10)</button>
+      <button class="btn" data-op="copy4">a = Arrays.copyOf(a, 4)</button>
+      <button class="btn" data-op="range">a = Arrays.copyOfRange(a, 1, 4)</button>
+      <button class="btn" data-op="bs">Arrays.binarySearch(a, x)</button>
+      <button class="btn" data-op="eq">Arrays.equals(a, исходный)</button>
+      <button class="btn primary" data-op="new">🎲 Новый массив</button>
+      <label class="field" style="flex-direction:row;align-items:center;gap:8px">x =<input id="arX" value="12" style="width:70px"></label>
+    </div>
+    <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body tall" id="arOut"></div></div>
+    <div class="table-wrap"><table>
+      <tr><th>Метод</th><th>Что делает</th><th>Важно</th></tr>
+      <tr><td><code>toString(a)</code></td><td>строка вида <code>[1, 2, 3]</code></td><td>для двумерных — <code>deepToString</code></td></tr>
+      <tr><td><code>sort(a)</code></td><td>сортирует по возрастанию</td><td><strong>ничего не возвращает</strong>: <code>int[] s = Arrays.sort(a);</code> — ошибка</td></tr>
+      <tr><td><code>copyOfRange(a, from, to)</code></td><td>копия части</td><td><code>from</code> включительно, <code>to</code> — нет; длина <code>to - from</code></td></tr>
+      <tr><td><code>binarySearch(a, x)</code></td><td>двоичный поиск из урока 6</td><td>только для <strong>отсортированного</strong>; не найдено → отрицательное число</td></tr>
+    </table></div>
+  </section>
+
+  <!-- 16 · Пузырёк -->
+  <section class="slide">
+    <span class="kicker">14 · Сортировка пузырьком</span>
+    <h2>Сравниваем соседей — большие «всплывают»</h2>
+    <p>Идём по массиву и сравниваем <strong>соседей</strong>: если левый больше правого — меняем местами. За один проход наибольший элемент уходит в конец. Синие — сравниваются, оранжевые — меняются, зелёные — уже на своём месте.</p>
+    <div class="optrow">
+      <div class="presets">
+        <button class="btn" data-v="rnd">🎲 Случайный</button>
+        <button class="btn" data-v="almost">Почти отсортирован</button>
+        <button class="btn" data-v="rev">Обратный порядок</button>
+      </div>
+      <span>n =</span><input type="range" id="bbN" min="4" max="12" value="7" style="width:140px"><span class="rv" id="bbNv" style="font-size:18px;min-width:30px">7</span>
+    </div>
+    <div class="tbar" id="bbBar"><button class="btn" data-act="reset">⏮ Сброс</button><button class="btn" data-act="back">◀</button><button class="btn primary" data-act="step">▶ Шаг</button><button class="btn" data-act="auto">⏯ Авто</button><button class="btn" data-act="end">⏭ До конца</button><span class="tcount" id="bbCount"></span></div>
+    <div class="split">
+      <div>
+        <div class="bars" id="bbBars"></div>
+        <div class="bigstat">
+          <div class="card"><div class="k">Проход</div><div class="v" id="bbPass">0</div></div>
+          <div class="card"><div class="k">Сравнений</div><div class="v" id="bbCmp">0</div></div>
+          <div class="card"><div class="k">Обменов</div><div class="v" id="bbSw">0</div></div>
+        </div>
+        <div class="snote" id="bbNote"></div>
+      </div>
+      <div>
+        <div class="code-lines" id="bbCode"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 · Двумерные -->
+  <section class="slide">
+    <span class="kicker">15 · Двумерные массивы</span>
+    <h2>Таблица: сначала строка, потом столбец</h2>
+    <p><code class="inline">int[][]</code> — это <strong>массив массивов</strong>: каждая строка — обычный <code class="inline">int[]</code>. Индексы <code class="inline">[строка][столбец]</code>. Нажми на клетку, запусти обход вложенными циклами или посчитай суммы.</p>
+    <div class="split">
+      <div>
+        <pre><code class="java">int[][] grades = {
+    {5, 4, 3, 5},     // ученик 0
+    {2, 3, 4, 4},     // ученик 1
+    {5, 5, 5, 4}      // ученик 2
+};
+// grades.length    → 3  (строк)
+// grades[0].length → 4  (столбцов)</code></pre>
+        <div class="exp-panel" id="g2Panel"><div class="et">Нажми на клетку</div><div class="ed">Здесь появится, как к ней обратиться.</div></div>
+      </div>
+      <div>
+        <div class="g2wrap"><div class="g2" id="g2"></div></div>
+        <div class="ctrls">
+          <button class="btn primary" id="g2Walk">▶ Обход по строкам</button>
+          <button class="btn" id="g2Rows">Σ по строкам</button>
+          <button class="btn" id="g2Cols">Σ по столбцам</button>
+          <button class="btn" id="g2Clear">↺</button>
+        </div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run</span></div><div class="term-body" id="g2Out"></div></div>
+      </div>
+    </div>
+    <pre><code class="java" id="g2Code">for (int i = 0; i &lt; grades.length; i++) {           // по строкам
+    for (int j = 0; j &lt; grades[i].length; j++) {    // по столбцам строки i
+        System.out.print(grades[i][j] + " ");
+    }
+    System.out.println();
+}</code></pre>
+    <div class="grid grid-2">
+      <div class="card"><strong>Вывод для отладки</strong><p class="mini"><code class="inline">Arrays.deepToString(grades)</code> → <code class="inline">[[5, 4, 3, 5], [2, 3, 4, 4], [5, 5, 5, 4]]</code>. Обычный <code class="inline">toString</code> напечатает адреса строк <code class="inline">[[I@…</code>.</p></div>
+      <div class="card"><strong>Рваный массив</strong><p class="mini">Строки могут быть разной длины: <code class="inline">new int[4][]</code>, затем <code class="inline">t[i] = new int[i + 1]</code>. Поэтому во внутреннем цикле пишут <code class="inline">grades[i].length</code>, а не <code class="inline">grades[0].length</code>.</p><div id="jagged"></div></div>
+    </div>
+  </section>
+
+  <!-- 18 · String[] args -->
+  <section class="slide">
+    <span class="kicker">16 · String[] args</span>
+    <h2>Массив, который был рядом с урока 2</h2>
+    <p>В <code class="inline">public static void main(String[] args)</code> часть <code class="inline">String[] args</code> — это <strong>массив строк</strong>. В него Java кладёт слова, написанные после имени программы при запуске. Измени команду.</p>
+    <div class="argsrow"><span>$ java Hello</span><input id="argsIn" value="Аня 25 Киев" aria-label="Аргументы"></div>
+    <div class="arr" id="argsCells"></div>
+    <div class="split">
+      <pre><code class="java">public class Hello {
+    public static void main(String[] args) {
+        System.out.println("Аргументов: " + args.length);
+        for (int i = 0; i &lt; args.length; i++) {
+            System.out.println("args[" + i + "] = " + args[i]);
+        }
+    }
+}</code></pre>
+      <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Terminal</span></div><div class="term-body" id="argsOut"></div></div>
+    </div>
+    <p class="notebox mini" id="argsNote"></p>
+  </section>
+
+  <!-- 19 · Журнал оценок -->
+  <section class="slide">
+    <span class="kicker">17 · Собираем всё вместе</span>
+    <h2>Журнал оценок</h2>
+    <p>Параллельные массивы <code class="inline">names</code> и <code class="inline">grades</code>, индекс лучшего ученика, второй проход «выше среднего», массив-счётчик для распределения и отсортированная копия. Полный код — в <code class="inline">program.md</code>, раздел 17.</p>
+    <div class="split">
+      <div>
+        <div class="term"><div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i><span class="tt">Run — GradeBook</span></div><div class="term-body tall" id="gbOut" style="max-height:420px"></div></div>
+        <div class="ctrls"><button class="btn" id="gbRestart">↻ Запустить заново</button><button class="btn primary" id="gbDemo">⌨️ Ввести пример</button></div>
+      </div>
+      <div>
+        <div class="arr" id="gbNames"></div>
+        <div class="arr" id="gbGrades"></div>
+        <div class="card mini">
+          <p><strong>Параллельные массивы:</strong> <code class="inline">names[i]</code> и <code class="inline">grades[i]</code> — один и тот же ученик.</p>
+          <p><strong>Почему копия перед сортировкой?</strong> <code class="inline">Arrays.sort(grades)</code> переставил бы оценки, и они перестали бы совпадать с именами.</p>
+          <p style="margin-bottom:0"><strong>Массив-счётчик на 13 ячеек:</strong> оценка 1…12 сразу служит индексом, ячейка 0 не используется.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20 · Частые ошибки -->
+  <section class="slide">
+    <span class="kicker">18 · Частые ошибки</span>
+    <h2>Грабли, на которые наступают все</h2>
+    <div class="accordion">
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">💥</span><code class="inline">i &lt;= a.length</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">На последней итерации <code class="inline">i == a.length</code> — такого индекса нет: <code class="inline">ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 5</code>. Правильно: <code class="inline">i &lt; a.length</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔢</span><code class="inline">a[i + 1]</code> при <code class="inline">i &lt; a.length</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Сравнение соседей, сдвиг влево, пузырёк: в теле есть <code class="inline">i + 1</code>, значит цикл должен остановиться раньше — <code class="inline">i &lt; a.length - 1</code>. Проверяй последнюю итерацию.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">📏</span><code class="inline">a.length()</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Ошибка компиляции <code class="inline">cannot find symbol</code>. У массива длина — поле без скобок: <code class="inline">a.length</code>. Со скобками — у строки: <code class="inline">s.length()</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🧾</span><code class="inline">println(a)</code> → <code class="inline">[I@1b6d3586</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Печатается служебное описание массива. Используй <code class="inline">Arrays.toString(a)</code> или цикл. Для двумерного — <code class="inline">Arrays.deepToString(m)</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🪞</span><code class="inline">int[] copy = a;</code> — «копия»<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Копируется только ссылка: изменения через <code class="inline">copy</code> видны через <code class="inline">a</code>. Настоящая копия: <code class="inline">Arrays.copyOf(a, a.length)</code>, <code class="inline">a.clone()</code> или цикл в новый массив.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">⚖️</span><code class="inline">a == b</code> для сравнения содержимого<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner"><code class="inline">==</code> сравнивает ссылки (адреса), а не элементы. Два одинаковых массива дадут <code class="inline">false</code>. Нужно <code class="inline">Arrays.equals(a, b)</code> — как <code class="inline">equals</code> у строк из урока 5.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">📸</span>Изменение элемента в for-each<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Переменная for-each — копия. <code class="inline">for (int x : a) x = 0;</code> ничего не меняет в массиве. Для изменения — <code class="inline">for</code> с индексом и <code class="inline">a[i] = …</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🥛</span>Обмен без временной переменной<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner"><code class="inline">a[i] = a[j]; a[j] = a[i];</code> — одно значение потеряно, оба элемента стали одинаковыми. Нужно <code class="inline">int temp = a[i]; a[i] = a[j]; a[j] = temp;</code>.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔄</span>Разворот до <code class="inline">n</code> вместо <code class="inline">n / 2</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">После середины цикл начинает менять пары обратно, и массив возвращается в исходный вид. Ошибки нет, но и результата тоже.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">✅</span>Вывод «все / ни одного» внутри цикла<span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Ответ «все» можно дать, только просмотрев всех. Заведи флаг <code class="inline">boolean</code>, меняй его в цикле, а выводи <strong>после</strong> цикла.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🕳️</span><code class="inline">NullPointerException</code> у <code class="inline">String[]</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">Элементы <code class="inline">new String[3]</code> равны <code class="inline">null</code>. Вызов <code class="inline">names[0].length()</code> упадёт. Сначала заполни массив.</div></div></div>
+      <div class="acc-item"><div class="acc-head"><span class="acc-icon">🔀</span><code class="inline">m[j][i]</code> вместо <code class="inline">m[i][j]</code><span class="chev">›</span></div><div class="acc-body"><div class="acc-body-inner">В двумерном массиве всегда <code class="inline">[строка][столбец]</code>. Перепутаешь — у прямоугольной таблицы получишь выход за границу или неверные суммы.</div></div></div>
+    </div>
+  </section>
+
+  <!-- 21 · Охота на ошибки -->
+  <section class="slide">
+    <span class="kicker">Практика</span>
+    <h2>Охота на ошибки</h2>
+    <p>Программа должна найти максимум, вывести исходный массив, а затем отсортированный и умноженный на 10. В ней <span class="counter-big">5</span> ошибок. Кликай по строкам, где, по-твоему, ошибка. Найдено: <span class="counter-big" id="huntCount">0</span> / 5</p>
+    <div class="hunt" id="hunt">
+      <div class="hl"><span class="ln">1</span>import java.util.Arrays;</div>
+      <div class="hl"><span class="ln">2</span></div>
+      <div class="hl"><span class="ln">3</span>public class Stats {</div>
+      <div class="hl"><span class="ln">4</span>    public static void main(String[] args) {</div>
+      <div class="hl"><span class="ln">5</span>        int[] nums = {-4, -7, -12, -1, -9};</div>
+      <div class="hl" data-bug="1"><span class="ln">6</span>        int max = 0;</div>
+      <div class="hl" data-bug="2"><span class="ln">7</span>        for (int i = 0; i &lt;= nums.length; i++) {</div>
+      <div class="hl"><span class="ln">8</span>            if (nums[i] &gt; max) {</div>
+      <div class="hl"><span class="ln">9</span>                max = nums[i];</div>
+      <div class="hl"><span class="ln">10</span>            }</div>
+      <div class="hl"><span class="ln">11</span>        }</div>
+      <div class="hl"><span class="ln">12</span>        System.out.println("Максимум: " + max);</div>
+      <div class="hl" data-bug="3"><span class="ln">13</span>        int[] sorted = nums;</div>
+      <div class="hl"><span class="ln">14</span>        Arrays.sort(sorted);</div>
+      <div class="hl" data-bug="4"><span class="ln">15</span>        System.out.println("Было: " + nums);</div>
+      <div class="hl"><span class="ln">16</span>        for (int x : sorted) {</div>
+      <div class="hl" data-bug="5"><span class="ln">17</span>            x = x * 10;</div>
+      <div class="hl"><span class="ln">18</span>        }</div>
+      <div class="hl"><span class="ln">19</span>        System.out.println("×10: " + Arrays.toString(sorted));</div>
+      <div class="hl"><span class="ln">20</span>    }</div>
+      <div class="hl"><span class="ln">21</span>}</div>
+    </div>
+    <ul id="huntList"></ul>
+    <button class="btn" id="huntAll">Показать все ошибки</button>
+  </section>
+
+  <!-- 22 · Квиз -->
+  <section class="slide">
+    <span class="kicker">Проверь себя</span>
+    <h2>Мини-квиз</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <p><strong>1.</strong> Какой индекс у последнего элемента?</p>
+        <div class="qcode">int[] a = new int[4];</div>
+        <button class="quiz-opt">4</button>
+        <button class="quiz-opt" data-correct="true">3</button>
+        <button class="quiz-opt">5</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>2.</strong> Что выведет программа?</p>
+        <div class="qcode">int[] a = {2, 4, 6};<br>System.out.println(a[a.length - 1] + a[0]);</div>
+        <button class="quiz-opt">ArrayIndexOutOfBoundsException</button>
+        <button class="quiz-opt">62</button>
+        <button class="quiz-opt" data-correct="true">8</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>3.</strong> Чему станет равно <code class="inline">a[0]</code>?</p>
+        <div class="qcode">int[] a = {1, 2, 3};<br>int[] b = a;<br>b[0] = 9;</div>
+        <button class="quiz-opt">1 — b это копия</button>
+        <button class="quiz-opt" data-correct="true">9 — a и b ссылаются на один массив</button>
+        <button class="quiz-opt">Ошибка компиляции</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>4.</strong> Какой цикл <strong>не изменит</strong> массив?</p>
+        <button class="quiz-opt">for (int i = 0; i &lt; a.length; i++) a[i] = 0;</button>
+        <button class="quiz-opt" data-correct="true">for (int x : a) x = 0;</button>
+        <button class="quiz-opt">Arrays.fill(a, 0);</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>5.</strong> Чему равны <code class="inline">m.length</code> и <code class="inline">m[0].length</code>?</p>
+        <div class="qcode">int[][] m = new int[3][5];</div>
+        <button class="quiz-opt" data-correct="true">3 и 5</button>
+        <button class="quiz-opt">5 и 3</button>
+        <button class="quiz-opt">15 и 15</button>
+        <div class="quiz-fb"></div>
+      </div>
+      <div class="card">
+        <p><strong>6.</strong> Почему в развороте цикл идёт до <code class="inline">n / 2</code>?</p>
+        <button class="quiz-opt">Чтобы не выйти за границу массива</button>
+        <button class="quiz-opt" data-correct="true">Каждый обмен ставит на место два элемента; дальше массив развернулся бы обратно</button>
+        <button class="quiz-opt">Так быстрее, но до n тоже правильно</button>
+        <div class="quiz-fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 23 · Итоги -->
+  <section class="slide">
+    <span class="kicker">Итоги</span>
+    <h2>Что мы узнали</h2>
+    <div class="grid grid-3">
+      <div class="card"><span class="emoji">📦</span><strong>Массив</strong><p class="mini">Набор значений одного типа. <code class="inline">new int[n]</code> или <code class="inline">{1, 2, 3}</code>. Индексы <strong>0 … length − 1</strong>, длина — <code class="inline">a.length</code> без скобок, размер не меняется.</p></div>
+      <div class="card"><span class="emoji">🔁</span><strong>Обход</strong><p class="mini"><code class="inline">for (int i = 0; i &lt; a.length; i++)</code> — когда нужен индекс или изменение. <code class="inline">for (int x : a)</code> — когда только читаем.</p></div>
+      <div class="card"><span class="emoji">🧱</span><strong>Алгоритмы</strong><p class="mini">Сумма, индекс максимума, подсчёт, линейный поиск (<code class="inline">-1</code>), флаги, обмен через <code class="inline">temp</code>, разворот до <code class="inline">n / 2</code>, сдвиг, массив-счётчик.</p></div>
+      <div class="card"><span class="emoji">🔗</span><strong>Ссылки</strong><p class="mini"><code class="inline">b = a</code> — одна и та же ссылка. Копия — <code class="inline">copyOf</code> / <code class="inline">clone</code>. Сравнение — <code class="inline">Arrays.equals</code>, не <code class="inline">==</code>.</p></div>
+      <div class="card"><span class="emoji">🧰</span><strong>Arrays и пузырёк</strong><p class="mini"><code class="inline">toString</code>, <code class="inline">sort</code>, <code class="inline">fill</code>, <code class="inline">copyOf</code>, <code class="inline">equals</code>. Пузырёк: соседей сравниваем и меняем, наибольший всплывает.</p></div>
+      <div class="card"><span class="emoji">🔲</span><strong>int[][]</strong><p class="mini">Массив строк. <code class="inline">m.length</code> — строки, <code class="inline">m[i].length</code> — столбцы. Индексы <code class="inline">[строка][столбец]</code>, обход вложенными циклами.</p></div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Урок</th><th>Тема</th><th>Что появится</th></tr>
+      <tr><td>6 ✅</td><td>циклы: <code>while</code>, <code>do-while</code>, <code>for</code></td><td>программа <strong>повторяет</strong></td></tr>
+      <tr><td><strong>7</strong> ✅</td><td>массивы: одномерные и двумерные, <code>Arrays</code>, ссылки</td><td>программа <strong>хранит много значений</strong></td></tr>
+      <tr><td><strong>8</strong></td><td>методы</td><td>программа <strong>разбивается на части</strong></td></tr>
+    </table></div>
+    <div class="okbox"><strong>Домашнее задание</strong> — в <code class="inline">home_work.md</code>: погода за неделю, мастерская массивов, кубик и гистограмма, ссылки и копии, пузырёк своими руками, таблица продаж и задача со звёздочкой про решето Эратосфена. Как смотреть на массивы в отладчике, подавать данные из файла и сдать работу — в <code class="inline">instruction.md</code>.</div>
+    <p class="foot">Урок 7 · Массивы: программа хранит много значений</p>
+  </section>
+
+</div>
+
+<div id="bottomnav">
+  <button class="btn" id="prevBtn">← Назад</button>
+  <span id="slidecount">1 / 1</span>
+  <button class="btn primary" id="nextBtn">Вперёд →</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- Тема ---------- */
+  var themeBtn = $('themeBtn');
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '☀️ Тема' : '🌙 Тема';
+  }
+  setTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  themeBtn.addEventListener('click', function () {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------- Подсветка синтаксиса Java ---------- */
+  var KW = ['public','private','protected','static','void','class','new','return','if','else',
+            'for','while','do','switch','case','default','break','continue','final','import','package',
+            'this','super','try','catch','null','true','false','yield'];
+  var TYPES = ['int','double','boolean','char','long','float','short','byte','String','Scanner','Math','Integer','Arrays'];
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var RE = new RegExp(
+    '(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)' +
+    '|("(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\')' +
+    '|\\b(\\d+\\.?\\d*(?:e-?\\d+)?[LlFfDd]?)\\b' +
+    '|\\b(' + KW.join('|') + ')\\b' +
+    '|\\b(' + TYPES.join('|') + ')\\b' +
+    '|\\b([a-zA-Z_][A-Za-z0-9_]*)(?=\\s*\\()', 'g');
+  function highlight(code) {
+    var out = '', last = 0, m;
+    RE.lastIndex = 0;
+    while ((m = RE.exec(code)) !== null) {
+      out += esc(code.slice(last, m.index));
+      var cls = m[1] ? 'tok-com' : m[2] ? 'tok-str' : m[3] ? 'tok-num' : m[4] ? 'tok-kw' : m[5] ? 'tok-type' : 'tok-mth';
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      last = RE.lastIndex;
+    }
+    return out + esc(code.slice(last));
+  }
+  function hlAll(root) { (root || document).querySelectorAll('code.java').forEach(function (n) { n.innerHTML = highlight(n.textContent); }); }
+  hlAll();
+
+  function paint(el, lines, st) {
+    el.innerHTML = lines.map(function (c, i) {
+      var s = st[i] || {};
+      return '<div class="pl ' + (s.c || '') + '">' + (c ? highlight(c) : ' ') +
+        (s.b ? '<span class="lb ' + (s.bc || 'n') + '">' + esc(s.b) + '</span>' : '') + '</div>';
+    }).join('');
+  }
+  function tabs(id, cb) {
+    var wrap = $(id), all = wrap.querySelectorAll('.tab');
+    all.forEach(function (t) {
+      t.addEventListener('click', function () {
+        all.forEach(function (x) { x.classList.toggle('on', x === t); });
+        cb(t.getAttribute('data-v'));
+      });
+    });
+  }
+  function presets(scope, cb) {
+    scope.querySelectorAll('.presets .btn').forEach(function (b) {
+      b.addEventListener('click', function () { cb(b.getAttribute('data-v')); });
+    });
+  }
+  function bool(v) { return v ? 'true' : 'false'; }
+  function tf(v) { return v ? 't' : 'f'; }
+  function jdiv(a, b) { return Math.trunc(a / b); }
+  function jmod(a, b) { var r = a % b; return r === 0 ? 0 : r; }   // убираем -0
+  function isIntTok(t) { return /^[-+]?\d+$/.test(t) && Math.abs(parseInt(t, 10)) <= 2147483647; }
+  function grp(s) { return String(s).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+  /* ---------- Слайды и навигация ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsWrap = $('navDots'), counter = $('slidecount');
+  slides.forEach(function (s, i) {
+    var d = document.createElement('button');
+    d.className = 'dot'; d.title = 'Слайд ' + (i + 1);
+    d.addEventListener('click', function () { goTo(i); });
+    dotsWrap.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.05 });
+    slides.forEach(function (s) { io.observe(s); });
+  } else {
+    slides.forEach(function (s) { s.classList.add('visible'); });
+  }
+  function current() {
+    var best = 0, bestD = Infinity;
+    slides.forEach(function (s, i) {
+      var d = Math.abs(s.getBoundingClientRect().top - 70);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  }
+  function goTo(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    slides[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function refresh() {
+    var c = current();
+    dots.forEach(function (d, i) { d.classList.toggle('active', i === c); });
+    counter.textContent = (c + 1) + ' / ' + slides.length;
+    var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+    $('progress').style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('resize', refresh);
+  refresh();
+  $('nextBtn').addEventListener('click', function () { goTo(current() + 1); });
+  $('prevBtn').addEventListener('click', function () { goTo(current() - 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goTo(current() + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current() - 1); }
+    if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    if (e.key === 'End') { e.preventDefault(); goTo(slides.length - 1); }
+  });
+
+  /* ---------- Аккордеоны ---------- */
+  document.querySelectorAll('.acc-head').forEach(function (head) {
+    head.addEventListener('click', function () {
+      var item = head.parentElement, body = item.querySelector('.acc-body');
+      var open = item.classList.toggle('open');
+      body.style.maxHeight = open ? body.scrollHeight + 'px' : 0;
+    });
+  });
+
+  /* ---------- Квизы ---------- */
+  document.querySelectorAll('.card').forEach(function (card) {
+    var opts = card.querySelectorAll('.quiz-opt');
+    if (!opts.length) return;
+    var fb = card.querySelector('.quiz-fb');
+    opts.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        if (card.dataset.answered) return;
+        card.dataset.answered = '1';
+        if (opt.getAttribute('data-correct') === 'true') {
+          opt.classList.add('correct'); fb.textContent = '✅ Верно!'; fb.style.color = 'var(--ok)';
+        } else {
+          opt.classList.add('wrong');
+          fb.textContent = '❌ Не совсем. Правильный ответ подсвечен зелёным.'; fb.style.color = 'var(--err)';
+          opts.forEach(function (o) { if (o.getAttribute('data-correct') === 'true') o.classList.add('correct'); });
+        }
+      });
+    });
+  });
+
+  /* ---------- «Подумай и нажми» ---------- */
+  document.querySelectorAll('.expr').forEach(function (row) {
+    row.addEventListener('click', function () {
+      if (row.classList.contains('shown')) return;
+      row.classList.add('shown');
+      row.querySelector('.res').textContent = row.getAttribute('data-res');
+      var why = document.createElement('span');
+      why.className = 'why'; why.textContent = row.getAttribute('data-why');
+      row.appendChild(why);
+    });
+  });
+
+  /* ---------- Кликабельный код ---------- */
+  var cxPanel = $('cxPanel');
+  document.querySelectorAll('.cx').forEach(function (el) {
+    el.addEventListener('click', function () {
+      document.querySelectorAll('.cx.sel').forEach(function (x) { x.classList.remove('sel'); });
+      el.classList.add('sel');
+      cxPanel.querySelector('.et').textContent = el.getAttribute('data-t');
+      cxPanel.querySelector('.ed').textContent = el.getAttribute('data-d');
+    });
+  });
+
+  /* =====================================================================
+     Пошаговый исполнитель: симуляция записывает шаги, плеер их показывает
+     ===================================================================== */
+  var HANG = { hang: true };
+  function Rec(max) { this.steps = []; this.out = ''; this.max = max || 300; }
+  Rec.prototype.s = function (line, vars, note, x) {
+    if (this.steps.length >= this.max) throw HANG;
+    var o = { line: line, vars: JSON.parse(JSON.stringify(vars)), out: this.out, note: note || '' };
+    if (x) for (var k in x) o[k] = x[k];
+    this.steps.push(o);
+    return o;
+  };
+  Rec.prototype.p = function (t) { this.out += t; };
+  Rec.prototype.run = function (fn, hangLine, hangNote) {
+    try { fn(); } catch (e) {
+      if (e !== HANG) throw e;
+      var last = this.steps[this.steps.length - 1] || { vars: {} };
+      this.steps.push({ line: hangLine, vars: last.vars, out: this.out + (this.out ? '…' : ''), cls: 'no', hang: true,
+        end: 'Программа не закончится сама → Stop (Cmd + F2), exit code 130',
+        note: '⚠️ <strong>Бесконечный цикл.</strong> ' + hangNote });
+    }
+    return this.steps;
+  };
+
+  function Tracer(root, build) {
+    function q(r) { return root.querySelector('[data-r="' + r + '"]'); }
+    var codeEl = q('code'), outEl = q('out'), varsEl = q('vars'), noteEl = q('note'), tableEl = q('table'), countEl = q('count');
+    var data = null, k = 0, timer = null, autoBtn = root.querySelector('[data-act="auto"]');
+    function stop() { if (timer) { clearInterval(timer); timer = null; } if (autoBtn) autoBtn.textContent = '⏯ Авто'; }
+    function render() {
+      var s = data.steps[k], prev = k > 0 ? data.steps[k - 1] : null, st = [];
+      st[s.line] = { c: s.cls || 'run', b: s.badge, bc: s.bc || 'n' };
+      paint(codeEl, data.lines, st);
+      outEl.innerHTML = esc(s.out) + (s.end ? (s.out && !/\n$/.test(s.out) ? '\n' : '') + '<span class="' + (s.hang ? 'exit1' : 'exit0') + '">' + esc(s.end) + '</span>' : '');
+      outEl.scrollTop = outEl.scrollHeight;
+      if (varsEl) {
+        var names = Object.keys(s.vars), html = names.map(function (n) {
+          var ch = !prev || !(n in prev.vars) || prev.vars[n] !== s.vars[n];
+          return '<span class="vchip' + (ch ? ' ch' : '') + '"><b>' + esc(n) + '</b> = ' + esc(s.vars[n]) + '</span>';
+        });
+        if (prev) Object.keys(prev.vars).forEach(function (n) {
+          if (!(n in s.vars)) html.push('<span class="vchip gone"><b>' + esc(n) + '</b> исчезла</span>');
+        });
+        varsEl.innerHTML = html.length ? html.join('') : '<span class="mini" style="color:var(--fg-soft)">переменных пока нет</span>';
+      }
+      noteEl.innerHTML = s.note;
+      noteEl.className = 'snote' + (s.hang || s.warn ? ' warn' : (k === data.steps.length - 1 ? ' fin' : ''));
+      if (tableEl && data.cols) {
+        var rows = [];
+        for (var i = 0; i <= k; i++) if (data.steps[i].row) rows.push(data.steps[i].row);
+        tableEl.innerHTML = '<table><tr>' + data.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>' +
+          rows.map(function (r, ri) {
+            return '<tr' + (ri === rows.length - 1 ? ' class="cur"' : '') + '>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
+          }).join('') + (rows.length ? '' : '<tr><td colspan="' + data.cols.length + '" style="color:var(--fg-soft)">строки появятся по ходу выполнения</td></tr>') + '</table>';
+        tableEl.scrollTop = tableEl.scrollHeight;
+      }
+      countEl.textContent = 'шаг ' + (k + 1) + ' / ' + data.steps.length;
+      if (data.hook) data.hook(s);
+    }
+    function act(a) {
+      if (a === 'reset') { stop(); k = 0; }
+      else if (a === 'back') { stop(); if (k > 0) k--; }
+      else if (a === 'step') { stop(); if (k < data.steps.length - 1) k++; }
+      else if (a === 'end') { stop(); k = data.steps.length - 1; }
+      else if (a === 'auto') {
+        if (timer) { stop(); return; }
+        if (k >= data.steps.length - 1) k = 0;
+        autoBtn.textContent = '⏸ Пауза';
+        timer = setInterval(function () {
+          if (k >= data.steps.length - 1) { stop(); return; }
+          k++; render();
+        }, 650);
+      }
+      render();
+    }
+    root.querySelectorAll('[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () { act(b.getAttribute('data-act')); });
+    });
+    return { rebuild: function () { stop(); data = build(); k = 0; render(); } };
+  }
+
+  /* =====================================================================
+     Живая консоль: печать, ожидание ввода, токены как у Scanner
+     ===================================================================== */
+  function LiveConsole(body) {
+    this.body = body; this.queue = []; this.gen = 0; this.inp = null; this.active = false;
+    var self = this;
+    body.addEventListener('click', function () { if (self.inp) self.inp.focus(); });
+  }
+  LiveConsole.prototype.reset = function () { this.gen++; this.body.innerHTML = ''; this.queue = []; this.inp = null; };
+  LiveConsole.prototype.print = function (t) {
+    this.body.insertAdjacentHTML('beforeend', esc(t));
+    if (this.body.childNodes.length > 1400) { this.body.removeChild(this.body.firstChild); }
+    this.body.scrollTop = this.body.scrollHeight;
+  };
+  LiveConsole.prototype.printHtml = function (h) { this.body.insertAdjacentHTML('beforeend', h); this.body.scrollTop = this.body.scrollHeight; };
+  // need(cb): дождаться, пока в буфере появится хотя бы одно слово, и показать его (не забирая)
+  LiveConsole.prototype.need = function (cb) {
+    var self = this, g = this.gen;
+    if (this.queue.length) { setTimeout(function () { if (g === self.gen) cb(self.queue[0]); }, 0); return; }
+    var inp = document.createElement('input');
+    inp.className = 'tin'; inp.setAttribute('aria-label', 'Ввод в консоль');
+    this.body.appendChild(inp); this.inp = inp;
+    this.body.scrollTop = this.body.scrollHeight;
+    if (this.active) inp.focus({ preventScroll: true });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (g !== self.gen) return;
+      self.active = true;
+      var line = inp.value, span = document.createElement('span');
+      span.className = 'inl'; span.textContent = line;
+      self.body.replaceChild(span, inp); self.inp = null;
+      self.print('\n');
+      self.queue = self.queue.concat(line.trim().split(/\s+/).filter(Boolean));
+      self.need(cb);
+    });
+  };
+  LiveConsole.prototype.take = function () { return this.queue.shift(); };
+  LiveConsole.prototype.submit = function (text) {
+    if (!this.inp) return;
+    this.inp.value = text;
+    this.inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  };
+  LiveConsole.prototype.end = function (code) {
+    this.printHtml('<span class="' + (code ? 'exit1' : 'exit0') + '">\nProcess finished with exit code ' + code + '</span>');
+  };
+
+
+  /* =====================================================================
+     Урок 7: ячейки массива
+     ===================================================================== */
+  function H() {                       // H(0,'cmp', 3,'cur') → {0:'cmp', 3:'cur'}
+    var o = {};
+    for (var k = 0; k + 1 < arguments.length; k += 2) o[arguments[k]] = arguments[k + 1];
+    return o;
+  }
+  function merge(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
+  function jstr(a) { return '[' + a.map(function (v) { return v === null ? 'null' : String(v); }).join(', ') + ']'; }
+  function cellsHTML(arr, hi, o) {
+    o = o || {}; hi = hi || {};
+    var h = o.name ? '<span class="aname">' + esc(o.name) + '</span>' : '';
+    if (!arr || !arr.length) {
+      h += '<span class="arr-empty">' + (o.emptyText || 'пустой массив, length = 0') + '</span>';
+    } else {
+      arr.forEach(function (v, i) {
+        var t = v === null ? 'null' : String(v);
+        h += '<div class="cell ' + (hi[i] || '') + (o.click ? ' click' : '') + '" data-i="' + i + '"><div class="cv' +
+          (t.length > 4 ? ' small' : '') + '">' + esc(t) + '</div><div class="ci">' + i + '</div></div>';
+      });
+    }
+    if (o.ghost !== undefined && o.ghost !== null) h += '<div class="cell ghost"><div class="cv">✖</div><div class="ci">' + o.ghost + '</div></div>';
+    return h;
+  }
+  function S(r, line, v, note, arr, hi, x) {
+    x = x || {}; x.arr = arr.slice(); x.hi = hi || {};
+    return r.s(line, v, note, x);
+  }
+  function CellTracer(rootId, name, build) {
+    var root = $(rootId), cel = root.querySelector('[data-r="cells"]');
+    return Tracer(root, function () {
+      var d = build(), oh = d.hook;
+      d.hook = function (s) {
+        cel.innerHTML = cellsHTML(s.arr || [], s.hi, { name: s.aname || name, ghost: s.ghost });
+        if (oh) oh(s);
+      };
+      return d;
+    });
+  }
+  var EXIT0 = 'Process finished with exit code 0';
+  function aioobe(i, len, line) {
+    return 'Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index ' + i + ' out of bounds for length ' + len + '\n\tat Main.main(Main.java:' + line + ')';
+  }
+
+  /* ---------- 2 · Зачем ---------- */
+  (function () {
+    var r = $('whyN');
+    function upd() {
+      var n = +r.value, show = Math.min(n, 3), L = [], i, parts = [];
+      for (i = 1; i <= show; i++) L.push('int g' + i + ' = scanner.nextInt();');
+      if (n > show) L.push('// … ещё ' + grp(n - show) + ' таких строк …');
+      if (n <= 3) { for (i = 1; i <= n; i++) parts.push('g' + i); } else parts = ['g1', 'g2', '…', 'g' + n];
+      L.push('double avg = (' + parts.join(' + ') + ') / ' + n + '.0;');
+      for (i = 1; i <= show; i++) L.push('if (g' + i + ' > avg) System.out.println(g' + i + ');');
+      if (n > show) L.push('// … ещё ' + grp(n - show) + ' таких if …');
+      $('whyNv').textContent = n;
+      $('whyLines').textContent = grp(2 * n + 1);
+      $('whyVars').innerHTML = highlight(L.join('\n'));
+      $('whyArr').innerHTML = highlight('int[] grades = new int[' + n + '];\nfor (int i = 0; i < grades.length; i++) {\n    grades[i] = scanner.nextInt();\n}\nint sum = 0;\nfor (int g : grades) {\n    sum += g;\n}\ndouble avg = (double) sum / grades.length;\nfor (int g : grades) {\n    if (g > avg) System.out.println(g);\n}');
+    }
+    r.addEventListener('input', upd); upd();
+  })();
+
+  /* ---------- 3 · Ячейки и индексы ---------- */
+  (function () {
+    var G = [5, 3, 4, 5, 2], cells = $('idxCells'), panel = $('idxPanel'), inp = $('idxIn'), out = $('idxOut');
+    function draw(hi, ghost) {
+      cells.innerHTML = cellsHTML(G, hi, { name: 'grades', click: true, ghost: ghost });
+      cells.querySelectorAll('.cell.click').forEach(function (c) {
+        c.addEventListener('click', function () { pick(+c.getAttribute('data-i')); });
+      });
+    }
+    function pick(i) {
+      draw(H(i, 'cur'));
+      panel.querySelector('.et').textContent = 'grades[' + i + '] = ' + G[i];
+      var d = 'Это ' + (i + 1) + '-й элемент по счёту. Индекс ' + i + ' — смещение: от начала массива нужно отступить на ' + i + ' ' + (i === 1 ? 'ячейку' : (i >= 2 && i <= 4 ? 'ячейки' : 'ячеек')) + '.';
+      if (i === 0) d += ' Первый элемент всегда grades[0].';
+      if (i === G.length - 1) d += ' Это последний элемент: grades[grades.length - 1], то есть grades[4]. Индекса 5 у массива длины 5 нет.';
+      panel.querySelector('.ed').textContent = d;
+    }
+    function evalIdx(s) {
+      var t = String(s).replace(/grades\s*\.\s*length/g, '5').replace(/\s+/g, '');
+      if (!t || !/^[-+]?\d+([-+]\d+)*$/.test(t)) return null;
+      var m = t.match(/[-+]?\d+/g), sum = 0;
+      m.forEach(function (x) { sum += parseInt(x, 10); });
+      return sum;
+    }
+    function run() {
+      var src = inp.value.trim(), k = evalIdx(src);
+      var head = '<span class="dim">System.out.println(grades[' + esc(src) + ']);</span>\n';
+      if (k === null) {
+        out.innerHTML = head + '<span class="errl">В этом демо в скобках можно писать целые числа, + и −, а также grades.length</span>';
+        draw({}); return;
+      }
+      if (k >= 0 && k < G.length) {
+        out.innerHTML = head + '<span class="out">' + G[k] + '</span>\n<span class="exit0">' + EXIT0 + '</span>';
+        draw(H(k, 'cur'));
+      } else {
+        out.innerHTML = head + '<span class="errl">' + esc(aioobe(k, 5, 4)) + '</span>\n<span class="exit1">Process finished with exit code 1</span>';
+        draw({}, k);
+      }
+    }
+    inp.addEventListener('input', run);
+    presets(inp.closest('.slide'), function (v) { inp.value = v; run(); });
+    draw({}); run();
+  })();
+
+  /* ---------- 5 · Значения по умолчанию ---------- */
+  (function () {
+    var type = 'int', r = $('defN');
+    var DEF = { int: '0', double: '0.0', boolean: 'false', char: '␀', String: 'null' };
+    var NOTE = {
+      int: 'Все целочисленные типы (<code class="inline">int</code>, <code class="inline">long</code>, <code class="inline">short</code>, <code class="inline">byte</code>) получают <strong>0</strong>.',
+      double: 'Дробные типы получают <strong>0.0</strong>.',
+      boolean: 'Логический тип получает <strong>false</strong>.',
+      char: 'Символ с кодом 0 — <code class="inline">\'\\u0000\'</code>. На экране он выглядит как пустота, здесь он показан значком ␀.',
+      String: 'Строки и другие объекты получают <strong>null</strong> — «ссылки нет». Вызов <code class="inline">a[0].length()</code> упадёт с <code class="inline">NullPointerException</code>.'
+    };
+    function upd() {
+      var n = +r.value, arr = [];
+      for (var i = 0; i < n; i++) arr.push(DEF[type]);
+      $('defNv').textContent = n;
+      $('defCode').innerHTML = highlight(type + '[] a = new ' + type + '[' + n + '];   // a.length = ' + n);
+      $('defCells').innerHTML = cellsHTML(arr, {}, { name: 'a' });
+      $('defNote').innerHTML = (n === 0 ? 'Массив длины 0 — существует, но в нём нет ни одного элемента. Даже <code class="inline">a[0]</code> вызовет ошибку. ' : '') + NOTE[type];
+    }
+    tabs('defTabs', function (v) { type = v; upd(); });
+    r.addEventListener('input', upd); upd();
+  })();
+
+  /* ---------- 6 · Чтение и запись ---------- */
+  (function () {
+    var lines = ['int[] grades = new int[5];', 'grades[0] = 5;', 'grades[1] = 3;', 'grades[4] = grades[0] - 1;', 'grades[1]++;',
+      'int i = 3;', 'grades[i] = 7;', 'grades[i - 1] = grades[i] * 2;', 'System.out.println(grades[4] + grades[1]);'];
+    var t = CellTracer('sRW', 'grades', function () {
+      var r = new Rec(), a = [0, 0, 0, 0, 0], v = {};
+      S(r, 0, v, 'Создаём массив из 5 элементов. В каждой ячейке уже лежит значение по умолчанию — <strong>0</strong>.', a, {});
+      a[0] = 5; S(r, 1, v, '<strong>Запись</strong>: в ячейку с индексом 0 кладём 5.', a, H(0, 'cur'));
+      a[1] = 3; S(r, 2, v, 'В ячейку с индексом 1 — 3.', a, H(1, 'cur'));
+      a[4] = a[0] - 1; S(r, 3, v, 'Справа <strong>читаем</strong> <code class="inline">grades[0]</code> (5), вычитаем 1 и записываем 4 в <code class="inline">grades[4]</code> — последнюю ячейку.', a, H(0, 'cmp', 4, 'cur'));
+      a[1]++; S(r, 4, v, '<code class="inline">grades[1]++</code> работает как с обычной переменной: было 3, стало 4.', a, H(1, 'cur'));
+      v.i = 3; S(r, 5, v, 'Обычная переменная <code class="inline">i</code> — пригодится как индекс.', a, {});
+      a[3] = 7; S(r, 6, v, 'В скобках — переменная: <code class="inline">grades[i]</code> — это <code class="inline">grades[3]</code>.', a, H(3, 'cur'));
+      a[2] = a[3] * 2; S(r, 7, v, 'Индекс — выражение: <code class="inline">i - 1</code> = 2. Читаем <code class="inline">grades[3]</code> = 7, умножаем на 2 и пишем 14 в <code class="inline">grades[2]</code>.', a, H(3, 'cmp', 2, 'cur'));
+      r.p((a[4] + a[1]) + '\n');
+      S(r, 8, v, 'Читаем <code class="inline">grades[4]</code> (4) и <code class="inline">grades[1]</code> (4) и складываем: 8.', a, H(4, 'cmp', 1, 'cmp'), { end: EXIT0 });
+      return { lines: lines, steps: r.steps };
+    });
+    t.rebuild();
+  })();
+
+  /* ---------- 7 · Обход for ---------- */
+  (function () {
+    var mode = 'ok';
+    var t = CellTracer('sLoop', 'grades', function () {
+      var r = new Rec(), a = [5, 3, 4, 5, 2], v = {}, start = mode === 'one' ? 1 : 0, op = mode === 'ok' ? '<' : '<=';
+      var base = mode === 'one' ? H(0, 'dim') : {};
+      var lines = ['int[] grades = {5, 3, 4, 5, 2};', 'int sum = 0;', 'for (int i = ' + start + '; i ' + op + ' grades.length; i++) {',
+        '    sum += grades[i];', '}', 'System.out.println("Сумма: " + sum);'];
+      S(r, 0, v, 'Массив из 5 элементов: допустимые индексы — от 0 до 4.', a, {});
+      v.sum = 0; S(r, 1, v, 'Накопитель объявляем <strong>до</strong> цикла.', a, {});
+      var i = start, first = true;
+      v.i = i;
+      while (true) {
+        var c = op === '<' ? i < 5 : i <= 5;
+        var note = (first ? '① Инициализация: <code class="inline">i = ' + start + '</code>.' + (mode === 'one' ? ' ⚠️ Элемент <code class="inline">grades[0]</code> будет пропущен!' : '') + ' ' : '') +
+          '② Условие: <code class="inline">' + i + ' ' + esc(op) + ' 5</code> → <strong>' + bool(c) + '</strong>. ' + (c ? (i >= 5 ? 'Цикл пускает нас в тело с индексом, которого нет…' : 'Заходим в тело.') : 'Выходим из цикла.');
+        S(r, 2, v, note, a, merge(base, i < 5 && c ? H(i, 'cmp') : {}), { badge: i + ' ' + op + ' 5 → ' + bool(c), bc: tf(c), row: c ? null : [i, 'false', '—', v.sum] });
+        first = false;
+        if (!c) break;
+        if (i >= 5) {
+          S(r, 3, v, 'Обращение к <code class="inline">grades[' + i + ']</code> — такой ячейки нет! Последний индекс — 4. Программа <strong>падает</strong>, и сумма так и не будет выведена.', a, base,
+            { cls: 'no', hang: true, ghost: i, end: aioobe(i, 5, 4), row: [i, 'true', '💥', '—'] });
+          return { lines: lines, steps: r.steps, cols: ['i', 'условие', 'grades[i]', 'sum'] };
+        }
+        var old = v.sum; v.sum += a[i];
+        S(r, 3, v, '<code class="inline">sum += grades[' + i + ']</code> → ' + old + ' + ' + a[i] + ' = <strong>' + v.sum + '</strong>. Затем ③ <code class="inline">i++</code>.', a, merge(base, H(i, 'cur')), { row: [i, 'true', a[i], v.sum] });
+        i++; v.i = i;
+      }
+      delete v.i;
+      r.p('Сумма: ' + v.sum + '\n');
+      S(r, 5, v, mode === 'ok' ? '✅ Все пять элементов сложены: 5 + 3 + 4 + 5 + 2 = 19. Переменная <code class="inline">i</code> исчезла — она жила только внутри <code class="inline">for</code>.' : 'Готово.', a, {}, { end: EXIT0 });
+      return { lines: lines, steps: r.steps, cols: ['i', 'условие', 'grades[i]', 'sum'] };
+    });
+    tabs('loopTabs', function (v) { mode = v; t.rebuild(); });
+    t.rebuild();
+  })();
+
+  /* ---------- 8 · Задача о заборе ---------- */
+  (function () {
+    var V = {
+      bad: { code: 'for (int i = 0; i < grades.length; i++) {\n    System.out.print(grades[i] + ", ");\n}', out: '5, 3, 4, 5, 2<span class="trail">, </span>' },
+      first: { code: 'for (int i = 0; i < grades.length; i++) {\n    if (i > 0) {\n        System.out.print(", ");\n    }\n    System.out.print(grades[i]);\n}', out: '5, 3, 4, 5, 2' },
+      last: { code: 'for (int i = 0; i < grades.length; i++) {\n    System.out.print(grades[i]);\n    if (i < grades.length - 1) {\n        System.out.print(", ");\n    }\n}', out: '5, 3, 4, 5, 2' }
+    };
+    function show(k) {
+      $('fenceCode').innerHTML = highlight(V[k].code);
+      $('fenceOut').innerHTML = '<span class="out">' + V[k].out + '</span>\n<span class="dim">' + (k === 'bad' ? '↑ лишняя запятая: чисел 5, а запятых тоже 5' : 'чисел 5 — запятых 4, как столбов и пролётов в заборе') + '</span>';
+    }
+    tabs('fenceTabs', show); show('bad');
+  })();
+
+  /* ---------- 9 · Ввод массива ---------- */
+  (function () {
+    var c = new LiveConsole($('raOut')), cells = $('raCells'), nums = [];
+    function draw(hi) { cells.innerHTML = cellsHTML(nums, hi, { name: 'nums' }); }
+    function readInt(prompt, cb) {
+      c.print(prompt);
+      (function again() {
+        c.need(function (tk) {
+          c.take();
+          if (!isIntTok(tk)) { c.print('Нужно целое число: '); again(); return; }
+          cb(parseInt(tk, 10));
+        });
+      })();
+    }
+    function finish() {
+      c.print('В обратном порядке:\n');
+      var s = '';
+      for (var i = nums.length - 1; i >= 0; i--) s += nums[i] + ' ';
+      c.print(s + '\n');
+      var h = {}; nums.forEach(function (_, i) { h[i] = 'ok'; }); draw(h);
+      c.end(0);
+    }
+    function run() {
+      c.reset(); nums = [];
+      cells.innerHTML = '<span class="aname">nums</span><span class="arr-empty">массив ещё не создан</span>';
+      (function askN() {
+        readInt('Сколько чисел? ', function (n) {
+          if (n < 0 || n > 10) { c.print('В демо — от 0 до 10.\n'); askN(); return; }
+          nums = []; for (var k = 0; k < n; k++) nums.push(0);
+          draw({});
+          var i = 0;
+          (function next() {
+            if (i >= n) { finish(); return; }
+            readInt('Число ' + (i + 1) + ': ', function (x) { nums[i] = x; draw(H(i, 'cur')); i++; next(); });
+          })();
+        });
+      })();
+    }
+    $('raRestart').addEventListener('click', run);
+    $('raDemo').addEventListener('click', function () { c.active = true; c.submit('4 7 15 -2 9'); });
+    run();
+  })();
+
+  /* ---------- 10 · for-each ---------- */
+  (function () {
+    var mode = 'each';
+    var t = CellTracer('sEach', 'prices', function () {
+      var r = new Rec(), a = [100, 200, 300], v = {}, lines, i;
+      if (mode === 'each') {
+        lines = ['int[] prices = {100, 200, 300};', 'for (int p : prices) {', '    p = p * 2;', '}', 'System.out.println(Arrays.toString(prices));'];
+        S(r, 0, v, 'Массив из трёх цен.', a, {});
+        for (i = 0; i < a.length; i++) {
+          v.p = a[i];
+          S(r, 1, v, 'Переменная <code class="inline">p</code> получает <strong>копию</strong> элемента <code class="inline">prices[' + i + ']</code> = ' + a[i] + '.', a, H(i, 'cmp'));
+          v.p = v.p * 2;
+          S(r, 2, v, 'Меняется только копия: <code class="inline">p = ' + v.p + '</code>. Ячейка <code class="inline">prices[' + i + ']</code> по-прежнему ' + a[i] + '.', a, H(i, 'cmp'));
+        }
+        delete v.p;
+        r.p(jstr(a) + '\n');
+        S(r, 4, v, '⚠️ Массив <strong>не изменился</strong>: удваивались копии. for-each подходит, чтобы читать элементы, но не чтобы их менять.', a, {}, { warn: true, end: EXIT0 });
+      } else {
+        lines = ['int[] prices = {100, 200, 300};', 'for (int i = 0; i < prices.length; i++) {', '    prices[i] = prices[i] * 2;', '}', 'System.out.println(Arrays.toString(prices));'];
+        S(r, 0, v, 'Массив из трёх цен.', a, {});
+        for (i = 0; i <= a.length; i++) {
+          v.i = i;
+          var c = i < a.length;
+          S(r, 1, v, 'Условие <code class="inline">' + i + ' &lt; 3</code> → <strong>' + bool(c) + '</strong>.', a, c ? H(i, 'cmp') : {}, { badge: i + ' < 3 → ' + bool(c), bc: tf(c) });
+          if (!c) break;
+          a[i] = a[i] * 2;
+          S(r, 2, v, 'Пишем <strong>прямо в ячейку</strong>: <code class="inline">prices[' + i + '] = ' + a[i] + '</code>.', a, H(i, 'cur'));
+        }
+        delete v.i;
+        r.p(jstr(a) + '\n');
+        S(r, 4, v, '✅ Массив изменился: мы обращались к самим ячейкам по индексу.', a, {}, { end: EXIT0 });
+      }
+      return { lines: lines, steps: r.steps };
+    });
+    tabs('eachTabs', function (v) { mode = v; t.rebuild(); });
+    t.rebuild();
+  })();
+
+  /* ---------- 11 · Типовые алгоритмы ---------- */
+  (function () {
+    var DEFT = [3, -2, 7, 7, 0, -5, 4], temps = DEFT.slice(), mode = 'sum';
+    function X() { var s = $('algX').value.trim(); return isIntTok(s) ? parseInt(s, 10) : 0; }
+    var t = CellTracer('sAlg', 'temps', function () {
+      var r = new Rec(), a = temps, n = a.length, v = {}, lines, i, k, c;
+      if (mode === 'sum') {
+        lines = ['int sum = 0;', 'for (int t : temps) {', '    sum += t;', '}', 'double avg = (double) sum / temps.length;', 'System.out.printf("Сумма: %d, среднее: %.2f%n", sum, avg);'];
+        v.sum = 0; S(r, 0, v, 'Накопитель суммы начинается с 0.', a, {});
+        for (k = 0; k < n; k++) {
+          v.t = a[k]; S(r, 1, v, 'for-each по очереди кладёт в <code class="inline">t</code> копию следующего элемента: <code class="inline">t = ' + a[k] + '</code>.', a, H(k, 'cmp'));
+          var o = v.sum; v.sum += a[k];
+          S(r, 2, v, '<code class="inline">sum = ' + o + ' + (' + a[k] + ') = ' + v.sum + '</code>.', a, H(k, 'cur'));
+        }
+        delete v.t;
+        S(r, 1, v, 'Элементы закончились — выходим из цикла.', a, {});
+        var avg = v.sum / n; v.avg = avg.toFixed(4);
+        S(r, 4, v, '<code class="inline">(double)</code> — чтобы деление было дробным: ' + v.sum + ' / ' + n + ' = ' + avg.toFixed(4) + '…', a, {});
+        r.p('Сумма: ' + v.sum + ', среднее: ' + avg.toFixed(2) + '\n');
+        S(r, 5, v, 'Готово. Без массива второй проход («какие дни теплее среднего») был бы невозможен — а теперь элементы всё ещё здесь.', a, {}, { end: EXIT0 });
+      } else if (mode === 'max' || mode === 'maxge') {
+        var op = mode === 'max' ? '>' : '>=';
+        lines = ['int maxIndex = 0;', 'for (int i = 1; i < temps.length; i++) {', '    if (temps[i] ' + op + ' temps[maxIndex]) {', '        maxIndex = i;', '    }', '}', 'System.out.println("Максимум " + temps[maxIndex] + " в день " + (maxIndex + 1));'];
+        var mi = 0; v.maxIndex = 0;
+        S(r, 0, v, 'Считаем, что максимум — <strong>первый элемент</strong>. Начинать с значения 0 нельзя: все температуры могут быть отрицательными.', a, H(0, 'ok'));
+        for (i = 1; ; i++) {
+          v.i = i; c = i < n;
+          S(r, 1, v, 'Условие <code class="inline">' + i + ' &lt; ' + n + '</code> → <strong>' + bool(c) + '</strong>.' + (i === 1 ? ' Начинаем с 1: элемент 0 уже учтён.' : ''), a, merge(H(mi, 'ok'), c ? H(i, 'cmp') : {}), { badge: i + ' < ' + n + ' → ' + bool(c), bc: tf(c) });
+          if (!c) break;
+          c = op === '>' ? a[i] > a[mi] : a[i] >= a[mi];
+          S(r, 2, v, '<code class="inline">temps[' + i + '] ' + esc(op) + ' temps[' + mi + ']</code> → ' + a[i] + ' ' + esc(op) + ' ' + a[mi] + ' → <strong>' + bool(c) + '</strong>.' +
+            (a[i] === a[mi] ? ' Значения <strong>равны</strong>: с <code class="inline">&gt;</code> остаётся первый максимум, с <code class="inline">&gt;=</code> запомнится последний.' : ''), a, H(mi, 'ok', i, 'cmp'), { badge: bool(c), bc: tf(c) });
+          if (c) { mi = i; v.maxIndex = i; S(r, 3, v, 'Новый максимум на позиции ' + i + '. Запоминаем <strong>индекс</strong> — по нему всегда можно достать и значение.', a, H(i, 'ok')); }
+        }
+        delete v.i;
+        r.p('Максимум ' + a[mi] + ' в день ' + (mi + 1) + '\n');
+        S(r, 6, v, 'Ответ: <code class="inline">temps[' + mi + '] = ' + a[mi] + '</code>.', a, H(mi, 'ok'), { end: EXIT0 });
+      } else if (mode === 'count') {
+        lines = ['int frosty = 0;', 'for (int t : temps) {', '    if (t < 0) {', '        frosty++;', '    }', '}', 'System.out.println("Морозных дней: " + frosty);'];
+        v.frosty = 0; S(r, 0, v, 'Счётчик начинается с 0.', a, {});
+        var found = {};
+        for (k = 0; k < n; k++) {
+          v.t = a[k]; S(r, 1, v, '<code class="inline">t = ' + a[k] + '</code>.', a, merge(found, H(k, 'cmp')));
+          c = a[k] < 0;
+          S(r, 2, v, '<code class="inline">' + a[k] + ' &lt; 0</code> → <strong>' + bool(c) + '</strong>.', a, merge(found, H(k, 'cmp')), { badge: bool(c), bc: tf(c) });
+          if (c) { v.frosty++; found[k] = 'ok'; S(r, 3, v, 'Морозный день! <code class="inline">frosty = ' + v.frosty + '</code>.', a, found); }
+        }
+        delete v.t;
+        r.p('Морозных дней: ' + v.frosty + '\n');
+        S(r, 6, v, 'Готово. Счётчик увеличивается только внутри <code class="inline">if</code>.', a, found, { end: EXIT0 });
+      } else if (mode === 'search') {
+        var x = X();
+        lines = ['int x = ' + x + ';', 'int found = -1;', 'for (int i = 0; i < temps.length; i++) {', '    if (temps[i] == x) {', '        found = i;', '        break;', '    }', '}',
+          'if (found >= 0) System.out.println("Найдено на позиции " + found);', 'else System.out.println("Не найдено");'];
+        v.x = x; S(r, 0, v, 'Ищем значение <code class="inline">' + x + '</code>. Его можно поменять в поле x выше.', a, {});
+        v.found = -1; S(r, 1, v, '<code class="inline">-1</code> означает «не найдено»: отрицательного индекса не бывает.', a, {});
+        for (i = 0; ; i++) {
+          v.i = i; c = i < n;
+          S(r, 2, v, 'Условие <code class="inline">' + i + ' &lt; ' + n + '</code> → <strong>' + bool(c) + '</strong>.', a, c ? H(i, 'cmp') : {}, { badge: i + ' < ' + n + ' → ' + bool(c), bc: tf(c) });
+          if (!c) break;
+          c = a[i] === x;
+          S(r, 3, v, '<code class="inline">temps[' + i + '] == x</code> → ' + a[i] + ' == ' + x + ' → <strong>' + bool(c) + '</strong>.', a, H(i, c ? 'ok' : 'cmp'), { badge: bool(c), bc: tf(c) });
+          if (c) {
+            v.found = i; S(r, 4, v, 'Нашли! Запоминаем индекс.', a, H(i, 'ok'));
+            S(r, 5, v, '<code class="inline">break</code>: дальше искать незачем. Без него цикл нашёл бы <strong>последнее</strong> вхождение, а не первое.', a, H(i, 'ok'));
+            break;
+          }
+        }
+        delete v.i;
+        if (v.found >= 0) { r.p('Найдено на позиции ' + v.found + '\n'); S(r, 8, v, '<code class="inline">found = ' + v.found + '</code> ≥ 0 — элемент есть.', a, H(v.found, 'ok'), { end: EXIT0 }); }
+        else { S(r, 8, v, '<code class="inline">found</code> так и остался -1.', a, {}); r.p('Не найдено\n'); S(r, 9, v, 'Значения ' + x + ' в массиве нет.', a, {}, { end: EXIT0 }); }
+      } else {
+        lines = ['boolean allWarm = true;', 'for (int t : temps) {', '    if (t <= 0) {', '        allWarm = false;', '        break;', '    }', '}', 'System.out.println("Все дни тёплые: " + allWarm);'];
+        v.allWarm = true; S(r, 0, v, 'Предполагаем «да», пока не встретим опровержение.', a, {});
+        var okc = {};
+        for (k = 0; k < n; k++) {
+          v.t = a[k]; c = a[k] <= 0;
+          S(r, 2, v, '<code class="inline">t = ' + a[k] + '</code>; <code class="inline">' + a[k] + ' &lt;= 0</code> → <strong>' + bool(c) + '</strong>.', a, merge(okc, H(k, c ? 'bad' : 'cmp')), { badge: bool(c), bc: tf(c) });
+          if (c) {
+            v.allWarm = false; S(r, 3, v, 'Нашли опровержение — флаг <code class="inline">false</code>.', a, merge(okc, H(k, 'bad')));
+            S(r, 4, v, '<code class="inline">break</code>: ответ уже известен, остальные дни смотреть незачем.', a, merge(okc, H(k, 'bad')));
+            break;
+          }
+          okc[k] = 'ok';
+        }
+        delete v.t;
+        r.p('Все дни тёплые: ' + v.allWarm + '\n');
+        S(r, 7, v, 'Вывод — <strong>после</strong> цикла: ответ «все» можно дать, только просмотрев всех.', a, okc, { end: EXIT0 });
+      }
+      return { lines: lines, steps: r.steps };
+    });
+    tabs('algTabs', function (v) { mode = v; t.rebuild(); });
+    $('algRnd').addEventListener('click', function () {
+      temps = []; for (var i = 0; i < 7; i++) temps.push(Math.floor(Math.random() * 21) - 8);
+      t.rebuild();
+    });
+    $('algDef').addEventListener('click', function () { temps = DEFT.slice(); t.rebuild(); });
+    $('algX').addEventListener('input', function () { if (mode === 'search') t.rebuild(); });
+    t.rebuild();
+  })();
+
+  /* ---------- 12 · Перестановки ---------- */
+  (function () {
+    var mode = 'swap';
+    var t = CellTracer('sPerm', 'a', function () {
+      var r = new Rec(), v = {}, a, lines, i, n;
+      if (mode === 'swapBad') {
+        a = [10, 20];
+        lines = ['int[] a = {10, 20};', 'a[0] = a[1];', 'a[1] = a[0];', 'System.out.println(Arrays.toString(a));'];
+        S(r, 0, v, 'Хотим поменять элементы местами.', a, {});
+        a[0] = a[1]; S(r, 1, v, '⚠️ В <code class="inline">a[0]</code> записали 20. Значение 10 <strong>потеряно навсегда</strong> — его больше нигде нет.', a, H(1, 'cmp', 0, 'bad'), { warn: true });
+        a[1] = a[0]; S(r, 2, v, 'Копируем 20 обратно — оба элемента одинаковые.', a, H(0, 'cmp', 1, 'bad'));
+        r.p(jstr(a) + '\n'); S(r, 3, v, '❌ Получилось <code class="inline">[20, 20]</code>. Нужен «третий стакан».', a, H(0, 'bad', 1, 'bad'), { warn: true, end: EXIT0 });
+      } else if (mode === 'swap') {
+        a = [10, 20];
+        lines = ['int[] a = {10, 20};', 'int temp = a[0];', 'a[0] = a[1];', 'a[1] = temp;', 'System.out.println(Arrays.toString(a));'];
+        S(r, 0, v, 'Хотим поменять элементы местами.', a, {});
+        v.temp = a[0]; S(r, 1, v, 'Переливаем «сок» в пустой стакан: <code class="inline">temp = 10</code>.', a, H(0, 'cmp'));
+        a[0] = a[1]; S(r, 2, v, 'Теперь можно перезаписать <code class="inline">a[0]</code>: значение 10 сохранено в <code class="inline">temp</code>.', a, H(1, 'cmp', 0, 'cur'));
+        a[1] = v.temp; S(r, 3, v, 'Из «третьего стакана» — в <code class="inline">a[1]</code>.', a, H(1, 'cur'));
+        r.p(jstr(a) + '\n'); S(r, 4, v, '✅ Три строки — и элементы поменялись местами.', a, H(0, 'ok', 1, 'ok'), { end: EXIT0 });
+      } else if (mode === 'rev' || mode === 'revBad') {
+        a = [1, 2, 3, 4, 5]; n = 5;
+        var bad = mode === 'revBad', lim = bad ? n : Math.floor(n / 2);
+        lines = ['int[] a = {1, 2, 3, 4, 5};', 'int n = a.length;', 'for (int i = 0; i < ' + (bad ? 'n' : 'n / 2') + '; i++) {', '    int temp = a[i];', '    a[i] = a[n - 1 - i];', '    a[n - 1 - i] = temp;', '}', 'System.out.println(Arrays.toString(a));'];
+        S(r, 0, v, 'Развернём массив на месте, без второго массива.', a, {});
+        v.n = n; S(r, 1, v, '<code class="inline">n = 5</code>.' + (bad ? '' : ' Граница цикла <code class="inline">n / 2</code> = 2 (целочисленное деление).'), a, {});
+        for (i = 0; ; i++) {
+          v.i = i; var c = i < lim, j = n - 1 - i;
+          S(r, 2, v, 'Условие <code class="inline">' + i + ' &lt; ' + lim + '</code> → <strong>' + bool(c) + '</strong>.' + (c ? ' Пара: индексы ' + i + ' и ' + j + '.' : ''), a, c ? H(i, 'cmp', j, 'cmp') : {}, { badge: i + ' < ' + lim + ' → ' + bool(c), bc: tf(c) });
+          if (!c) break;
+          v.temp = a[i]; S(r, 3, v, '<code class="inline">temp = a[' + i + '] = ' + a[i] + '</code>.' + (i === j ? ' Это средний элемент — он меняется сам с собой.' : '') + (bad && i > j ? ' ⚠️ Эта пара уже была обменяна — сейчас она вернётся обратно!' : ''), a, H(i, 'cmp', j, 'cmp'), { warn: bad && i > j });
+          a[i] = a[j]; S(r, 4, v, '<code class="inline">a[' + i + '] = a[' + j + ']</code> → ' + a[i] + '.', a, H(j, 'cmp', i, 'cur'));
+          a[j] = v.temp; S(r, 5, v, '<code class="inline">a[' + j + '] = temp</code> → ' + a[j] + '.', a, H(i, 'cur', j, 'cur'));
+          delete v.temp;
+        }
+        delete v.i;
+        r.p(jstr(a) + '\n');
+        S(r, 7, v, bad ? '❌ Массив снова <code class="inline">[1, 2, 3, 4, 5]</code>: после середины пары поменялись обратно. Ошибки нет — и результата тоже.' : '✅ Два обмена — и массив развёрнут. Средний элемент 3 остался на месте: ему и так хорошо.', a, {}, { warn: bad, end: EXIT0 });
+      } else {
+        a = [1, 2, 3, 4, 5];
+        var badS = mode === 'shiftBad';
+        lines = ['int[] a = {1, 2, 3, 4, 5};', 'int last = a[a.length - 1];', badS ? 'for (int i = 1; i < a.length; i++) {' : 'for (int i = a.length - 1; i > 0; i--) {', '    a[i] = a[i - 1];', '}', 'a[0] = last;', 'System.out.println(Arrays.toString(a));'];
+        S(r, 0, v, 'Сдвинем всё на одну позицию вправо, последний — в начало. Ожидаем <code class="inline">[5, 1, 2, 3, 4]</code>.', a, {});
+        v.last = a[4]; S(r, 1, v, 'Запоминаем того, кто «выпадет» справа: <code class="inline">last = 5</code>.', a, H(4, 'cmp'));
+        var idx = badS ? [1, 2, 3, 4] : [4, 3, 2, 1];
+        for (var q = 0; q <= idx.length; q++) {
+          var ii = q < idx.length ? idx[q] : (badS ? 5 : 0);
+          v.i = ii; var cc = q < idx.length;
+          S(r, 2, v, 'Условие <code class="inline">' + (badS ? ii + ' &lt; 5' : ii + ' &gt; 0') + '</code> → <strong>' + bool(cc) + '</strong>.', a, cc ? H(ii, 'cmp') : {}, { badge: (badS ? ii + ' < 5' : ii + ' > 0') + ' → ' + bool(cc), bc: tf(cc) });
+          if (!cc) break;
+          a[ii] = a[ii - 1];
+          S(r, 3, v, '<code class="inline">a[' + ii + '] = a[' + (ii - 1) + ']</code> → ' + a[ii] + '.' + (badS && ii > 1 ? ' ⚠️ Но <code class="inline">a[' + (ii - 1) + ']</code> уже перезаписан на прошлой итерации — копируется одна и та же единица.' : (badS ? '' : ' Ячейка ' + ii + ' уже «освободилась» — её значение переехало правее на прошлом шаге.')), a, H(ii - 1, 'cmp', ii, badS && ii > 1 ? 'bad' : 'cur'), { warn: badS && ii > 1 });
+        }
+        delete v.i;
+        a[0] = v.last; S(r, 5, v, 'Кладём сохранённый элемент в начало.', a, H(0, 'cur'));
+        r.p(jstr(a) + '\n');
+        S(r, 6, v, badS ? '❌ <code class="inline">[5, 1, 1, 1, 1]</code>: первый элемент «размазался». Сдвигаешь вправо — иди справа налево!' : '✅ <code class="inline">[5, 1, 2, 3, 4]</code>. Каждый элемент переехал в ячейку, которую уже освободили.', a, {}, { warn: badS, end: EXIT0 });
+      }
+      return { lines: lines, steps: r.steps };
+    });
+    tabs('permTabs', function (v) { mode = v; t.rebuild(); });
+    t.rebuild();
+  })();
+
+  /* ---------- 13 · Массив-счётчик ---------- */
+  (function () {
+    var mode = 1, lastN = 6000, svg = $('diceSvg');
+    var CODE = {
+      1: 'int[] counts = new int[6];\nfor (int i = 0; i < N; i++) {\n    // грань от 1 до 6\n    int roll = (int) (Math.random() * 6) + 1;\n    // грань 1 → индекс 0, грань 6 → индекс 5\n    counts[roll - 1]++;\n}',
+      2: '// суммы от 2 до 12 — это 11 значений\nint[] counts = new int[11];\nfor (int i = 0; i < N; i++) {\n    int d1 = (int) (Math.random() * 6) + 1;\n    int d2 = (int) (Math.random() * 6) + 1;\n    // сумма 2 → индекс 0, сумма 12 → индекс 10\n    counts[d1 + d2 - 2]++;\n}'
+    };
+    function roll(N) {
+      lastN = N;
+      var K = mode === 1 ? 6 : 11, counts = [], i, exp = [];
+      for (i = 0; i < K; i++) counts.push(0);
+      for (i = 0; i < N; i++) {
+        if (mode === 1) counts[Math.floor(Math.random() * 6)]++;
+        else counts[Math.floor(Math.random() * 6) + Math.floor(Math.random() * 6)]++;
+      }
+      for (i = 0; i < K; i++) exp.push(mode === 1 ? N / 6 : N * (6 - Math.abs(i + 2 - 7)) / 36);
+      var top = 0; counts.forEach(function (c, k) { if (c > counts[top]) top = k; });
+      var maxV = Math.max(Math.max.apply(null, counts), Math.max.apply(null, exp)) * 1.12 || 1;
+      var x0 = 30, W = 420, y0 = 200, Hh = 165, slot = W / K, bw = slot * 0.62, h = '';
+      h += '<line class="hist-axis" x1="' + x0 + '" y1="' + y0 + '" x2="' + (x0 + W) + '" y2="' + y0 + '"/>';
+      counts.forEach(function (c, k) {
+        var bh = c / maxV * Hh, x = x0 + k * slot + (slot - bw) / 2, ey = y0 - exp[k] / maxV * Hh;
+        h += '<rect class="hist-bar' + (k === top ? ' top' : '') + '" x="' + x.toFixed(1) + '" y="' + (y0 - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="4"/>';
+        h += '<line class="hist-exp" x1="' + (x - 3).toFixed(1) + '" y1="' + ey.toFixed(1) + '" x2="' + (x + bw + 3).toFixed(1) + '" y2="' + ey.toFixed(1) + '"/>';
+        h += '<text class="hist-t" x="' + (x + bw / 2).toFixed(1) + '" y="' + (y0 + 17) + '" text-anchor="middle">' + (mode === 1 ? k + 1 : k + 2) + '</text>';
+        h += '<text class="hist-s" x="' + (x + bw / 2).toFixed(1) + '" y="' + (y0 + 33) + '" text-anchor="middle">[' + k + ']</text>';
+        if (K <= 6 || N <= 600) h += '<text class="hist-s" x="' + (x + bw / 2).toFixed(1) + '" y="' + (y0 - bh - 5).toFixed(1) + '" text-anchor="middle">' + (c > 9999 ? Math.round(c / 1000) + 'k' : c) + '</text>';
+      });
+      h += '<text class="hist-s" x="' + x0 + '" y="14">столбик — counts[индекс], пунктир — ожидаемое значение</text>';
+      svg.innerHTML = h;
+      $('diceCode').innerHTML = highlight(CODE[mode].replace('N;', grp(N).replace(/ /g, '_') + ';'));
+      var dev = 0; counts.forEach(function (c, k) { dev = Math.max(dev, Math.abs(c - exp[k]) / exp[k]); });
+      $('diceNote').innerHTML = 'Бросков: <strong>' + grp(N) + '</strong>. Чаще всего выпало: <strong>' + (mode === 1 ? top + 1 : top + 2) + '</strong> (' + counts[top] + ' раз). ' +
+        'Наибольшее отклонение от ожидаемого: <strong>' + (dev * 100).toFixed(1) + '%</strong>. ' +
+        (mode === 1 ? 'У честного кубика все грани равновероятны — чем больше бросков, тем ровнее полоски.' : 'Сумму 7 можно получить шестью способами (1+6, 2+5, …), а 2 и 12 — только одним. Поэтому график — «горка».');
+    }
+    tabs('diceTabs', function (v) { mode = +v; roll(lastN); });
+    document.querySelectorAll('.ctrls [data-n]').forEach(function (b) {
+      b.addEventListener('click', function () { roll(+b.getAttribute('data-n')); });
+    });
+    roll(6000);
+  })();
+
+  /* ---------- 14 · Ссылки ---------- */
+  (function () {
+    var root = $('sRef'), svg = root.querySelector('[data-r="heap"]'), mode = 'alias';
+    function heapSVG(st) {
+      var vars = st.vars, ids = [], dead = [];
+      vars.forEach(function (v) { if (v.ref && ids.indexOf(v.ref) < 0) ids.push(v.ref); });
+      Object.keys(st.heap).forEach(function (id) { if (ids.indexOf(id) < 0) dead.push(id); });
+      var all = ids.concat(dead), rows = Math.max(vars.length, all.length, 1), Hh = 40 + rows * 84;
+      svg.setAttribute('viewBox', '0 0 470 ' + Hh);
+      var h = '<defs><marker id="ahB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-2)"/></marker>' +
+        '<marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker></defs>';
+      h += '<text class="heap-g" x="20" y="16">ПЕРЕМЕННЫЕ (СТЕК)</text><text class="heap-g" x="200" y="16">МАССИВЫ (КУЧА)</text>';
+      var ay = {};
+      all.forEach(function (id, m) { ay[id] = 44 + m * 84; });
+      vars.forEach(function (v, k) {
+        var y = 44 + k * 84;
+        h += '<text class="heap-n" x="20" y="' + (y - 8) + '">' + esc(v.name) + '</text>';
+        h += '<rect class="heap-var" x="20" y="' + y + '" width="110" height="46" rx="10"/>';
+        h += '<text class="heap-v" x="75" y="' + (y + 29) + '" text-anchor="middle" style="font-size:15px">' + (v.ref ? '→ @' + v.ref : 'null') + '</text>';
+        if (v.ref) {
+          var ty = ay[v.ref] + 23, isNew = st.newArrow === v.name;
+          h += '<path class="heap-arrow' + (isNew ? ' new' : '') + '" marker-end="url(#' + (isNew ? 'ahA' : 'ahB') + ')" d="M130,' + (y + 23) + ' C165,' + (y + 23) + ' 165,' + ty + ' 196,' + ty + '"/>';
+        }
+      });
+      all.forEach(function (id) {
+        var y = ay[id], vals = st.heap[id], isDead = dead.indexOf(id) >= 0;
+        h += '<g' + (isDead ? ' class="heap-dead"' : '') + '>';
+        h += '<text class="heap-n" x="200" y="' + (y - 8) + '">@' + id + ' · int[' + vals.length + ']' + (isDead ? ' — на него никто не ссылается' : '') + '</text>';
+        vals.forEach(function (val, i) {
+          var ch = st.ch && st.ch.id === id && st.ch.i === i;
+          h += '<rect class="heap-cell' + (ch ? ' ch' : '') + '" x="' + (200 + i * 52) + '" y="' + y + '" width="50" height="46" rx="8"/>';
+          h += '<text class="heap-v" x="' + (225 + i * 52) + '" y="' + (y + 30) + '" text-anchor="middle">' + val + '</text>';
+          h += '<text class="hist-s" x="' + (225 + i * 52) + '" y="' + (y + 60) + '" text-anchor="middle">' + i + '</text>';
+        });
+        h += '</g>';
+      });
+      svg.innerHTML = h;
+    }
+    function st(vars, heap, extra) {
+      var o = { vars: vars, heap: heap }; if (extra) for (var k in extra) o[k] = extra[k];
+      return { st: JSON.parse(JSON.stringify(o)) };
+    }
+    function P(r, line, note, s, x) { if (x) for (var k in x) s[k] = x[k]; return r.s(line, {}, note, s); }
+    var t = Tracer(root, function () {
+      var r = new Rec(), lines;
+      if (mode === 'alias' || mode === 'clone') {
+        var cl = mode === 'clone';
+        lines = ['int[] a = {1, 2, 3};', cl ? 'int[] b = a.clone();' : 'int[] b = a;', 'b[0] = 99;', 'System.out.println(Arrays.toString(a));'];
+        P(r, 0, 'В куче создаётся массив <code class="inline">@1</code>, а в переменную <code class="inline">a</code> записывается <strong>ссылка</strong> на него.', st([{ name: 'a', ref: '1' }], { 1: [1, 2, 3] }, { newArrow: 'a' }));
+        if (!cl) {
+          P(r, 1, 'Копируется <strong>ссылка</strong>, а не массив. Теперь обе переменные указывают на <code class="inline">@1</code> — две бумажки с одним адресом.', st([{ name: 'a', ref: '1' }, { name: 'b', ref: '1' }], { 1: [1, 2, 3] }, { newArrow: 'b' }));
+          P(r, 2, 'Меняем ячейку <strong>через b</strong>… но массив-то один!', st([{ name: 'a', ref: '1' }, { name: 'b', ref: '1' }], { 1: [99, 2, 3] }, { ch: { id: '1', i: 0 } }));
+          r.p('[99, 2, 3]\n');
+          P(r, 3, '⚠️ Через <code class="inline">a</code> видна та же «покраска»: <code class="inline">[99, 2, 3]</code>. Сама переменная <code class="inline">a</code> не менялась — изменился массив, на который она указывает.', st([{ name: 'a', ref: '1' }, { name: 'b', ref: '1' }], { 1: [99, 2, 3] }), { warn: true, end: EXIT0 });
+        } else {
+          P(r, 1, '<code class="inline">clone()</code> создаёт в куче <strong>новый</strong> массив <code class="inline">@2</code> с теми же элементами. У <code class="inline">b</code> — свой дом.', st([{ name: 'a', ref: '1' }, { name: 'b', ref: '2' }], { 1: [1, 2, 3], 2: [1, 2, 3] }, { newArrow: 'b' }));
+          P(r, 2, 'Меняем копию <code class="inline">@2</code>.', st([{ name: 'a', ref: '1' }, { name: 'b', ref: '2' }], { 1: [1, 2, 3], 2: [99, 2, 3] }, { ch: { id: '2', i: 0 } }));
+          r.p('[1, 2, 3]\n');
+          P(r, 3, '✅ Оригинал не тронут. Так же работают <code class="inline">Arrays.copyOf(a, a.length)</code> и копирование циклом в <code class="inline">new int[a.length]</code>.', st([{ name: 'a', ref: '1' }, { name: 'b', ref: '2' }], { 1: [1, 2, 3], 2: [99, 2, 3] }), { end: EXIT0 });
+        }
+      } else if (mode === 'eq') {
+        lines = ['int[] a = {1, 2, 3};', 'int[] b = {1, 2, 3};', 'int[] c = a;', 'System.out.println(a == b);', 'System.out.println(a == c);', 'System.out.println(Arrays.equals(a, b));'];
+        var V3 = [{ name: 'a', ref: '1' }, { name: 'b', ref: '2' }, { name: 'c', ref: '1' }], HP = { 1: [1, 2, 3], 2: [1, 2, 3] };
+        P(r, 0, 'Массив <code class="inline">@1</code>.', st([{ name: 'a', ref: '1' }], { 1: [1, 2, 3] }, { newArrow: 'a' }));
+        P(r, 1, 'Ещё один массив <code class="inline">@2</code> — с тем же содержимым, но это <strong>другой дом</strong>.', st([{ name: 'a', ref: '1' }, { name: 'b', ref: '2' }], HP, { newArrow: 'b' }));
+        P(r, 2, '<code class="inline">c</code> получает копию ссылки <code class="inline">a</code>.', st(V3, HP, { newArrow: 'c' }));
+        r.p('false\n');
+        P(r, 3, '<code class="inline">==</code> сравнивает <strong>ссылки</strong>: @1 и @2 — разные адреса → <code class="inline">false</code>.', st(V3, HP), { badge: '@1 == @2 → false', bc: 'f' });
+        r.p('true\n');
+        P(r, 4, '@1 и @1 — один и тот же адрес → <code class="inline">true</code>.', st(V3, HP), { badge: '@1 == @1 → true', bc: 't' });
+        r.p('true\n');
+        P(r, 5, '<code class="inline">Arrays.equals</code> сравнивает <strong>содержимое</strong> поэлементно → <code class="inline">true</code>. Это как <code class="inline">equals</code> у строк из урока 5.', st(V3, HP), { badge: '[1,2,3] = [1,2,3] → true', bc: 't', end: EXIT0 });
+      } else if (mode === 'reassign') {
+        lines = ['int[] a = {5, 6, 7};', 'int[] b = a;', 'a = new int[]{8, 9};', 'System.out.println(Arrays.toString(b));'];
+        P(r, 0, 'Массив <code class="inline">@1</code>, ссылка в <code class="inline">a</code>.', st([{ name: 'a', ref: '1' }], { 1: [5, 6, 7] }, { newArrow: 'a' }));
+        P(r, 1, 'Обе переменные указывают на <code class="inline">@1</code>.', st([{ name: 'a', ref: '1' }, { name: 'b', ref: '1' }], { 1: [5, 6, 7] }, { newArrow: 'b' }));
+        P(r, 2, 'Создаётся <strong>новый</strong> массив <code class="inline">@2</code>, и в <code class="inline">a</code> записывается новая ссылка. Старый массив не меняется, <code class="inline">b</code> по-прежнему указывает на него.', st([{ name: 'a', ref: '2' }, { name: 'b', ref: '1' }], { 1: [5, 6, 7], 2: [8, 9] }, { newArrow: 'a' }));
+        r.p('[5, 6, 7]\n');
+        P(r, 3, 'Переписали бумажку <code class="inline">a</code> — но дом <code class="inline">@1</code> на месте, и бумажка <code class="inline">b</code> ведёт туда.', st([{ name: 'a', ref: '2' }, { name: 'b', ref: '1' }], { 1: [5, 6, 7], 2: [8, 9] }), { end: EXIT0 });
+      } else {
+        lines = ['int[] data = null;', 'System.out.println(data.length);'];
+        P(r, 0, '<code class="inline">null</code> — «бумажка без адреса»: переменная есть, массива нет.', st([{ name: 'data', ref: null }], {}));
+        P(r, 1, '💥 Нельзя узнать длину массива, которого нет. Не путай: <code class="inline">new int[0]</code> — пустой массив (length 0), а <code class="inline">null</code> — отсутствие массива.', st([{ name: 'data', ref: null }], {}),
+          { cls: 'no', hang: true, end: 'Exception in thread "main" java.lang.NullPointerException: Cannot read the array length because "data" is null\n\tat Main.main(Main.java:4)' });
+      }
+      return { lines: lines, steps: r.steps, hook: function (s) { heapSVG(s.st); } };
+    });
+    tabs('refTabs', function (v) { mode = v; t.rebuild(); });
+    t.rebuild();
+  })();
+
+  /* ---------- 15 · Класс Arrays ---------- */
+  (function () {
+    var a, orig, out = $('arOut'), cells = $('arCells');
+    function rnd() { var x = []; for (var i = 0; i < 8; i++) x.push(Math.floor(Math.random() * 20) + 1); return x; }
+    function draw(hi) { cells.innerHTML = cellsHTML(a, hi || {}, { name: 'a' }); }
+    function log(cmd, res, cls) {
+      out.insertAdjacentHTML('beforeend', '<span class="dim">&gt; ' + esc(cmd) + '</span>\n' + (res ? '<span class="' + (cls || 'out') + '">' + res + '</span>\n' : ''));
+      out.scrollTop = out.scrollHeight;
+    }
+    function sorted() { for (var i = 1; i < a.length; i++) if (a[i - 1] > a[i]) return false; return true; }
+    function bsearch(x) {               // как Arrays.binarySearch в Java
+      var lo = 0, hi = a.length - 1;
+      while (lo <= hi) {
+        var mid = (lo + hi) >>> 1;
+        if (a[mid] < x) lo = mid + 1; else if (a[mid] > x) hi = mid - 1; else return mid;
+      }
+      return -(lo + 1);
+    }
+    function op(o) {
+      var i, b;
+      if (o === 'new') { a = rnd(); orig = a.slice(); out.innerHTML = ''; log('int[] a = ' + jstr(a).replace('[', '{').replace(/]$/, '}') + ';   // исходный', ''); draw(); return; }
+      if (o === 'sort') { a.sort(function (x, y) { return x - y; }); log('Arrays.sort(a);', 'a = ' + jstr(a) + '   ← изменился сам массив'); }
+      else if (o === 'fill') { for (i = 0; i < a.length; i++) a[i] = 7; log('Arrays.fill(a, 7);', 'a = ' + jstr(a)); }
+      else if (o === 'copy10' || o === 'copy4') {
+        var L = o === 'copy10' ? 10 : 4; b = [];
+        for (i = 0; i < L; i++) b.push(i < a.length ? a[i] : 0);
+        a = b; log('a = Arrays.copyOf(a, ' + L + ');', 'a = ' + jstr(a) + '   ← новый массив длины ' + L + (L > 8 ? ', лишние ячейки — нули' : ''));
+      }
+      else if (o === 'range') {
+        if (a.length < 1) { log('a = Arrays.copyOfRange(a, 1, 4);', 'ArrayIndexOutOfBoundsException: from = 1 больше длины 0', 'errl'); return; }
+        b = []; for (i = 1; i < 4; i++) b.push(i < a.length ? a[i] : 0);
+        a = b; log('a = Arrays.copyOfRange(a, 1, 4);', 'a = ' + jstr(a) + '   ← индексы 1, 2, 3 (4 не включается), длина 4 − 1 = 3');
+      }
+      else if (o === 'bs') {
+        var s = $('arX').value.trim(), x = isIntTok(s) ? parseInt(s, 10) : 0, res = bsearch(x), ok = sorted();
+        log('Arrays.binarySearch(a, ' + x + ')', String(res) + (ok ? (res >= 0 ? '   ← найдено на позиции ' + res : '   ← не найдено (отрицательное число)') : '   ⚠️ массив не отсортирован — результат не имеет смысла! Сначала Arrays.sort(a)'), ok ? 'out' : 'errl');
+        draw(res >= 0 ? H(res, ok ? 'ok' : 'bad') : {}); return;
+      }
+      else if (o === 'eq') {
+        var e = a.length === orig.length && a.every(function (v, k) { return v === orig[k]; });
+        log('Arrays.equals(a, исходный)', String(e) + (e ? '   ← содержимое совпадает' : '   ← массив изменился'));
+      }
+      draw();
+    }
+    document.querySelectorAll('[data-op]').forEach(function (btn) { btn.addEventListener('click', function () { op(btn.getAttribute('data-op')); }); });
+    op('new');
+  })();
+
+  /* ---------- 16 · Пузырёк ---------- */
+  (function () {
+    var LINES = ['for (int pass = 0; pass < n - 1; pass++) {', '    boolean swapped = false;', '    for (int j = 0; j < n - 1 - pass; j++) {', '        if (a[j] > a[j + 1]) {',
+      '            int temp = a[j];', '            a[j] = a[j + 1];', '            a[j + 1] = temp;', '            swapped = true;', '        }', '    }', '    if (!swapped) {', '        break;', '    }', '}'];
+    var base = [], steps = [], k = 0, timer = null, range = $('bbN'), autoBtn = $('bbBar').querySelector('[data-act="auto"]');
+    function build() {
+      var a = base.slice(), n = a.length, st = [], cmp = 0, sw = 0, sf = n;
+      function push(o) { o.a = a.slice(); o.cmp = cmp; o.sw = sw; o.sf = sf; st.push(o); }
+      push({ lines: [], note: 'Исходный массив. Нажми <strong>▶ Шаг</strong>.', pass: 0 });
+      var fin = false;
+      for (var pass = 0; pass < n - 1; pass++) {
+        var swapped = false;
+        push({ lines: [0, 1], pass: pass + 1, note: '<strong>Проход ' + (pass + 1) + '</strong>: сравниваем соседей с <code class="inline">j = 0</code> до <code class="inline">j = ' + (n - 2 - pass) + '</code>.' + (pass > 0 ? ' Хвост из ' + pass + ' элемент(ов) уже отсортирован.' : '') });
+        for (var j = 0; j < n - 1 - pass; j++) {
+          cmp++;
+          var c = a[j] > a[j + 1];
+          push({ lines: [3], pass: pass + 1, j: j, mode: 'cmp', note: '<code class="inline">a[' + j + '] &gt; a[' + (j + 1) + ']</code> → ' + a[j] + ' &gt; ' + a[j + 1] + ' → <strong>' + bool(c) + '</strong>. ' + (c ? 'Меняем местами.' : 'Порядок верный.') });
+          if (c) {
+            var t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; sw++; swapped = true;
+            push({ lines: [4, 5, 6, 7], pass: pass + 1, j: j, mode: 'swap', note: 'Обмен через <code class="inline">temp</code>: теперь <code class="inline">a[' + j + '] = ' + a[j] + '</code>, <code class="inline">a[' + (j + 1) + '] = ' + a[j + 1] + '</code>.' });
+          }
+        }
+        sf = n - 1 - pass;
+        if (!swapped) { sf = 0; push({ lines: [10, 11], pass: pass + 1, fin: true, note: '✅ За проход <strong>ни одного обмена</strong> — массив уже отсортирован. <code class="inline">break</code>! Сравнений: ' + cmp + ', обменов: ' + sw + '.' }); fin = true; break; }
+        push({ lines: [10], pass: pass + 1, note: 'Конец прохода: <strong>' + a[n - 1 - pass] + '</strong> «всплыл» на позицию ' + (n - 1 - pass) + ' и больше не трогается. Обмены были — <code class="inline">!swapped</code> ложно, продолжаем.' });
+      }
+      if (!fin) { sf = 0; push({ lines: [13], fin: true, pass: n - 1, note: '✅ Готово! Все ' + (n - 1) + ' проходов выполнены. Сравнений: ' + cmp + ', обменов: ' + sw + '.' }); }
+      steps = st; k = 0;
+    }
+    function render() {
+      var s = steps[k], n = s.a.length, mx = Math.max.apply(null, s.a), h = '';
+      s.a.forEach(function (v, i) {
+        var cls = i >= s.sf ? 'done' : '';
+        if (s.j !== undefined && (i === s.j || i === s.j + 1)) cls = s.mode === 'swap' ? 'swap' : 'cmp';
+        h += '<div class="bar ' + cls + '"><div class="bf" style="height:' + Math.max(8, v / mx * 88) + '%">' + v + '</div><div class="bi">' + i + '</div></div>';
+      });
+      $('bbBars').innerHTML = h;
+      var stl = []; s.lines.forEach(function (ln) { stl[ln] = { c: 'run' }; });
+      paint($('bbCode'), LINES, stl);
+      $('bbPass').textContent = s.pass; $('bbCmp').textContent = s.cmp; $('bbSw').textContent = s.sw;
+      var note = $('bbNote'); note.innerHTML = s.note; note.className = 'snote' + (s.fin ? ' fin' : '');
+      $('bbCount').textContent = 'шаг ' + (k + 1) + ' / ' + steps.length;
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } autoBtn.textContent = '⏯ Авто'; }
+    function gen(kind) {
+      var n = +range.value, i; base = [];
+      for (i = 0; i < n; i++) base.push(Math.floor(Math.random() * 28) + 3);
+      if (kind === 'almost') { base.sort(function (x, y) { return x - y; }); var p = Math.floor(Math.random() * (n - 1)); var t = base[p]; base[p] = base[p + 1]; base[p + 1] = t; }
+      if (kind === 'rev') base.sort(function (x, y) { return y - x; });
+      stop(); build(); render();
+    }
+    $('bbBar').querySelectorAll('[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = b.getAttribute('data-act');
+        if (a === 'reset') { stop(); k = 0; }
+        else if (a === 'back') { stop(); if (k > 0) k--; }
+        else if (a === 'step') { stop(); if (k < steps.length - 1) k++; }
+        else if (a === 'end') { stop(); k = steps.length - 1; }
+        else if (a === 'auto') {
+          if (timer) { stop(); return; }
+          if (k >= steps.length - 1) k = 0;
+          autoBtn.textContent = '⏸ Пауза';
+          timer = setInterval(function () { if (k >= steps.length - 1) { stop(); return; } k++; render(); }, 480);
+        }
+        render();
+      });
+    });
+    presets(range.closest('.slide'), gen);
+    range.addEventListener('input', function () { $('bbNv').textContent = range.value; gen('rnd'); });
+    gen('rnd');
+  })();
+
+  /* ---------- 17 · Двумерные массивы ---------- */
+  (function () {
+    var G = [[5, 4, 3, 5], [2, 3, 4, 4], [5, 5, 5, 4]], R = G.length, C = G[0].length, g = $('g2'), out = $('g2Out'), timer = null;
+    g.style.gridTemplateColumns = '46px repeat(' + C + ', 58px) 58px';
+    function build() {
+      var h = '<div class="h"></div>', i, j;
+      for (j = 0; j < C; j++) h += '<div class="h" data-ch="' + j + '">[' + j + ']<br>столбец</div>';
+      h += '<div class="h">Σ</div>';
+      for (i = 0; i < R; i++) {
+        h += '<div class="h" data-rh="' + i + '">[' + i + ']</div>';
+        for (j = 0; j < C; j++) h += '<div class="c" data-i="' + i + '" data-j="' + j + '">' + G[i][j] + '</div>';
+        h += '<div class="s" data-rs="' + i + '"></div>';
+      }
+      h += '<div class="h">Σ</div>';
+      for (j = 0; j < C; j++) h += '<div class="s" data-cs="' + j + '"></div>';
+      h += '<div></div>';
+      g.innerHTML = h;
+      g.querySelectorAll('.c').forEach(function (c) {
+        c.addEventListener('click', function () { stopWalk(); pick(+c.getAttribute('data-i'), +c.getAttribute('data-j')); });
+      });
+    }
+    function clearMarks() {
+      g.querySelectorAll('.c').forEach(function (c) { c.className = 'c'; });
+      g.querySelectorAll('.h').forEach(function (c) { c.classList.remove('on'); });
+    }
+    function pick(i, j) {
+      clearMarks();
+      g.querySelectorAll('.c').forEach(function (c) {
+        var ci = +c.getAttribute('data-i'), cj = +c.getAttribute('data-j');
+        if (ci === i) c.classList.add('row');
+        if (cj === j) c.classList.add('col');
+        if (ci === i && cj === j) c.classList.add('on');
+      });
+      g.querySelector('[data-rh="' + i + '"]').classList.add('on');
+      g.querySelector('[data-ch="' + j + '"]').classList.add('on');
+      $('g2Panel').querySelector('.et').textContent = 'grades[' + i + '][' + j + '] = ' + G[i][j];
+      $('g2Panel').querySelector('.ed').textContent = 'Строка ' + i + ' (ученик ' + i + '), столбец ' + j + ' (предмет ' + j + '). Вся строка grades[' + i + '] — это обычный массив ' + jstr(G[i]) + ', а [' + j + '] выбирает в нём элемент.';
+    }
+    function stopWalk() { if (timer) { clearInterval(timer); timer = null; } }
+    $('g2Walk').addEventListener('click', function () {
+      stopWalk(); clearMarks(); out.innerHTML = '';
+      var i = 0, j = 0;
+      timer = setInterval(function () {
+        if (i >= R) { stopWalk(); out.insertAdjacentHTML('beforeend', '<span class="exit0">' + EXIT0 + '</span>'); return; }
+        var cell = g.querySelector('[data-i="' + i + '"][data-j="' + j + '"]');
+        g.querySelectorAll('.c.on').forEach(function (c) { c.classList.remove('on'); c.classList.add('visit'); });
+        cell.classList.add('on');
+        g.querySelectorAll('.h').forEach(function (c) { c.classList.remove('on'); });
+        g.querySelector('[data-rh="' + i + '"]').classList.add('on'); g.querySelector('[data-ch="' + j + '"]').classList.add('on');
+        $('g2Panel').querySelector('.et').textContent = 'i = ' + i + ', j = ' + j + ' → grades[' + i + '][' + j + '] = ' + G[i][j];
+        $('g2Panel').querySelector('.ed').textContent = j === C - 1 ? 'Внутренний цикл дошёл до конца строки → println() и следующая итерация внешнего цикла.' : 'Внешний цикл стоит на строке ' + i + ', внутренний перебирает её столбцы.';
+        out.insertAdjacentHTML('beforeend', '<span class="out">' + G[i][j] + ' </span>' + (j === C - 1 ? '\n' : ''));
+        j++; if (j >= C) { j = 0; i++; }
+      }, 420);
+    });
+    $('g2Rows').addEventListener('click', function () {
+      stopWalk(); out.innerHTML = '';
+      for (var i = 0; i < R; i++) {
+        var s = 0; for (var j = 0; j < C; j++) s += G[i][j];
+        var el = g.querySelector('[data-rs="' + i + '"]'); el.textContent = s; el.classList.add('show');
+        out.insertAdjacentHTML('beforeend', '<span class="out">Ученик ' + (i + 1) + ': сумма ' + s + ', среднее ' + (s / C).toFixed(2) + '</span>\n');
+      }
+      $('g2Code').innerHTML = highlight('for (int i = 0; i < grades.length; i++) {\n    int sum = 0;                                   // своя сумма для каждой строки\n    for (int j = 0; j < grades[i].length; j++) {\n        sum += grades[i][j];\n    }\n    System.out.printf("Ученик %d: сумма %d, среднее %.2f%n", i + 1, sum, (double) sum / grades[i].length);\n}');
+    });
+    $('g2Cols').addEventListener('click', function () {
+      stopWalk(); out.innerHTML = '';
+      for (var j = 0; j < C; j++) {
+        var s = 0; for (var i = 0; i < R; i++) s += G[i][j];
+        var el = g.querySelector('[data-cs="' + j + '"]'); el.textContent = s; el.classList.add('show');
+        out.insertAdjacentHTML('beforeend', '<span class="out">Предмет ' + (j + 1) + ': сумма ' + s + ', среднее ' + (s / R).toFixed(2) + '</span>\n');
+      }
+      $('g2Code').innerHTML = highlight('for (int j = 0; j < grades[0].length; j++) {        // внешний — по столбцам\n    int sum = 0;\n    for (int i = 0; i < grades.length; i++) {         // внутренний — по строкам\n        sum += grades[i][j];                          // индексы всё равно [строка][столбец]\n    }\n    System.out.printf("Предмет %d: сумма %d, среднее %.2f%n", j + 1, sum, (double) sum / grades.length);\n}');
+    });
+    $('g2Clear').addEventListener('click', function () {
+      stopWalk(); build(); out.innerHTML = '';
+      $('g2Panel').querySelector('.et').textContent = 'Нажми на клетку';
+      $('g2Panel').querySelector('.ed').textContent = 'Здесь появится, как к ней обратиться.';
+      $('g2Code').innerHTML = highlight('for (int i = 0; i < grades.length; i++) {           // по строкам\n    for (int j = 0; j < grades[i].length; j++) {    // по столбцам строки i\n        System.out.print(grades[i][j] + " ");\n    }\n    System.out.println();\n}');
+    });
+    build();
+    var jh = '';
+    for (var i = 0; i < 4; i++) {
+      var row = []; for (var j = 0; j <= i; j++) row.push(0);
+      jh += '<div class="arr" style="min-height:0;margin:4px 0">' + cellsHTML(row, {}, { name: 't[' + i + ']' }) + '</div>';
+    }
+    $('jagged').innerHTML = jh;
+  })();
+
+  /* ---------- 18 · String[] args ---------- */
+  (function () {
+    var inp = $('argsIn');
+    function upd() {
+      var re = /"([^"]*)"|(\S+)/g, m, args = [];
+      while ((m = re.exec(inp.value)) !== null) args.push(m[1] !== undefined ? m[1] : m[2]);
+      $('argsCells').innerHTML = cellsHTML(args.map(function (a) { return '"' + a + '"'; }), {}, { name: 'args', emptyText: 'пустой массив: args.length = 0 (но не null!)' });
+      var o = '<span class="dim">$ java Hello ' + esc(inp.value) + '</span>\n<span class="out">Аргументов: ' + args.length + '</span>\n';
+      args.forEach(function (a, i) { o += '<span class="out">args[' + i + '] = ' + esc(a) + '</span>\n'; });
+      $('argsOut').innerHTML = o;
+      $('argsNote').innerHTML = args.length === 0
+        ? '⚠️ Без аргументов массив пустой. Если бы программа сразу обращалась к <code class="inline">args[0]</code>, она упала бы с <code class="inline">ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0</code>. Проверяй <code class="inline">args.length</code>.'
+        : 'Слова, разделённые пробелами, — отдельные элементы. Фраза в кавычках — один аргумент: попробуй <code class="inline">"Анна Мария" 25</code>. Все аргументы — строки; число получают через <code class="inline">Integer.parseInt(args[1])</code>. Так же устроено <code class="inline">git commit -m "сообщение"</code>.';
+    }
+    inp.addEventListener('input', upd); upd();
+  })();
+
+  /* ---------- 19 · Журнал оценок ---------- */
+  (function () {
+    var c = new LiveConsole($('gbOut')), names = [], grades = [];
+    function draw(hiN, hiG) {
+      $('gbNames').innerHTML = cellsHTML(names.map(function (s) { return s === null ? null : s; }), hiN || {}, { name: 'names', emptyText: 'ещё не создан' });
+      $('gbGrades').innerHTML = cellsHTML(grades, hiG || {}, { name: 'grades', emptyText: 'ещё не создан' });
+    }
+    function readInt(cb) {
+      (function again() {
+        c.need(function (tk) {
+          c.take();
+          if (!isIntTok(tk)) { c.print('Нужно целое число: '); again(); return; }
+          cb(parseInt(tk, 10));
+        });
+      })();
+    }
+    function stats() {
+      var n = grades.length, sum = 0, best = 0, i;
+      for (i = 0; i < n; i++) { sum += grades[i]; if (grades[i] > grades[best]) best = i; }
+      var avg = sum / n;
+      c.print('\nСредняя оценка: ' + avg.toFixed(2) + '\n');
+      c.print('Лучший результат: ' + names[best] + ' (' + grades[best] + ')\n');
+      var above = [], hi = {};
+      for (i = 0; i < n; i++) if (grades[i] > avg) { above.push(names[i]); hi[i] = 'cmp'; }
+      hi[best] = 'ok';
+      c.print('Выше среднего: ' + (above.length ? above.join(', ') : 'никого') + '\n');
+      var counts = []; for (i = 0; i <= 12; i++) counts.push(0);
+      grades.forEach(function (g) { counts[g]++; });
+      c.print('Распределение оценок:\n');
+      for (var g = 12; g >= 1; g--) if (counts[g] > 0) c.print((g < 10 ? ' ' : '') + g + ' | ' + new Array(counts[g] + 1).join('*') + ' ' + counts[g] + '\n');
+      var sorted = grades.slice().sort(function (x, y) { return x - y; });
+      c.print('По возрастанию: ' + jstr(sorted) + '\n');
+      c.print('Медиана: ' + sorted[Math.floor(n / 2)] + '\n');
+      draw(hi, hi);
+      c.end(0);
+    }
+    function run() {
+      c.reset(); names = []; grades = []; draw();
+      c.print('Сколько учеников? ');
+      readInt(function (n) {
+        if (n <= 0) { c.print('В журнале нет учеников.\n'); c.end(0); return; }
+        if (n > 8) { c.print('(в демо — не больше 8 учеников)\n'); n = 8; }
+        for (var k = 0; k < n; k++) { names.push(null); grades.push(0); }
+        draw();
+        var i = 0;
+        (function next() {
+          if (i >= n) { stats(); return; }
+          c.print('Имя ученика ' + (i + 1) + ': ');
+          c.need(function (nm) {
+            c.take(); names[i] = nm; draw(H(i, 'cur'));
+            c.print('Оценка (1–12): ');
+            (function askG() {
+              readInt(function (g) {
+                if (g < 1 || g > 12) { c.print('От 1 до 12: '); askG(); return; }
+                grades[i] = g; draw(H(i, 'cur'), H(i, 'cur')); i++; next();
+              });
+            })();
+          });
+        })();
+      });
+    }
+    $('gbRestart').addEventListener('click', run);
+    $('gbDemo').addEventListener('click', function () { c.active = true; c.submit('5 Аня 11 Борис 7 Вика 15 9 Глеб 7 Даша 12'); });
+    run();
+  })();
+
+  /* ---------- 21 · Охота на ошибки ---------- */
+  (function () {
+    var BUGS = {
+      1: 'Строка 6: максимум начат с <code class="inline">0</code>. Все числа отрицательные, и программа выведет «Максимум: 0», хотя такого числа в массиве нет. Нужно <code class="inline">int max = nums[0];</code>',
+      2: 'Строка 7: <code class="inline">i &lt;= nums.length</code> — на последней итерации <code class="inline">nums[5]</code>: <code class="inline">ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 5</code>. Нужно <code class="inline">i &lt; nums.length</code>.',
+      3: 'Строка 13: <code class="inline">int[] sorted = nums;</code> копирует ссылку. <code class="inline">Arrays.sort(sorted)</code> отсортирует и <code class="inline">nums</code> — исходного порядка больше нет. Нужно <code class="inline">Arrays.copyOf(nums, nums.length)</code>.',
+      4: 'Строка 15: <code class="inline">"Было: " + nums</code> напечатает <code class="inline">[I@…</code>. Нужно <code class="inline">Arrays.toString(nums)</code> (и вывести его до сортировки или после исправления строки 13).',
+      5: 'Строка 17: <code class="inline">x</code> — копия элемента, умножение не меняет массив. Нужен <code class="inline">for</code> с индексом: <code class="inline">sorted[i] = sorted[i] * 10;</code>'
+    };
+    var found = {}, count = 0, list = $('huntList');
+    function reveal(id) {
+      if (found[id]) return;
+      found[id] = true; count++;
+      document.querySelectorAll('#hunt .hl[data-bug="' + id + '"]').forEach(function (x) { x.classList.add('found'); });
+      list.insertAdjacentHTML('beforeend', '<li>' + BUGS[id] + '</li>');
+      $('huntCount').textContent = count;
+      if (count === 5) list.insertAdjacentHTML('beforeend', '<li style="border-left-color:var(--ok)">🎉 Все пять найдены! Заметь: компилятор не поймал <strong>ни одной</strong>. Выход за границу проявится при запуске, а остальные четыре ошибки программа «проглотит» молча — она просто выдаст неверный результат.</li>');
+    }
+    document.querySelectorAll('#hunt .hl').forEach(function (l) {
+      l.addEventListener('click', function () {
+        var id = l.getAttribute('data-bug');
+        if (id) { reveal(id); return; }
+        l.classList.add('okline');
+        setTimeout(function () { l.classList.remove('okline'); }, 600);
+      });
+    });
+    $('huntAll').addEventListener('click', function () { for (var k = 1; k <= 5; k++) reveal(String(k)); });
+  })();
+})();
+</script>
+</body>
+</html>
